@@ -1,16 +1,18 @@
+local C = require("src.constants")
+
 local Ship = {} -- Declaration of an empty table named "Ship"
 Ship.__index = Ship -- Set the index of the "Ship" table to itself
 
 function Ship.new(x, y)
     local self = setmetatable({}, Ship) -- Create a new instance (object) of the Ship class
-    self.x = x or 640
-    self.y = y or 600
+    self.x = x or C.SPAWN.x
+    self.y = y or C.SPAWN.y
     self.velocity = { x = 0, y = 0 } -- Velocity vector
-    self.acceleration = 160 -- Ship acceleration
-    self.maxSpeed = 240 -- Maximum speed of the ship
+    self.acceleration = C.SHIP.ACCELERATION -- Ship acceleration
+    self.maxSpeed = C.SHIP.MAX_SPEED -- Maximum speed of the ship
     self.rotation = 0 -- Rotation angle of the ship in radians
-    self.frictionCoefficient = 0.5 -- Friction coefficient
-    self.turnSpeed = 90 -- Ship's turning speed (in radians per second)
+    self.frictionCoefficient = C.SHIP.FRICTION -- Friction coefficient
+    self.turnSpeed = C.SHIP.TURN_SPEED -- Ship's turning speed (in radians per second)
     self.isRespawned = false
     return self
 end
@@ -30,8 +32,8 @@ function Ship:update(dt)
     end
 
     if love.keyboard.isDown("r") then
-        self.x = 640
-        self.y = 600
+        self.x = C.SPAWN.x
+        self.y = C.SPAWN.y
         self.rotation = 0
         self.velocity = { x = 0, y = 0 }
         self.isRespawned = true

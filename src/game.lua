@@ -3,6 +3,7 @@ local Ship = require("src.objects.ship")
 local Rival = require("src.objects.rival")
 local Checkpoint = require("src.objects.checkpoint")
 local Settings = require("src.settings")
+local C = require("src.constants")
 
 local Game = {} -- Declaration of an empty table named "Game"
 Game.__index = Game -- Set the index of the "Game" table to itself
@@ -11,11 +12,10 @@ Game.__index = Game -- Set the index of the "Game" table to itself
 function Game.new()
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
     self.ship = Ship.new() -- Initialize the ship object using the Ship class
-    self.checkpoints = { -- Initialize the list of checkpoints
-        Checkpoint.new(200, 200, 1),
-        Checkpoint.new(400, 740, 2),
-        Checkpoint.new(740, 300, 3)
-    }
+    self.checkpoints = {} -- Initialize the list of checkpoints
+    for order, position in ipairs(C.CHECKPOINTS) do
+        self.checkpoints[order] = Checkpoint.new(position.x, position.y, order)
+    end
     self.rival = Rival.new(self.checkpoints) -- Initialize the rival's ship object using the Rival class
     self.currentCheckpointIndex = 1 -- Set the current checkpoint index to 1
     self.lap = 1 -- Initialize lap counter to 1
@@ -24,7 +24,7 @@ function Game.new()
     self.rivalTimer = 0 -- Initialize rival's timer to 0
     self.isRunning = true -- Set the game to be running initially
     self.isRivalRunning = true -- Set the rival's game to be running initially
-    self.maxLaps = 3 -- Set the maximum number of laps for the race
+    self.maxLaps = C.MAX_LAPS -- Set the maximum number of laps for the race
     self.checkpointTimes = {} -- Initialize an empty table to store checkpoint times for the ship
     self.rivalCheckpointTimes = {} -- Initialize an empty table to store checkpoint times for the rival
     self.lapTimes = {} -- Initialize an empty table to store lap times for the ship
@@ -42,7 +42,7 @@ function Game:update(dt)
         self.timer = self.timer + dt -- Increment the timer by the delta time
 
         if self.ship.isRespawned then
-            self.timer = self.timer + (50 * dt)
+            self.timer = self.timer + (C.RESPAWN_PENALTY_FACTOR * dt)
             self.ship.isRespawned = false
         end
     end

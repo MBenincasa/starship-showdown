@@ -1,3 +1,5 @@
+local C = require("src.constants")
+
 local Checkpoint = {} -- Declaration of an empty table named "Checkpoint"
 Checkpoint.__index = Checkpoint -- Set the index of the "Checkpoint" table to itself
 
@@ -6,7 +8,7 @@ function Checkpoint.new(x, y, order)
     self.x = x
     self.y = y
     self.order = order -- Order/index of the checkpoint
-    self.radius = 30 -- Radius of the checkpoint circle
+    self.radius = C.CHECKPOINT_RADIUS -- Radius of the checkpoint circle
     self.passed = false -- Flag indicating if the ship has passed this checkpoint
     return self
 end
