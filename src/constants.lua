@@ -5,8 +5,11 @@ return {
 
     -- Race rules.
     MAX_LAPS = 3,
-    -- Multiplier applied to a single frame's dt when the player respawns.
-    RESPAWN_PENALTY_FACTOR = 50,
+    -- Seconds added to the current split time each time the player respawns.
+    RESPAWN_PENALTY_SECONDS = 5,
+
+    -- Longest frame time (seconds) the simulation accepts: a lag spike can't make ships skip checkpoints.
+    MAX_FRAME_TIME = 1 / 30,
 
     -- Checkpoints, in the order they must be crossed.
     CHECKPOINT_RADIUS = 30,

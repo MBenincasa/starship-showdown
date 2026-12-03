@@ -34,7 +34,7 @@ function Game:update(dt)
         self.playerProgress:addTime(dt) -- Increment the timer by the delta time
 
         if self.ship.isRespawned then
-            self.playerProgress:addTime(C.RESPAWN_PENALTY_FACTOR * dt)
+            self.playerProgress:addTime(C.RESPAWN_PENALTY_SECONDS)
             self.ship.isRespawned = false
         end
     end

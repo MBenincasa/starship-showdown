@@ -24,6 +24,7 @@ PlayerController.__index = PlayerController
 function PlayerController.new(ship)
     local self = setmetatable({}, PlayerController)
     self.ship = ship -- The ship controlled by the player
+    self.wasRespawnDown = false -- Respawn triggers once per key press, not on every frame
     return self
 end
 
@@ -41,9 +42,11 @@ function PlayerController:update(dt)
         self.ship:brake(dt)
     end
 
-    if isDown(KEYS.respawn) then
+    local isRespawnDown = isDown(KEYS.respawn)
+    if isRespawnDown and not self.wasRespawnDown then
         self.ship:respawn()
     end
+    self.wasRespawnDown = isRespawnDown
 end
 
 return PlayerController

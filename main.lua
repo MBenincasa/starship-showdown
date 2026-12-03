@@ -1,6 +1,7 @@
 -- Imports
 local Game = require("src.game")
 local Settings = require("src.settings")
+local C = require("src.constants")
 
 -- Variables
 local game
@@ -38,7 +39,7 @@ end
 -- This method is called during every game cycle. It receives the parameter dt (delta time), which represents the time interval elapsed between the previous frame and the current one.
 function love.update(dt)
     if not Settings.isMenuOpen then
-        game:update(dt) -- Update only if the settings menu is not open
+        game:update(math.min(dt, C.MAX_FRAME_TIME)) -- Update only if the settings menu is not open (long frames are capped)
     end
     backgroundMusic:setVolume(Settings.isMusicEnabled and 1 or 0)
 end

@@ -125,13 +125,10 @@ end
 
 -- This update method advances the ship's physics by dt (friction, speed limit and position)
 function Ship:update(dt)
-    -- Calculate friction based on current velocity (always present)
-    local frictionX = -self.velocity.x * self.frictionCoefficient
-    local frictionY = -self.velocity.y * self.frictionCoefficient
-
-    -- Add friction to velocity
-    self.velocity.x = self.velocity.x + frictionX * dt
-    self.velocity.y = self.velocity.y + frictionY * dt
+    -- Apply friction (always present) as an exponential decay, so it doesn't depend on the frame rate
+    local frictionFactor = math.exp(-self.frictionCoefficient * dt)
+    self.velocity.x = self.velocity.x * frictionFactor
+    self.velocity.y = self.velocity.y * frictionFactor
 
     -- Calculate the total speed (modulo of the velocity vector)
     local speed = self:getSpeed()
