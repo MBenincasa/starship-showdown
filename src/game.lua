@@ -4,6 +4,7 @@ local Rival = require("src.objects.rival")
 local Checkpoint = require("src.objects.checkpoint")
 local PlayerController = require("src.controllers.player")
 local Progress = require("src.progress")
+local Hud = require("src.hud")
 local Settings = require("src.settings")
 local C = require("src.constants")
 
@@ -56,63 +57,8 @@ function Game:draw()
         self.ship:draw() -- Draw the ship
         self.rival:draw() -- Draw the rival's ship
 
-        love.graphics.setColor(1, 1, 1)
-
-        local yOffset = 60 -- Vertical offset for lap time display
-        local lineHeight = 20 -- Height of each line
-        local xOffset = 10 -- Horizontal offset for lap time display
-
-        -- Display lap times and total lap time for Ship in descending order
-        local playerLapTimes = self.playerProgress.lapTimes
-        for lapIndex = #playerLapTimes, 1, -1 do
-            local lapTimes = playerLapTimes[lapIndex]
-            local lapTimeText = "LAP " .. lapIndex .. " - "
-            for checkpointIndex, time in ipairs(lapTimes) do
-                lapTimeText = lapTimeText .. "T" .. checkpointIndex .. ": " .. string.format("%.3f", time) .. "s "
-            end
-            lapTimeText = lapTimeText .. "- TOTAL: " .. self:getTotalLapTime(lapTimes) .. "s"
-            local lapTimeX = xOffset
-            local lapTimeY = 10 + (lapIndex - 1) * lineHeight
-            love.graphics.print(lapTimeText, lapTimeX, lapTimeY)
-        end
-
-        -- Display lap times and total lap time for Rival in descending order
-        local rivalLapTimes = self.rivalProgress.lapTimes
-        for lapIndex = #rivalLapTimes, 1, -1 do
-            local lapTimes = rivalLapTimes[lapIndex]
-            local lapTimeText = "RIVAL LAP " .. lapIndex .. " - "
-            for checkpointIndex, time in ipairs(lapTimes) do
-                lapTimeText = lapTimeText .. "T" .. checkpointIndex .. ": " .. string.format("%.3f", time) .. "s "
-            end
-            lapTimeText = lapTimeText .. "- TOTAL: " .. self:getTotalLapTime(lapTimes) .. "s"
-            local lapTimeWidth = love.graphics.getFont():getWidth(lapTimeText)
-            local rivalLapTimeX = love.graphics.getWidth() - lapTimeWidth - xOffset
-            local rivalLapTimeY = 10 + (lapIndex - 1) * lineHeight
-            love.graphics.print(lapTimeText, rivalLapTimeX, rivalLapTimeY)
-        end
-
-        -- Display "Race Finished" if the race is finished
-        if self.playerProgress.isFinished then
-            love.graphics.print("Race Finished", xOffset, love.graphics.getHeight() - yOffset)
-        end
-
-        -- Display lap number in the top-center
-        if not self.playerProgress.isFinished then
-            local lapNumberText = "Lap: " .. self.playerProgress.lap .. "/" .. self.playerProgress.maxLaps
-            local lapNumberWidth = love.graphics.getFont():getWidth(lapNumberText)
-            local lapNumberX = (love.graphics.getWidth() - lapNumberWidth) / 2
-            love.graphics.print(lapNumberText, lapNumberX, 10)
-        end
+        Hud.draw(self.playerProgress, self.rivalProgress) -- Draw lap times and lap counter
     end
-end
-
--- Method to calculate the total lap time
-function Game:getTotalLapTime(lapTimes)
-    local totalLapTime = 0
-    for _, time in ipairs(lapTimes) do
-        totalLapTime = totalLapTime + time
-    end
-    return string.format("%.3f", totalLapTime) -- Return the total lap time formatted to three decimal places
 end
 
 return Game -- Return the Game table to make the class available for import and use in other files.
