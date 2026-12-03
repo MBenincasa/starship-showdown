@@ -22,12 +22,33 @@ Welcome to Starship Showdown, a thrilling racing game that puts you in the pilot
 - **AI Opponent:** Compete against advanced AI opponent that provides challenging and engaging races.
 
 ## Controls
-- Use the arrow keys to control the ship's movement.
-- Press the "W" key to accelerate the ship.
-- Press the "S" key to brake the ship.
-- Press the "A" and "D" keys to rotate the ship left and right.
-- Press the "Esc" key to open the settings menu.
-- Press the "R" key to respawn.
+- Press the "Up" arrow or "W" to accelerate the ship.
+- Press the "Down" arrow or "S" to brake the ship.
+- Press the "Left" / "Right" arrows or "A" / "D" to rotate the ship.
+- Press the "R" key to respawn at the starting point. Each respawn adds a fixed 5-second penalty to your current split time.
+- Press the "Esc" key to open or close the settings menu, then press "1" to toggle the music, "2" to restart the race or "3" to exit.
+
+## Project Structure
+```
+starship-showdown/
+├── main.lua              # LÖVE entry point: window, audio and game loop callbacks
+├── config.lua            # Packaging configuration (title, version, release directory)
+├── resources/            # Assets (background music)
+└── src/
+    ├── constants.lua     # Shared tunable values: spawn point, laps, checkpoints, ship physics, rival AI
+    ├── game.lua          # Race orchestration: update and draw
+    ├── progress.lua      # Checkpoints, laps and times of a racer (used by player and rival)
+    ├── hud.lua           # Lap times and lap counter
+    ├── settings.lua      # Settings menu
+    ├── controllers/
+    │   └── player.lua    # Keyboard input translated into ship commands
+    └── objects/
+        ├── ship.lua      # Ship physics and drawing
+        ├── rival.lua     # AI-controlled opponent
+        └── checkpoint.lua # Checkpoint data and drawing
+```
+
+Gameplay values such as the number of laps, the checkpoint positions, the ship physics and the rival's behavior can be tuned in `src/constants.lua`.
 
 ## Credits
 - Game developed by Mirko Benincasa
