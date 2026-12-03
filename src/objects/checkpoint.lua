@@ -9,7 +9,6 @@ function Checkpoint.new(x, y, order)
     self.y = y
     self.order = order -- Order/index of the checkpoint
     self.radius = C.CHECKPOINT_RADIUS -- Radius of the checkpoint circle
-    self.passed = false -- Flag indicating if the ship has passed this checkpoint
     return self
 end
 

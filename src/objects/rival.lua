@@ -4,10 +4,10 @@ local Rival = {} -- Declare an empty table named "Rival"
 Rival.__index = Rival -- Set the index of the "Rival" table to itself
 
 -- Constructor for creating a new Rival instance
-function Rival.new(checkpoints)
+function Rival.new(checkpoints, progress)
     local self = setmetatable({}, Rival)
     self.checkpoints = checkpoints -- List of checkpoints to follow
-    self.currentCheckpointIndex = 1 -- Current checkpoint index
+    self.progress = progress -- Race progress of the rival (holds the current checkpoint index)
     self.ship = Ship.new() -- Create a new ship instance for the rival
     self.color = {1, 0, 0} -- Set the color of the rival's ship
     return self
@@ -15,8 +15,8 @@ end
 
 -- Update method for the Rival class
 function Rival:update(dt)
-    local currentCheckpoint = self.checkpoints[self.currentCheckpointIndex] -- Get the current checkpoint
-    local currentCheckpointIndex = self.currentCheckpointIndex
+    local currentCheckpointIndex = self.progress.currentCheckpointIndex
+    local currentCheckpoint = self.checkpoints[currentCheckpointIndex] -- Get the current checkpoint
     local dx = currentCheckpoint.x - self.ship.x
     local dy = currentCheckpoint.y - self.ship.y
     local distanceToCheckpoint = math.sqrt(dx^2 + dy^2)
