@@ -1,10 +1,14 @@
--- Draws the on-screen information of the race: lap times and lap counter.
+-- Draws the on-screen information of the race: lap times, lap counter, countdown and results.
+local Fonts = require("src.fonts")
+
 local Hud = {} -- Declaration of an empty table named "Hud"
 
 local MARGIN_X = 10 -- Horizontal margin from the screen edges
 local TOP_Y = 10 -- Vertical position of the first line
 local LINE_HEIGHT = 20 -- Height of each line
-local FINISHED_BOTTOM_OFFSET = 60 -- Distance of the "Race Finished" text from the bottom edge
+local BANNER_FONT_SIZE = 96 -- Size of the countdown numbers and of "GO!"
+local RESULTS_FONT_SIZE = 28 -- Size of the results text
+local RESULTS_PADDING = 30 -- Space between the results text and the edge of its panel
 
 -- Builds the text of a completed lap: checkpoint times followed by the total lap time.
 local function formatLap(label, lapIndex, checkpointTimes)
@@ -37,14 +41,63 @@ function Hud.draw(playerProgress, rivalProgress)
     drawLapTimes(playerProgress.lapTimes, "LAP ", false) -- Player lap times on the left
     drawLapTimes(rivalProgress.lapTimes, "RIVAL LAP ", true) -- Rival lap times on the right
 
-    if playerProgress.isFinished then
-        love.graphics.print("Race Finished", MARGIN_X, love.graphics.getHeight() - FINISHED_BOTTOM_OFFSET)
-    else
+    if not playerProgress.isFinished then
         -- Display lap number in the top-center
         local lapNumberText = "Lap: " .. playerProgress.lap .. "/" .. playerProgress.maxLaps
         local lapNumberWidth = love.graphics.getFont():getWidth(lapNumberText)
         love.graphics.print(lapNumberText, (love.graphics.getWidth() - lapNumberWidth) / 2, TOP_Y)
     end
+end
+
+-- Draws a big text at the center of the screen (countdown numbers and "GO!").
+function Hud.drawBanner(text)
+    local previousFont = love.graphics.getFont()
+    local font = Fonts.get(BANNER_FONT_SIZE)
+    love.graphics.setFont(font)
+    love.graphics.setColor(1, 1, 1)
+    love.graphics.printf(text, 0, (love.graphics.getHeight() - font:getHeight()) / 2, love.graphics.getWidth(), "center")
+    love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
+end
+
+-- Draws the results panel shown when the player has finished the race.
+function Hud.drawResults(playerProgress, rivalProgress)
+    local playerTotal = playerProgress:getTotalTime()
+    local lines = {
+        "RACE FINISHED",
+        "You: " .. string.format("%.3f", playerTotal) .. "s",
+    }
+    if rivalProgress.isFinished then
+        local rivalTotal = rivalProgress:getTotalTime()
+        table.insert(lines, "Rival: " .. string.format("%.3f", rivalTotal) .. "s")
+        table.insert(lines, playerTotal <= rivalTotal and "You win!" or "Rival wins!")
+    else
+        table.insert(lines, "Rival: still racing...")
+    end
+    table.insert(lines, "")
+    table.insert(lines, "Press Enter to race again, or Esc for the menu")
+
+    local previousFont = love.graphics.getFont()
+    local font = Fonts.get(RESULTS_FONT_SIZE)
+    love.graphics.setFont(font)
+
+    local lineHeight = font:getHeight()
+    local textWidth = 0
+    for _, line in ipairs(lines) do
+        textWidth = math.max(textWidth, font:getWidth(line))
+    end
+    local panelWidth = textWidth + RESULTS_PADDING * 2
+    local panelHeight = lineHeight * #lines + RESULTS_PADDING * 2
+    local panelX = (love.graphics.getWidth() - panelWidth) / 2
+    local panelY = (love.graphics.getHeight() - panelHeight) / 2
+
+    love.graphics.setColor(0, 0, 0, 0.8)
+    love.graphics.rectangle("fill", panelX, panelY, panelWidth, panelHeight)
+    love.graphics.setColor(1, 1, 1)
+    for index, line in ipairs(lines) do
+        love.graphics.printf(line, panelX, panelY + RESULTS_PADDING + (index - 1) * lineHeight, panelWidth, "center")
+    end
+
+    love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
 return Hud -- Return the Hud table to make the module available for import and use in other files.

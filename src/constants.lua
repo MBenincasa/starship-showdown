@@ -5,6 +5,8 @@ return {
 
     -- Race rules.
     MAX_LAPS = 3,
+    COUNTDOWN_SECONDS = 3, -- Seconds of "3-2-1" before the race starts.
+    GO_BANNER_SECONDS = 1, -- Seconds the "GO!" text stays on screen.
     -- Seconds added to the current split time each time the player respawns.
     RESPAWN_PENALTY_SECONDS = 5,
 

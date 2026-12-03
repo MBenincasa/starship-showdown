@@ -54,4 +54,15 @@ function Progress:completeLap()
     end
 end
 
+-- Returns the total time of the completed laps (penalties included).
+function Progress:getTotalTime()
+    local total = 0
+    for _, checkpointTimes in ipairs(self.lapTimes) do
+        for _, time in ipairs(checkpointTimes) do
+            total = total + time
+        end
+    end
+    return total
+end
+
 return Progress
