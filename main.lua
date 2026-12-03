@@ -50,5 +50,8 @@ end
 
 -- This function is called whenever a key is pressed.
 function love.keypressed(key)
-    Settings:keypressed(key) -- Delegate the key press handling to the Settings module.
+    local action = Settings:keypressed(key) -- Delegate the key press handling to the Settings module.
+    if action == "restart" then
+        game = Game.new() -- Start a fresh race: window, font and music are left untouched.
+    end
 end

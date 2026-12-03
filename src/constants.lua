@@ -23,4 +23,16 @@ return {
         FRICTION = 0.5,
         TURN_SPEED = 90, -- degrees per second
     },
+
+    -- Rival AI tuning (distances in pixels, speeds in px/s).
+    RIVAL = {
+        CORRECTION_MAX_DISTANCE = 310, -- within this distance it steers by its actual moving direction...
+        CORRECTION_MIN_DISTANCE = 40,  -- ...down to this distance...
+        CORRECTION_MIN_SPEED = 90,     -- ...but only when faster than this
+        SWITCH_DISTANCE = 43,          -- within this distance it starts aiming at the next checkpoint
+        BRAKE_FAR_MAX_DISTANCE = 170,  -- brakes from this distance...
+        BRAKE_NEAR_DISTANCE = 70,      -- ...down to this one if faster than BRAKE_FAR_SPEED
+        BRAKE_FAR_SPEED = 110,
+        BRAKE_NEAR_SPEED = 60,         -- below BRAKE_NEAR_DISTANCE it brakes if faster than this
+    },
 }

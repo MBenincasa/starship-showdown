@@ -1,7 +1,30 @@
 local Ship = require("src.objects.ship")
+local C = require("src.constants")
+
+local AI = C.RIVAL -- Tuning values of the rival's driving
+local TWO_PI = 2 * math.pi
+local QUARTER_TURN = math.rad(90) -- Ship rotation 0 points up, while atan2 angle 0 points right
 
 local Rival = {} -- Declare an empty table named "Rival"
 Rival.__index = Rival -- Set the index of the "Rival" table to itself
+
+-- Returns the distance and the angle (in the ship's rotation convention) from a ship to a target
+local function vectorToTarget(ship, target)
+    local dx = target.x - ship.x
+    local dy = target.y - ship.y
+    local distance = math.sqrt(dx^2 + dy^2)
+    local angle = math.atan2(dy, dx) + QUARTER_TURN
+    return distance, angle
+end
+
+-- Rotates the ship the shortest way, given the angle to cover in the range [0, 2π)
+local function steer(ship, angleDifference, dt)
+    if angleDifference > math.pi then
+        ship:rotateToLeft(dt)
+    else
+        ship:rotateToRight(dt)
+    end
+end
 
 -- Constructor for creating a new Rival instance
 function Rival.new(checkpoints, progress)
@@ -15,58 +38,35 @@ end
 
 -- Update method for the Rival class
 function Rival:update(dt)
-    local currentCheckpointIndex = self.progress.currentCheckpointIndex
-    local currentCheckpoint = self.checkpoints[currentCheckpointIndex] -- Get the current checkpoint
-    local dx = currentCheckpoint.x - self.ship.x
-    local dy = currentCheckpoint.y - self.ship.y
-    local distanceToCheckpoint = math.sqrt(dx^2 + dy^2)
-    local angleToCheckpoint = math.atan2(dy, dx) + math.rad(90) -- Calculate the angle to the current checkpoint
-    local angleToDirection = math.atan2(self.ship.velocity.y, self.ship.velocity.x) + math.rad(90) -- Calculate the angle to the ship's velocity direction
-    local anglePositionDifference = (angleToCheckpoint - self.ship.rotation) % (2 * math.pi)  -- Calculate the angle difference between the ship's current rotation and the checkpoint
-    local angleDirectionDifference = (angleToCheckpoint - angleToDirection) % (2 * math.pi) -- Calculate the angle difference between the checkpoint and the ship's velocity direction
-    local speed = self.ship:getSpeed()
+    local ship = self.ship
+    local checkpointIndex = self.progress.currentCheckpointIndex
+    local distance, angleToCheckpoint = vectorToTarget(ship, self.checkpoints[checkpointIndex])
+    local speed = ship:getSpeed()
 
-    -- When the distance to the checkpoint is small and the ship's speed is high, adjust orientation
-    if distanceToCheckpoint < 310 and distanceToCheckpoint >= 40 and speed > 90 then
-        if (angleDirectionDifference > math.pi) then
-            self.ship:rotateToLeft(dt)
-        elseif (angleDirectionDifference < math.pi or angleDirectionDifference > 0) then
-            self.ship:rotateToRight(dt)
-        end
-    -- When close to the checkpoint, move to the next checkpoint
-    elseif distanceToCheckpoint < 43 then
-        currentCheckpointIndex = currentCheckpointIndex + 1
-        if currentCheckpointIndex > #self.checkpoints then
-            currentCheckpointIndex = 1
-        end
-        currentCheckpoint = self.checkpoints[currentCheckpointIndex]
-        dx = currentCheckpoint.x - self.ship.x
-        dy = currentCheckpoint.y - self.ship.y
-        distanceToCheckpoint = math.sqrt(dx^2 + dy^2)
-        angleToCheckpoint = math.atan2(dy, dx) + math.rad(90)
-        anglePositionDifference = (angleToCheckpoint - self.ship.rotation) % (2 * math.pi)
-        if (anglePositionDifference > math.pi) then
-            self.ship:rotateToLeft(dt)
-        elseif (anglePositionDifference < math.pi or anglePositionDifference > 0) then
-            self.ship:rotateToRight(dt)
-        end
+    if distance < AI.CORRECTION_MAX_DISTANCE and distance >= AI.CORRECTION_MIN_DISTANCE and speed > AI.CORRECTION_MIN_SPEED then
+        -- Close and fast: steer by comparing the checkpoint with the direction the ship is actually moving
+        local movingAngle = math.atan2(ship.velocity.y, ship.velocity.x) + QUARTER_TURN
+        steer(ship, (angleToCheckpoint - movingAngle) % TWO_PI, dt)
     else
-        -- Adjust orientation based on the angle between current orientation and desired direction
-        if (anglePositionDifference > math.pi) then
-            self.ship:rotateToLeft(dt)
-        elseif (anglePositionDifference < math.pi or anglePositionDifference > 0) then
-            self.ship:rotateToRight(dt)
+        if distance < AI.SWITCH_DISTANCE then
+            -- Almost on the checkpoint: start aiming at the next one
+            checkpointIndex = checkpointIndex % #self.checkpoints + 1
+            distance, angleToCheckpoint = vectorToTarget(ship, self.checkpoints[checkpointIndex])
         end
+        -- Steer by comparing the checkpoint with the direction the ship is facing
+        steer(ship, (angleToCheckpoint - ship.rotation) % TWO_PI, dt)
     end
 
     -- Apply braking or acceleration based on distance and speed
-    if ((distanceToCheckpoint < 170 and distanceToCheckpoint >= 70 and speed > 110) or (distanceToCheckpoint < 70 and speed > 60)) then
-        self.ship:brake(dt)
+    local isBrakingFar = distance < AI.BRAKE_FAR_MAX_DISTANCE and distance >= AI.BRAKE_NEAR_DISTANCE and speed > AI.BRAKE_FAR_SPEED
+    local isBrakingNear = distance < AI.BRAKE_NEAR_DISTANCE and speed > AI.BRAKE_NEAR_SPEED
+    if isBrakingFar or isBrakingNear then
+        ship:brake(dt)
     else
-        self.ship:accelerate(dt)
+        ship:accelerate(dt)
     end
 
-    self.ship:update(dt)
+    ship:update(dt)
 end
 
 -- Draw method for the Rival class

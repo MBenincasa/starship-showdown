@@ -49,6 +49,7 @@ function Settings:drawSettingsMenu()
 end
 
 -- Define a function to handle key presses for settings.
+-- Returns "restart" when the player asks to restart the game, so the caller can do it.
 function Settings:keypressed(key)
     if key == "escape" then
         Settings.isMenuOpen = not Settings.isMenuOpen -- Toggle the settings menu open/close when "Esc" is pressed.
@@ -57,9 +58,8 @@ function Settings:keypressed(key)
         if key == "1" then
             Settings.isMusicEnabled = not Settings.isMusicEnabled -- Toggle music on/off when "1" is pressed.
         elseif key == "2" then
-            love.audio.stop() -- Stop the background music when music is disabled.
-            love.load() -- Restart the game when "2" is pressed.
             Settings.isMenuOpen = false
+            return "restart" -- Ask the caller to restart the game when "2" is pressed.
         elseif key == "3" then
             love.event.quit() -- Exit the game when "3" is pressed.
         end
