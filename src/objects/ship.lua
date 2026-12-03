@@ -12,7 +12,7 @@ function Ship.new(x, y)
     self.maxSpeed = C.SHIP.MAX_SPEED -- Maximum speed of the ship
     self.rotation = 0 -- Rotation angle of the ship in radians
     self.frictionCoefficient = C.SHIP.FRICTION -- Friction coefficient
-    self.turnSpeed = C.SHIP.TURN_SPEED -- Ship's turning speed (in radians per second)
+    self.turnSpeed = C.SHIP.TURN_SPEED -- Ship's turning speed (in degrees per second)
     self.isRespawned = false
     return self
 end
@@ -85,7 +85,7 @@ end
 
 -- Calculate and return the direction of the ship in radians based on its velocity vector
 function Ship:getShipDirection()
-    return math.atan2(self.velocity.y, self.velocity.x);
+    return math.atan2(self.velocity.y, self.velocity.x)
 end
 
 -- Calculate and return the angle of direction (orientation) of the ship in degrees, considering its current rotation
@@ -148,13 +148,8 @@ function Ship:calculateNextPosition(dt)
     self.velocity.x = self.velocity.x + frictionX * dt
     self.velocity.y = self.velocity.y + frictionY * dt
 
-    local minSpeed = 0 -- Limits the minimum speed due to friction
     -- Calculate the total speed (modulo of the velocity vector)
     local speed = self:getSpeed()
-    if speed < minSpeed then
-        self.velocity.x = 0
-        self.velocity.y = 0
-    end
 
     -- If the speed is higher than the maximum speed allowed, it reduces the speed to a fraction of the maximum speed
     if speed > self.maxSpeed then

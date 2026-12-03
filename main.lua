@@ -1,5 +1,4 @@
 -- Imports
-love.audio = require("love.audio")
 local Game = require("src.game")
 local Settings = require("src.settings")
 

@@ -1,6 +1,14 @@
 -- Create a table named "Settings" to hold settings-related functions and values.
 local Settings = {}
 
+local MENU_FONT_SIZE = 24
+local menuFont -- Created lazily on first draw, then reused
+
+local function getMenuFont()
+    menuFont = menuFont or love.graphics.newFont(MENU_FONT_SIZE)
+    return menuFont
+end
+
 -- Initialize settings variables.
 Settings.isMenuOpen = false -- Flag to track if the settings menu is open.
 Settings.isMusicEnabled = true -- Flag to track if background music is enabled.
@@ -16,16 +24,16 @@ function Settings:drawSettingsMenu()
     local optionExitGame = "3. Exit Game"
 
     -- Calculate text dimensions
-    local fontSize = 24
-    local font = love.graphics.newFont(fontSize)
+    local previousFont = love.graphics.getFont()
+    local font = getMenuFont()
     love.graphics.setFont(font)
 
-    local textHeight = love.graphics.getFont():getHeight()
-    local titleWidth = love.graphics.getFont():getWidth(menuTitle)
+    local textHeight = font:getHeight()
+    local titleWidth = font:getWidth(menuTitle)
     local optionWidth = math.max(
-        love.graphics.getFont():getWidth(optionToggleMusic),
-        love.graphics.getFont():getWidth(optionRestartGame),
-        love.graphics.getFont():getWidth(optionExitGame)
+        font:getWidth(optionToggleMusic),
+        font:getWidth(optionRestartGame),
+        font:getWidth(optionExitGame)
     )
 
     -- Calculate positions for centering
@@ -37,9 +45,7 @@ function Settings:drawSettingsMenu()
     love.graphics.print(optionRestartGame, (windowWidth - optionWidth) / 2, startY + textHeight * 2) -- Display the option to restart the game.
     love.graphics.print(optionExitGame, (windowWidth - optionWidth) / 2, startY + textHeight * 3) -- Display the option to exit the game.
 
-    fontSize = 14
-    font = love.graphics.newFont(fontSize)
-    love.graphics.setFont(font)
+    love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
 -- Define a function to handle key presses for settings.
