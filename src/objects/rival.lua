@@ -66,7 +66,7 @@ function Rival:update(dt)
         self.ship:accelerate(dt)
     end
 
-    self.ship:calculateNextPosition(dt)
+    self.ship:update(dt)
 end
 
 -- Draw method for the Rival class

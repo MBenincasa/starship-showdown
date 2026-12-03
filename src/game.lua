@@ -2,6 +2,7 @@
 local Ship = require("src.objects.ship")
 local Rival = require("src.objects.rival")
 local Checkpoint = require("src.objects.checkpoint")
+local PlayerController = require("src.controllers.player")
 local Progress = require("src.progress")
 local Settings = require("src.settings")
 local C = require("src.constants")
@@ -13,6 +14,7 @@ Game.__index = Game -- Set the index of the "Game" table to itself
 function Game.new()
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
     self.ship = Ship.new() -- Initialize the ship object using the Ship class
+    self.playerController = PlayerController.new(self.ship) -- Translates keyboard input into ship commands
     self.checkpoints = {} -- Initialize the list of checkpoints
     for order, position in ipairs(C.CHECKPOINTS) do
         self.checkpoints[order] = Checkpoint.new(position.x, position.y, order)
@@ -26,7 +28,8 @@ end
 -- Update method for the Game class
 function Game:update(dt)
     if not self.playerProgress.isFinished then
-        self.ship:update(dt) -- Update the ship's state based on the delta time (dt)
+        self.playerController:update(dt) -- Read the keyboard and command the ship
+        self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
         self.playerProgress:update(self.ship) -- Check for collisions with checkpoints
         self.playerProgress:addTime(dt) -- Increment the timer by the delta time
 

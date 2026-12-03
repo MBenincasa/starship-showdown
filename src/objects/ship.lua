@@ -17,29 +17,13 @@ function Ship.new(x, y)
     return self
 end
 
--- This update method defines the update behavior of the ship
-function Ship:update(dt)
-    if love.keyboard.isDown("left", "a") then
-        self:rotateToLeft(dt)
-    elseif love.keyboard.isDown("right", "d") then
-        self:rotateToRight(dt)
-    end
-
-    if love.keyboard.isDown("up", "w") then
-        self:accelerate(dt)
-    elseif love.keyboard.isDown("down", "s") then
-        self:brake(dt)
-    end
-
-    if love.keyboard.isDown("r") then
-        self.x = C.SPAWN.x
-        self.y = C.SPAWN.y
-        self.rotation = 0
-        self.velocity = { x = 0, y = 0 }
-        self.isRespawned = true
-    end
-
-    self:calculateNextPosition(dt)
+-- Puts the ship back at the spawn point, stopped and facing up
+function Ship:respawn()
+    self.x = C.SPAWN.x
+    self.y = C.SPAWN.y
+    self.rotation = 0
+    self.velocity = { x = 0, y = 0 }
+    self.isRespawned = true
 end
 
 -- This draw method defines how the ship is drawn on the screen
@@ -139,7 +123,8 @@ function Ship:rotateToLeft(dt)
     self.rotation = self.rotation - math.rad(self.turnSpeed) * dt -- Rotates the ship to the left by subtracting a certain angle in radians
 end
 
-function Ship:calculateNextPosition(dt)
+-- This update method advances the ship's physics by dt (friction, speed limit and position)
+function Ship:update(dt)
     -- Calculate friction based on current velocity (always present)
     local frictionX = -self.velocity.x * self.frictionCoefficient
     local frictionY = -self.velocity.y * self.frictionCoefficient
