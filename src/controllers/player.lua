@@ -31,15 +31,15 @@ end
 -- Reads the keyboard and sends the matching commands to the ship.
 function PlayerController:update(dt)
     if isDown(KEYS.left) then
-        self.ship:rotateToLeft(dt)
+        self.ship:steer(-1)
     elseif isDown(KEYS.right) then
-        self.ship:rotateToRight(dt)
+        self.ship:steer(1)
     end
 
     if isDown(KEYS.accelerate) then
-        self.ship:accelerate(dt)
+        self.ship:accelerate()
     elseif isDown(KEYS.brake) then
-        self.ship:brake(dt)
+        self.ship:brake()
     end
 
     local isRespawnDown = isDown(KEYS.respawn)

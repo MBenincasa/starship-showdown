@@ -17,13 +17,9 @@ local function vectorToTarget(ship, target)
     return distance, angle
 end
 
--- Rotates the ship the shortest way, given the angle to cover in the range [0, 2π)
-local function steer(ship, angleDifference, dt)
-    if angleDifference > math.pi then
-        ship:rotateToLeft(dt)
-    else
-        ship:rotateToRight(dt)
-    end
+-- Wraps an angle into the range [-pi, pi), so its sign tells which way is the shortest turn
+local function wrapAngle(angle)
+    return (angle + math.pi) % TWO_PI - math.pi
 end
 
 -- Constructor for creating a new Rival instance
@@ -41,29 +37,23 @@ function Rival:update(dt)
     local ship = self.ship
     local checkpointIndex = self.progress.currentCheckpointIndex
     local distance, angleToCheckpoint = vectorToTarget(ship, self.checkpoints[checkpointIndex])
-    local speed = ship:getSpeed()
 
-    if distance < AI.CORRECTION_MAX_DISTANCE and distance >= AI.CORRECTION_MIN_DISTANCE and speed > AI.CORRECTION_MIN_SPEED then
-        -- Close and fast: steer by comparing the checkpoint with the direction the ship is actually moving
-        local movingAngle = math.atan2(ship.velocity.y, ship.velocity.x) + QUARTER_TURN
-        steer(ship, (angleToCheckpoint - movingAngle) % TWO_PI, dt)
-    else
-        if distance < AI.SWITCH_DISTANCE then
-            -- Almost on the checkpoint: start aiming at the next one
-            checkpointIndex = checkpointIndex % #self.checkpoints + 1
-            distance, angleToCheckpoint = vectorToTarget(ship, self.checkpoints[checkpointIndex])
-        end
-        -- Steer by comparing the checkpoint with the direction the ship is facing
-        steer(ship, (angleToCheckpoint - ship.rotation) % TWO_PI, dt)
+    if distance < AI.SWITCH_DISTANCE then
+        -- Almost on the checkpoint: start aiming at the next one
+        checkpointIndex = checkpointIndex % #self.checkpoints + 1
+        distance, angleToCheckpoint = vectorToTarget(ship, self.checkpoints[checkpointIndex])
     end
 
-    -- Apply braking or acceleration based on distance and speed
-    local isBrakingFar = distance < AI.BRAKE_FAR_MAX_DISTANCE and distance >= AI.BRAKE_NEAR_DISTANCE and speed > AI.BRAKE_FAR_SPEED
-    local isBrakingNear = distance < AI.BRAKE_NEAR_DISTANCE and speed > AI.BRAKE_NEAR_SPEED
-    if isBrakingFar or isBrakingNear then
-        ship:brake(dt)
+    -- Steer proportionally to the angle error: gentle when nearly aligned, full lock when far off
+    local angleError = wrapAngle(angleToCheckpoint - ship.rotation)
+    ship:steer(math.max(-1, math.min(1, angleError / AI.STEER_FULL_ANGLE)))
+
+    -- Brake only if the ship is too fast to slow down to the corner speed before the checkpoint
+    local allowedSpeed = math.sqrt(AI.CORNER_SPEED^2 + 2 * AI.BRAKE_DECEL * distance)
+    if ship:getSpeed() > allowedSpeed then
+        ship:brake()
     else
-        ship:accelerate(dt)
+        ship:accelerate()
     end
 
     ship:update(dt)

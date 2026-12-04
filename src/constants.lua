@@ -21,23 +21,23 @@ return {
         { x = 740, y = 300 },
     },
 
-    -- Ship physics.
+    -- Ship handling (distances in pixels, speeds in px/s).
     SHIP = {
-        ACCELERATION = 160,
-        MAX_SPEED = 240,
-        FRICTION = 0.5,
-        TURN_SPEED = 90, -- degrees per second
+        ACCELERATION = 400,     -- px/s^2 of thrust along the heading
+        MAX_SPEED = 300,        -- hard speed limit
+        DRAG = 1.2,             -- 1/s, how fast the ship slows down along its heading
+        GRIP = 5,               -- 1/s, how fast sideways sliding fades: higher = more grip, lower = more drift
+        BRAKE = 500,            -- px/s^2 removed from the speed while braking
+        TURN_SPEED = 200,       -- degrees/s, maximum turn rate when slow
+        TURN_SPEED_LOSS = 0.35, -- fraction of the turn rate lost at top speed
+        TURN_RESPONSE = 12,     -- 1/s, how quickly the turn rate follows the steering (lower = more inertia)
     },
 
-    -- Rival AI tuning (distances in pixels, speeds in px/s).
+    -- Rival AI tuning.
     RIVAL = {
-        CORRECTION_MAX_DISTANCE = 310, -- within this distance it steers by its actual moving direction...
-        CORRECTION_MIN_DISTANCE = 40,  -- ...down to this distance...
-        CORRECTION_MIN_SPEED = 90,     -- ...but only when faster than this
-        SWITCH_DISTANCE = 43,          -- within this distance it starts aiming at the next checkpoint
-        BRAKE_FAR_MAX_DISTANCE = 170,  -- brakes from this distance...
-        BRAKE_NEAR_DISTANCE = 70,      -- ...down to this one if faster than BRAKE_FAR_SPEED
-        BRAKE_FAR_SPEED = 110,
-        BRAKE_NEAR_SPEED = 60,         -- below BRAKE_NEAR_DISTANCE it brakes if faster than this
+        SWITCH_DISTANCE = 43,   -- px: within this distance it starts aiming at the next checkpoint
+        STEER_FULL_ANGLE = 0.5, -- radians: angle error at which it steers at full lock
+        CORNER_SPEED = 100,     -- px/s: speed it can safely take through a checkpoint
+        BRAKE_DECEL = 300,      -- px/s^2: braking power it counts on when planning to slow down
     },
 }

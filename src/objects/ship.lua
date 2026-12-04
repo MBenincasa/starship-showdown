@@ -1,18 +1,39 @@
 local C = require("src.constants")
 
+local TRAIL_LIFETIME = 0.5 -- Seconds a trail point stays visible
+local TRAIL_RADIUS = 3 -- Radius of a fresh trail point
+local FLAME_LENGTH = 18 -- Length of the engine flame
+local FLAME_LINGER = 0.1 -- Seconds the flame stays on after the last thrust
+
+-- Returns value limited to the range [min, max]
+local function clamp(value, min, max)
+    return math.max(min, math.min(max, value))
+end
+
 local Ship = {} -- Declaration of an empty table named "Ship"
-Ship.__index = Ship -- Set the index of the "Ship" table to itself
+Ship.__index = Ship
 
 function Ship.new(x, y)
     local self = setmetatable({}, Ship) -- Create a new instance (object) of the Ship class
+    local handling = C.SHIP
     self.x = x or C.SPAWN.x
     self.y = y or C.SPAWN.y
     self.velocity = { x = 0, y = 0 } -- Velocity vector
-    self.acceleration = C.SHIP.ACCELERATION -- Ship acceleration
-    self.maxSpeed = C.SHIP.MAX_SPEED -- Maximum speed of the ship
+    self.acceleration = handling.ACCELERATION -- Thrust along the heading
+    self.maxSpeed = handling.MAX_SPEED -- Maximum speed of the ship
+    self.frictionCoefficient = handling.DRAG -- Slows the ship down along its heading
+    self.grip = handling.GRIP -- Cancels the sideways sliding
+    self.brakePower = handling.BRAKE -- Speed removed per second while braking
+    self.turnSpeed = handling.TURN_SPEED -- Maximum turn rate when slow (in degrees per second)
+    self.turnSpeedLoss = handling.TURN_SPEED_LOSS -- Fraction of the turn rate lost at top speed
+    self.turnResponse = handling.TURN_RESPONSE -- How quickly the turn rate follows the steering
     self.rotation = 0 -- Rotation angle of the ship in radians
-    self.frictionCoefficient = C.SHIP.FRICTION -- Friction coefficient
-    self.turnSpeed = C.SHIP.TURN_SPEED -- Ship's turning speed (in degrees per second)
+    self.angularVelocity = 0 -- Current turn rate in radians per second
+    self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
+    self.throttleInput = 0 -- Throttle command for the next update, from 0 to 1
+    self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
+    self.lastThrustTime = -math.huge -- When the engine was last on (drives the flame)
+    self.trail = {} -- Recent exhaust positions
     self.isRespawned = false
     return self
 end
@@ -22,17 +43,42 @@ function Ship:respawn()
     self.x = C.SPAWN.x
     self.y = C.SPAWN.y
     self.rotation = 0
+    self.angularVelocity = 0
     self.velocity = { x = 0, y = 0 }
+    self.trail = {}
     self.isRespawned = true
 end
 
 -- This draw method defines how the ship is drawn on the screen
 function Ship:draw()
-    love.graphics.push() -- This function saves the current graphics transformation matrix. It's useful when you want to apply temporary transformations (like rotation or translation) only to a specific part of the drawing, without affecting the rest of the scene
-    love.graphics.translate(self.x, self.y) -- This function translates the origin of the graphics coordinates so that it corresponds to the (self.x, self.y) position of the ship. In other words, this instruction moves the coordinate system so that the center of the ship is at coordinates (0, 0)
-    love.graphics.rotate(self.rotation) -- This function rotates the coordinate system counterclockwise by an angle of self.rotation in radians
+    local r, g, b, a = love.graphics.getColor() -- The caller chooses the ship color
+    local now = love.timer.getTime()
+
+    -- Exhaust trail, in world coordinates, fading out with time
+    for _, point in ipairs(self.trail) do
+        local life = 1 - (now - point.born) / TRAIL_LIFETIME
+        if life > 0 then
+            love.graphics.setColor(r, g, b, 0.4 * life)
+            love.graphics.circle("fill", point.x, point.y, TRAIL_RADIUS * life)
+        end
+    end
+
+    love.graphics.push() -- Save the current graphics transformation so the next ones only affect the ship
+    love.graphics.translate(self.x, self.y) -- Move the origin to the ship's position
+    love.graphics.rotate(self.rotation) -- Rotate the coordinate system by the ship's rotation (in radians)
+
+    -- Engine flame behind the ship, only while it is thrusting
+    if now - self.lastThrustTime < FLAME_LINGER then
+        local length = FLAME_LENGTH * (0.7 + 0.3 * love.math.random()) -- Flickers a little
+        love.graphics.setColor(1, 0.55, 0.1)
+        love.graphics.polygon("fill", -8, 25, 8, 25, 0, 25 + length)
+        love.graphics.setColor(1, 0.9, 0.3)
+        love.graphics.polygon("fill", -4, 25, 4, 25, 0, 25 + length * 0.55)
+    end
+
+    love.graphics.setColor(r, g, b, a)
     love.graphics.polygon("fill", 0, -25, -15, 25, 15, 25) -- This instruction draws a filled polygon that represents the ship
-    love.graphics.pop() -- This function restores the previous graphics transformation matrix that was saved with push(). This is important to ensure that the transformations don't affect other objects drawn after the ship
+    love.graphics.pop() -- Restore the previous graphics transformation
 end
 
 function Ship:debug()
@@ -85,55 +131,61 @@ function Ship:getDirectionAngle()
     return directionAngle
 end
 
-function Ship:accelerate(dt)
-    -- Calculate acceleration multiplied by delta time (dt)
-    local acceleration = self.acceleration * dt
-    -- Calculate acceleration along the x and y axes using trigonometric functions
-    local accelerationX = math.sin(self.rotation) * acceleration
-    local accelerationY = -math.cos(self.rotation) * acceleration
-    -- Updates x and y velocity of ship with calculated acceleration
-    self.velocity.x = self.velocity.x + accelerationX
-    self.velocity.y = self.velocity.y + accelerationY
+-- Steering command for the next update: -1 is full left, 1 is full right
+function Ship:steer(amount)
+    self.steerInput = clamp(amount, -1, 1)
 end
 
-function Ship:brake(dt)
-    local deceleration = self.acceleration * 0.005 * dt -- Calculate deceleration based on ship's acceleration and delta time
-    local dotProduct = self.velocity.x * math.sin(self.rotation) + self.velocity.y * -math.cos(self.rotation) -- Calculate dot product of velocity and forward direction
-    local directionAngle = self:getDirectionAngle()
-
-    -- Calculate the factor by which to scale the deceleration based on direction angle
-    local decelerationFactor = 1 - math.abs(directionAngle) / 90
-
-    if dotProduct > 0 then
-        -- Apply deceleration in the forward direction
-        self.velocity.x = self.velocity.x - self.velocity.x * deceleration * decelerationFactor
-        self.velocity.y = self.velocity.y - self.velocity.y * deceleration * decelerationFactor
-    else
-        -- Apply deceleration in the backward direction
-        self.velocity.x = self.velocity.x + self.velocity.x * deceleration * decelerationFactor
-        self.velocity.y = self.velocity.y + self.velocity.y * deceleration * decelerationFactor
-    end
+-- Throttle command for the next update: 0 is off, 1 is full thrust
+function Ship:accelerate(amount)
+    self.throttleInput = clamp(amount or 1, 0, 1)
 end
 
-function Ship:rotateToRight(dt)
-    self.rotation = self.rotation + math.rad(self.turnSpeed) * dt -- Rotates the ship to the right by adding a certain angle in radians
+-- Brake command for the next update: 0 is off, 1 is full braking
+function Ship:brake(amount)
+    self.brakeInput = clamp(amount or 1, 0, 1)
 end
 
-function Ship:rotateToLeft(dt)
-    self.rotation = self.rotation - math.rad(self.turnSpeed) * dt -- Rotates the ship to the left by subtracting a certain angle in radians
-end
-
--- This update method advances the ship's physics by dt (friction, speed limit and position)
+-- This update method advances the ship's physics by dt, using the commands received since the last update
 function Ship:update(dt)
-    -- Apply friction (always present) as an exponential decay, so it doesn't depend on the frame rate
-    local frictionFactor = math.exp(-self.frictionCoefficient * dt)
-    self.velocity.x = self.velocity.x * frictionFactor
-    self.velocity.y = self.velocity.y * frictionFactor
+    -- Rotation with inertia: the turn rate follows the steering smoothly, and drops a little at high speed
+    local speedRatio = math.min(self:getSpeed() / self.maxSpeed, 1)
+    local maxTurnRate = math.rad(self.turnSpeed) * (1 - self.turnSpeedLoss * speedRatio)
+    local turnBlend = 1 - math.exp(-self.turnResponse * dt)
+    self.angularVelocity = self.angularVelocity + (self.steerInput * maxTurnRate - self.angularVelocity) * turnBlend
+    self.rotation = self.rotation + self.angularVelocity * dt
 
-    -- Calculate the total speed (modulo of the velocity vector)
+    -- Unit vectors pointing where the ship faces and to its right
+    local forwardX, forwardY = math.sin(self.rotation), -math.cos(self.rotation)
+    local rightX, rightY = math.cos(self.rotation), math.sin(self.rotation)
+
+    -- Thrust along the heading
+    if self.throttleInput > 0 then
+        self.velocity.x = self.velocity.x + forwardX * self.acceleration * self.throttleInput * dt
+        self.velocity.y = self.velocity.y + forwardY * self.acceleration * self.throttleInput * dt
+    end
+
+    -- Braking removes speed without changing direction (it never reverses the ship)
+    if self.brakeInput > 0 then
+        local speed = self:getSpeed()
+        if speed > 0 then
+            local scale = math.max(0, speed - self.brakePower * self.brakeInput * dt) / speed
+            self.velocity.x = self.velocity.x * scale
+            self.velocity.y = self.velocity.y * scale
+        end
+    end
+
+    -- Drag slows the ship along its heading; grip cancels the sideways sliding
+    -- (both are exponential decays, so they don't depend on the frame rate)
+    local forwardSpeed = self.velocity.x * forwardX + self.velocity.y * forwardY
+    local sidewaysSpeed = self.velocity.x * rightX + self.velocity.y * rightY
+    forwardSpeed = forwardSpeed * math.exp(-self.frictionCoefficient * dt)
+    sidewaysSpeed = sidewaysSpeed * math.exp(-self.grip * dt)
+    self.velocity.x = forwardX * forwardSpeed + rightX * sidewaysSpeed
+    self.velocity.y = forwardY * forwardSpeed + rightY * sidewaysSpeed
+
+    -- If the speed is higher than the maximum speed allowed, it reduces the speed to the maximum
     local speed = self:getSpeed()
-
-    -- If the speed is higher than the maximum speed allowed, it reduces the speed to a fraction of the maximum speed
     if speed > self.maxSpeed then
         local scaleFactor = self.maxSpeed / speed
         self.velocity.x = self.velocity.x * scaleFactor
@@ -143,6 +195,21 @@ function Ship:update(dt)
     -- Update ship's x and y position based on current velocity
     self.x = self.x + self.velocity.x * dt
     self.y = self.y + self.velocity.y * dt
+
+    -- Exhaust trail and flame: only while thrusting
+    local now = love.timer.getTime()
+    if self.throttleInput > 0 then
+        self.lastThrustTime = now
+        table.insert(self.trail, { x = self.x, y = self.y, born = now })
+    end
+    while self.trail[1] and now - self.trail[1].born > TRAIL_LIFETIME do
+        table.remove(self.trail, 1)
+    end
+
+    -- Commands last for one update: controllers send them again every frame
+    self.steerInput = 0
+    self.throttleInput = 0
+    self.brakeInput = 0
 end
 
 -- This line returns the Ship table to make the class available for import and use in other files.
