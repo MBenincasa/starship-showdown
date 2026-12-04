@@ -13,13 +13,14 @@ end
 local Ship = {} -- Declaration of an empty table named "Ship"
 Ship.__index = Ship
 
-function Ship.new(x, y)
+function Ship.new(x, y, rotation)
     local self = setmetatable({}, Ship) -- Create a new instance (object) of the Ship class
     local handling = C.SHIP
-    self.x = x or C.SPAWN.x
-    self.y = y or C.SPAWN.y
+    self.x = x or 0
+    self.y = y or 0
     self.spawnX = self.x -- Where the ship starts and respawns
     self.spawnY = self.y
+    self.spawnRotation = rotation or 0 -- Direction the ship faces at the start and after a respawn
     self.velocity = { x = 0, y = 0 } -- Velocity vector
     self.acceleration = handling.ACCELERATION -- Thrust along the heading
     self.maxSpeed = handling.MAX_SPEED -- Maximum speed of the ship
@@ -29,7 +30,7 @@ function Ship.new(x, y)
     self.turnSpeed = handling.TURN_SPEED -- Maximum turn rate when slow (in degrees per second)
     self.turnSpeedLoss = handling.TURN_SPEED_LOSS -- Fraction of the turn rate lost at top speed
     self.turnResponse = handling.TURN_RESPONSE -- How quickly the turn rate follows the steering
-    self.rotation = 0 -- Rotation angle of the ship in radians
+    self.rotation = self.spawnRotation -- Rotation angle of the ship in radians
     self.angularVelocity = 0 -- Current turn rate in radians per second
     self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
     self.throttleInput = 0 -- Throttle command for the next update, from 0 to 1
@@ -40,11 +41,11 @@ function Ship.new(x, y)
     return self
 end
 
--- Puts the ship back at its starting point, stopped and facing up
+-- Puts the ship back at its starting point, stopped and facing the starting direction
 function Ship:respawn()
     self.x = self.spawnX
     self.y = self.spawnY
-    self.rotation = 0
+    self.rotation = self.spawnRotation
     self.angularVelocity = 0
     self.velocity = { x = 0, y = 0 }
     self.trail = {}
@@ -212,6 +213,28 @@ function Ship:update(dt)
     self.steerInput = 0
     self.throttleInput = 0
     self.brakeInput = 0
+end
+
+-- Keeps the ship inside a rectangle: when it reaches an edge it bounces back, losing some speed
+function Ship:keepInside(left, top, right, bottom)
+    local radius = C.SHIP.RADIUS
+    local bounce = C.SHIP.BOUNCE
+
+    if self.x < left + radius then
+        self.x = left + radius
+        self.velocity.x = math.abs(self.velocity.x) * bounce
+    elseif self.x > right - radius then
+        self.x = right - radius
+        self.velocity.x = -math.abs(self.velocity.x) * bounce
+    end
+
+    if self.y < top + radius then
+        self.y = top + radius
+        self.velocity.y = math.abs(self.velocity.y) * bounce
+    elseif self.y > bottom - radius then
+        self.y = bottom - radius
+        self.velocity.y = -math.abs(self.velocity.y) * bounce
+    end
 end
 
 -- This line returns the Ship table to make the class available for import and use in other files.

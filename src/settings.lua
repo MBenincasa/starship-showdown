@@ -1,6 +1,7 @@
 -- Imports
 local Fonts = require("src.fonts")
 local C = require("src.constants")
+local Screen = require("src.screen")
 
 -- Create a table named "Settings" to hold settings-related functions and values.
 local Settings = {}
@@ -9,12 +10,13 @@ local Settings = {}
 Settings.isMenuOpen = false -- Flag to track if the settings menu is open.
 Settings.isMusicEnabled = true -- Flag to track if background music is enabled.
 Settings.rivalCount = C.DEFAULT_RIVALS -- Number of AI rivals in the next races.
+Settings.trackIndex = 1 -- Track of the next races (index in src/tracks).
 
 local MENU_FONT_SIZE = 24
 
 -- Define a function to draw the settings menu on the screen.
 function Settings:drawSettingsMenu()
-    local windowWidth, windowHeight = love.graphics.getWidth(), love.graphics.getHeight()
+    local windowWidth, windowHeight = Screen.WIDTH, Screen.HEIGHT
 
     -- Dim the race behind the menu
     love.graphics.setColor(0, 0, 0, 0.7)

@@ -3,6 +3,7 @@ local Game = require("src.game")
 local Title = require("src.title")
 local Settings = require("src.settings")
 local Fonts = require("src.fonts")
+local Screen = require("src.screen")
 local C = require("src.constants")
 
 -- Variables
@@ -44,11 +45,13 @@ end
 
 -- This method is called immediately after love.update() within the game cycle. This is where objects, images, and any visual elements on the screen are drawn.
 function love.draw()
+    Screen.begin() -- Draw in game units, scaled to fit the window
     if game then
         game:draw()
     else
         Title.draw()
     end
+    Screen.finish()
 end
 
 -- This function is called whenever a key is pressed.

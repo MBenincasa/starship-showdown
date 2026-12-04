@@ -1,10 +1,10 @@
 -- Global game constants. No logic here: only values shared across modules.
 return {
-    -- Where ships spawn at the start and after a respawn.
-    SPAWN = { x = 640, y = 600 },
+    -- Playable area, in game units. It is scaled to fit the player's screen (see src/screen.lua),
+    -- so the whole arena is always visible and ships can never leave the screen.
+    ARENA = { WIDTH = 1920, HEIGHT = 1080 },
 
-    -- Race rules.
-    MAX_LAPS = 3,
+    -- Race rules (laps and checkpoints come from the tracks).
     COUNTDOWN_SECONDS = 3, -- Seconds of "3-2-1" before the race starts.
     GO_BANNER_SECONDS = 1, -- Seconds the "GO!" text stays on screen.
     -- Seconds added to the current split time each time the player respawns.
@@ -13,13 +13,8 @@ return {
     -- Longest frame time (seconds) the simulation accepts: a lag spike can't make ships skip checkpoints.
     MAX_FRAME_TIME = 1 / 30,
 
-    -- Checkpoints, in the order they must be crossed.
+    -- Radius of a checkpoint circle.
     CHECKPOINT_RADIUS = 30,
-    CHECKPOINTS = {
-        { x = 200, y = 200 },
-        { x = 400, y = 740 },
-        { x = 740, y = 300 },
-    },
 
     -- Starting grid: ships line up in two columns behind the start point.
     GRID = {
@@ -51,6 +46,8 @@ return {
         TURN_SPEED = 200,       -- degrees/s, maximum turn rate when slow
         TURN_SPEED_LOSS = 0.35, -- fraction of the turn rate lost at top speed
         TURN_RESPONSE = 12,     -- 1/s, how quickly the turn rate follows the steering (lower = more inertia)
+        RADIUS = 25,            -- px, half the length of the ship: used to keep it inside the arena
+        BOUNCE = 0.4,           -- fraction of the speed kept when bouncing off the edge of the arena
     },
 
     -- Rival AI tuning (base values, for a rival with skill 1).

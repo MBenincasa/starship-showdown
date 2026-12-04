@@ -1,5 +1,6 @@
 -- Draws the on-screen information of the race: lap times, standings, lap counter, countdown and results.
 local Fonts = require("src.fonts")
+local Screen = require("src.screen")
 
 local Hud = {} -- Declaration of an empty table named "Hud"
 
@@ -37,7 +38,7 @@ local function drawStandings(standings)
         local status = progress.isFinished and "finished" or ("lap " .. progress.lap .. "/" .. progress.maxLaps)
         local text = position .. ". " .. racer.name .. " - " .. status
         love.graphics.setColor(racer.color)
-        love.graphics.print(text, love.graphics.getWidth() - font:getWidth(text) - MARGIN_X, TOP_Y + (position - 1) * LINE_HEIGHT)
+        love.graphics.print(text, Screen.WIDTH - font:getWidth(text) - MARGIN_X, TOP_Y + (position - 1) * LINE_HEIGHT)
     end
     love.graphics.setColor(1, 1, 1)
 end
@@ -53,7 +54,7 @@ function Hud.draw(player, standings)
         -- Display lap number in the top-center
         local lapNumberText = "Lap: " .. player.progress.lap .. "/" .. player.progress.maxLaps
         local lapNumberWidth = love.graphics.getFont():getWidth(lapNumberText)
-        love.graphics.print(lapNumberText, (love.graphics.getWidth() - lapNumberWidth) / 2, TOP_Y)
+        love.graphics.print(lapNumberText, (Screen.WIDTH - lapNumberWidth) / 2, TOP_Y)
     end
 end
 
@@ -63,7 +64,7 @@ function Hud.drawBanner(text)
     local font = Fonts.get(BANNER_FONT_SIZE)
     love.graphics.setFont(font)
     love.graphics.setColor(1, 1, 1)
-    love.graphics.printf(text, 0, (love.graphics.getHeight() - font:getHeight()) / 2, love.graphics.getWidth(), "center")
+    love.graphics.printf(text, 0, (Screen.HEIGHT - font:getHeight()) / 2, Screen.WIDTH, "center")
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
@@ -98,8 +99,8 @@ function Hud.drawResults(standings)
     end
     local panelWidth = textWidth + RESULTS_PADDING * 2
     local panelHeight = lineHeight * #lines + RESULTS_PADDING * 2
-    local panelX = (love.graphics.getWidth() - panelWidth) / 2
-    local panelY = (love.graphics.getHeight() - panelHeight) / 2
+    local panelX = (Screen.WIDTH - panelWidth) / 2
+    local panelY = (Screen.HEIGHT - panelHeight) / 2
 
     love.graphics.setColor(0, 0, 0, 0.8)
     love.graphics.rectangle("fill", panelX, panelY, panelWidth, panelHeight)

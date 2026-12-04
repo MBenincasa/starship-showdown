@@ -8,25 +8,31 @@ local Progress = require("src.progress")
 local Standings = require("src.standings")
 local Hud = require("src.hud")
 local Settings = require("src.settings")
+local Tracks = require("src.tracks")
 local C = require("src.constants")
 
 local Game = {} -- Declaration of an empty table named "Game"
 Game.__index = Game -- Set the index of the "Game" table to itself
 
--- Returns the position of a starting grid slot: two columns behind the start point, front row first
-local function gridPosition(slot)
+-- Returns the position of a starting grid slot: two columns behind the start point, front row first.
+-- "Behind" and "sideways" follow the direction the start point faces.
+local function gridPosition(start, slot)
     local column = (slot - 1) % 2
     local row = math.floor((slot - 1) / 2)
-    local x = C.SPAWN.x + (column == 0 and -C.GRID.COLUMN_OFFSET or C.GRID.COLUMN_OFFSET)
-    local y = C.SPAWN.y + row * C.GRID.ROW_SPACING
-    return x, y
+    local sideways = column == 0 and -C.GRID.COLUMN_OFFSET or C.GRID.COLUMN_OFFSET
+    local back = row * C.GRID.ROW_SPACING
+    local forwardX, forwardY = math.sin(start.rotation), -math.cos(start.rotation)
+    local rightX, rightY = math.cos(start.rotation), math.sin(start.rotation)
+    return start.x + rightX * sideways - forwardX * back, start.y + rightY * sideways - forwardY * back
 end
 
 -- Constructor for creating a new Game instance
 function Game.new()
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
+    local track = Tracks[Settings.trackIndex] -- The track chosen in the menu
+    self.track = track
     self.checkpoints = {} -- Initialize the list of checkpoints
-    for order, position in ipairs(C.CHECKPOINTS) do
+    for order, position in ipairs(track.checkpoints) do
         self.checkpoints[order] = Checkpoint.new(position.x, position.y, order)
     end
 
@@ -34,9 +40,9 @@ function Game.new()
     local playerSlot = math.min(C.GRID.PLAYER_SLOT, rivalCount + 1)
 
     -- The player
-    local playerX, playerY = gridPosition(playerSlot)
-    local playerShip = Ship.new(playerX, playerY)
-    local playerProgress = Progress.new(self.checkpoints, C.MAX_LAPS)
+    local playerX, playerY = gridPosition(track.start, playerSlot)
+    local playerShip = Ship.new(playerX, playerY, track.start.rotation)
+    local playerProgress = Progress.new(self.checkpoints, track.laps)
     local playerController = PlayerController.new(playerShip) -- Translates keyboard input into ship commands
     self.player = Racer.new("You", { 1, 1, 1 }, playerShip, playerProgress, playerController)
     self.racers = { self.player }
@@ -48,9 +54,9 @@ function Game.new()
             slot = slot + 1
         end
         local profile = C.RIVALS[rivalIndex]
-        local x, y = gridPosition(slot)
-        local ship = Ship.new(x, y)
-        local progress = Progress.new(self.checkpoints, C.MAX_LAPS)
+        local x, y = gridPosition(track.start, slot)
+        local ship = Ship.new(x, y, track.start.rotation)
+        local progress = Progress.new(self.checkpoints, track.laps)
         local controller = AIController.new(ship, self.checkpoints, progress, profile.skill)
         table.insert(self.racers, Racer.new(profile.name, profile.color, ship, progress, controller))
         slot = slot + 1

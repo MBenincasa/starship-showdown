@@ -23,6 +23,7 @@ function Racer:update(dt)
 
     self.controller:update(dt) -- Let the driver command the ship
     self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
+    self.ship:keepInside(0, 0, C.ARENA.WIDTH, C.ARENA.HEIGHT) -- Ships bounce off the edges of the arena
     self.progress:update(self.ship) -- Check for collisions with checkpoints
     self.progress:addTime(dt) -- Increment the timer by the delta time
 
