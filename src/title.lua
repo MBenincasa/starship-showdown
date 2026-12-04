@@ -1,6 +1,7 @@
 -- Title screen: shown at startup, explains the goal and the controls.
 local C = require("src.constants")
 local Fonts = require("src.fonts")
+local Settings = require("src.settings")
 
 local Title = {} -- Declaration of an empty table named "Title"
 
@@ -34,7 +35,7 @@ function Title.draw()
     local font = Fonts.get(TEXT_FONT_SIZE)
     local lineHeight = font:getHeight() + LINE_SPACING
     love.graphics.setFont(font)
-    love.graphics.printf("Cross the numbered checkpoints in order and finish " .. C.MAX_LAPS .. " laps before your rival.", 0, y, width, "center")
+    love.graphics.printf("Cross the numbered checkpoints in order and finish " .. C.MAX_LAPS .. " laps before your rivals.", 0, y, width, "center")
     y = y + lineHeight * 2
 
     for _, line in ipairs(controlLines()) do
@@ -42,6 +43,9 @@ function Title.draw()
         y = y + lineHeight
     end
     y = y + lineHeight
+
+    love.graphics.printf("Rivals: < " .. Settings.rivalCount .. " >  (Left / Right to change)", 0, y, width, "center")
+    y = y + lineHeight * 2
 
     love.graphics.printf("Press Enter to start", 0, y, width, "center")
     love.graphics.printf("Esc to quit", 0, y + lineHeight, width, "center")
@@ -53,6 +57,10 @@ end
 function Title.keypressed(key)
     if key == "return" or key == "kpenter" or key == "space" then
         return "start"
+    elseif key == "left" then
+        Settings.rivalCount = math.max(0, Settings.rivalCount - 1)
+    elseif key == "right" then
+        Settings.rivalCount = math.min(#C.RIVALS, Settings.rivalCount + 1)
     elseif key == "escape" then
         return "quit"
     end

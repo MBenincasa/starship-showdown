@@ -21,6 +21,26 @@ return {
         { x = 740, y = 300 },
     },
 
+    -- Starting grid: ships line up in two columns behind the start point.
+    GRID = {
+        COLUMN_OFFSET = 35, -- Distance of each column from the center
+        ROW_SPACING = 60,   -- Distance between rows
+        PLAYER_SLOT = 1,    -- Grid slot of the player: 1 is the front row on the left
+    },
+
+    -- Rivals: how many take part by default, and the roster they are picked from, in order.
+    -- skill (0 to 1) scales a rival's top speed and the speed it takes through checkpoints.
+    DEFAULT_RIVALS = 3,
+    RIVALS = {
+        { name = "Nova",   color = { 1.0, 0.35, 0.35 }, skill = 0.92 },
+        { name = "Orion",  color = { 0.4, 0.65, 1.0 },  skill = 0.88 },
+        { name = "Vega",   color = { 0.4, 1.0, 0.5 },   skill = 0.84 },
+        { name = "Lyra",   color = { 1.0, 0.9, 0.3 },   skill = 0.80 },
+        { name = "Atlas",  color = { 0.8, 0.5, 1.0 },   skill = 0.76 },
+        { name = "Rigel",  color = { 1.0, 0.6, 0.2 },   skill = 0.72 },
+        { name = "Cygnus", color = { 0.3, 1.0, 1.0 },   skill = 0.68 },
+    },
+
     -- Ship handling (distances in pixels, speeds in px/s).
     SHIP = {
         ACCELERATION = 400,     -- px/s^2 of thrust along the heading
@@ -33,7 +53,7 @@ return {
         TURN_RESPONSE = 12,     -- 1/s, how quickly the turn rate follows the steering (lower = more inertia)
     },
 
-    -- Rival AI tuning.
+    -- Rival AI tuning (base values, for a rival with skill 1).
     RIVAL = {
         SWITCH_DISTANCE = 43,   -- px: within this distance it starts aiming at the next checkpoint
         STEER_FULL_ANGLE = 0.5, -- radians: angle error at which it steers at full lock

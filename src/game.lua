@@ -1,9 +1,11 @@
 -- Imports
 local Ship = require("src.objects.ship")
-local Rival = require("src.objects.rival")
+local Racer = require("src.objects.racer")
 local Checkpoint = require("src.objects.checkpoint")
 local PlayerController = require("src.controllers.player")
+local AIController = require("src.controllers.ai")
 local Progress = require("src.progress")
+local Standings = require("src.standings")
 local Hud = require("src.hud")
 local Settings = require("src.settings")
 local C = require("src.constants")
@@ -11,18 +13,50 @@ local C = require("src.constants")
 local Game = {} -- Declaration of an empty table named "Game"
 Game.__index = Game -- Set the index of the "Game" table to itself
 
+-- Returns the position of a starting grid slot: two columns behind the start point, front row first
+local function gridPosition(slot)
+    local column = (slot - 1) % 2
+    local row = math.floor((slot - 1) / 2)
+    local x = C.SPAWN.x + (column == 0 and -C.GRID.COLUMN_OFFSET or C.GRID.COLUMN_OFFSET)
+    local y = C.SPAWN.y + row * C.GRID.ROW_SPACING
+    return x, y
+end
+
 -- Constructor for creating a new Game instance
 function Game.new()
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
-    self.ship = Ship.new() -- Initialize the ship object using the Ship class
-    self.playerController = PlayerController.new(self.ship) -- Translates keyboard input into ship commands
     self.checkpoints = {} -- Initialize the list of checkpoints
     for order, position in ipairs(C.CHECKPOINTS) do
         self.checkpoints[order] = Checkpoint.new(position.x, position.y, order)
     end
-    self.playerProgress = Progress.new(self.checkpoints, C.MAX_LAPS) -- Laps, timers and checkpoints of the player
-    self.rivalProgress = Progress.new(self.checkpoints, C.MAX_LAPS) -- Laps, timers and checkpoints of the rival
-    self.rival = Rival.new(self.checkpoints, self.rivalProgress) -- Initialize the rival's ship object using the Rival class
+
+    local rivalCount = Settings.rivalCount
+    local playerSlot = math.min(C.GRID.PLAYER_SLOT, rivalCount + 1)
+
+    -- The player
+    local playerX, playerY = gridPosition(playerSlot)
+    local playerShip = Ship.new(playerX, playerY)
+    local playerProgress = Progress.new(self.checkpoints, C.MAX_LAPS)
+    local playerController = PlayerController.new(playerShip) -- Translates keyboard input into ship commands
+    self.player = Racer.new("You", { 1, 1, 1 }, playerShip, playerProgress, playerController)
+    self.racers = { self.player }
+
+    -- The rivals, from the roster in order, take the remaining grid slots
+    local slot = 1
+    for rivalIndex = 1, rivalCount do
+        if slot == playerSlot then
+            slot = slot + 1
+        end
+        local profile = C.RIVALS[rivalIndex]
+        local x, y = gridPosition(slot)
+        local ship = Ship.new(x, y)
+        local progress = Progress.new(self.checkpoints, C.MAX_LAPS)
+        local controller = AIController.new(ship, self.checkpoints, progress, profile.skill)
+        table.insert(self.racers, Racer.new(profile.name, profile.color, ship, progress, controller))
+        slot = slot + 1
+    end
+
+    self.standings = Standings.compute(self.racers) -- Racers sorted by race position
     self.phase = "countdown" -- Current phase of the game: "countdown", "racing" or "finished"
     self.countdownRemaining = C.COUNTDOWN_SECONDS -- Seconds left before the race starts
     self.goBannerRemaining = 0 -- Seconds left to show the "GO!" text
@@ -43,26 +77,13 @@ function Game:update(dt)
 
     self.goBannerRemaining = math.max(0, self.goBannerRemaining - dt)
 
-    if not self.playerProgress.isFinished then
-        self.playerController:update(dt) -- Read the keyboard and command the ship
-        self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
-        self.playerProgress:update(self.ship) -- Check for collisions with checkpoints
-        self.playerProgress:addTime(dt) -- Increment the timer by the delta time
-
-        if self.ship.isRespawned then
-            self.playerProgress:addTime(C.RESPAWN_PENALTY_SECONDS)
-            self.ship.isRespawned = false
-        end
+    for _, racer in ipairs(self.racers) do
+        racer:update(dt)
     end
+    self.standings = Standings.compute(self.racers)
 
-    if not self.rivalProgress.isFinished then
-        self.rival:update(dt) -- Update the rival's ship
-        self.rivalProgress:update(self.rival.ship) -- Check for rival's collisions with checkpoints
-        self.rivalProgress:addTime(dt) -- Increment the rival's timer by the delta time
-    end
-
-    if self.playerProgress.isFinished then
-        self.phase = "finished" -- The rival keeps racing until it finishes too
+    if self.player.progress.isFinished then
+        self.phase = "finished" -- The other racers keep racing until they finish too
     end
 end
 
@@ -75,16 +96,19 @@ end
 
 -- Draw method for the Game class
 function Game:draw()
-    Checkpoint.draw(self.checkpoints, self.playerProgress.currentCheckpointIndex) -- Draw checkpoints with currentCheckpointIndex indicating the next checkpoint
-    self.ship:draw() -- Draw the ship
-    self.rival:draw() -- Draw the rival's ship
+    Checkpoint.draw(self.checkpoints, self.player.progress.currentCheckpointIndex) -- Draw checkpoints with currentCheckpointIndex indicating the player's next checkpoint
 
-    Hud.draw(self.playerProgress, self.rivalProgress) -- Draw lap times and lap counter
+    -- Draw the racers from last to first in the list, so the player (the first one) ends up on top
+    for index = #self.racers, 1, -1 do
+        self.racers[index]:draw()
+    end
+
+    Hud.draw(self.player, self.standings) -- Draw lap times, standings and lap counter
 
     if self.phase == "countdown" then
         Hud.drawBanner(tostring(math.ceil(self.countdownRemaining)))
     elseif self.phase == "finished" then
-        Hud.drawResults(self.playerProgress, self.rivalProgress)
+        Hud.drawResults(self.standings)
     elseif self.goBannerRemaining > 0 then
         Hud.drawBanner("GO!")
     end

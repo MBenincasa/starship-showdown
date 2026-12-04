@@ -18,6 +18,8 @@ function Ship.new(x, y)
     local handling = C.SHIP
     self.x = x or C.SPAWN.x
     self.y = y or C.SPAWN.y
+    self.spawnX = self.x -- Where the ship starts and respawns
+    self.spawnY = self.y
     self.velocity = { x = 0, y = 0 } -- Velocity vector
     self.acceleration = handling.ACCELERATION -- Thrust along the heading
     self.maxSpeed = handling.MAX_SPEED -- Maximum speed of the ship
@@ -38,10 +40,10 @@ function Ship.new(x, y)
     return self
 end
 
--- Puts the ship back at the spawn point, stopped and facing up
+-- Puts the ship back at its starting point, stopped and facing up
 function Ship:respawn()
-    self.x = C.SPAWN.x
-    self.y = C.SPAWN.y
+    self.x = self.spawnX
+    self.y = self.spawnY
     self.rotation = 0
     self.angularVelocity = 0
     self.velocity = { x = 0, y = 0 }

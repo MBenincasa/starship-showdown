@@ -1,5 +1,6 @@
 -- Imports
 local Fonts = require("src.fonts")
+local C = require("src.constants")
 
 -- Create a table named "Settings" to hold settings-related functions and values.
 local Settings = {}
@@ -7,6 +8,7 @@ local Settings = {}
 -- Initialize settings variables.
 Settings.isMenuOpen = false -- Flag to track if the settings menu is open.
 Settings.isMusicEnabled = true -- Flag to track if background music is enabled.
+Settings.rivalCount = C.DEFAULT_RIVALS -- Number of AI rivals in the next races.
 
 local MENU_FONT_SIZE = 24
 

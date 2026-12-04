@@ -54,6 +54,19 @@ function Progress:completeLap()
     end
 end
 
+-- Returns how far the racer got in the race, as a number of checkpoints (with a fractional part
+-- for the progress toward the next one). Used to order the racers that are still racing.
+function Progress:getCompletion(ship)
+    local count = #self.checkpoints
+    local passed = (self.lap - 1) * count + (self.currentCheckpointIndex - 1)
+    local nextCheckpoint = self.checkpoints[self.currentCheckpointIndex]
+    local previousCheckpoint = self.checkpoints[(self.currentCheckpointIndex - 2) % count + 1]
+    local legLength = math.sqrt((nextCheckpoint.x - previousCheckpoint.x)^2 + (nextCheckpoint.y - previousCheckpoint.y)^2)
+    local distance = math.sqrt((ship.x - nextCheckpoint.x)^2 + (ship.y - nextCheckpoint.y)^2)
+    local fraction = 1 - math.min(distance / legLength, 1)
+    return passed + fraction
+end
+
 -- Returns the total time of the completed laps (penalties included).
 function Progress:getTotalTime()
     local total = 0
