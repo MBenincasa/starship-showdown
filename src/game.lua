@@ -104,7 +104,14 @@ end
 
 -- Draw method for the Game class
 function Game:draw()
-    Checkpoint.draw(self.checkpoints, self.player.progress.currentCheckpointIndex) -- Draw checkpoints with currentCheckpointIndex indicating the player's next checkpoint
+    -- Draw checkpoints, highlighting the player's current one and the one after it (nothing once finished)
+    local playerProgress = self.player.progress
+    local currentIndex, nextIndex
+    if not playerProgress.isFinished then
+        currentIndex = playerProgress.currentCheckpointIndex
+        nextIndex = playerProgress:getNextCheckpointIndex()
+    end
+    Checkpoint.draw(self.checkpoints, currentIndex, nextIndex)
     Obstacle.draw(self.obstacles)
 
     -- Draw the racers from last to first in the list, so the player (the first one) ends up on top

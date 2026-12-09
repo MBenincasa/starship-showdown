@@ -54,6 +54,16 @@ function Progress:completeLap()
     end
 end
 
+-- Returns the index of the checkpoint to reach after the current one,
+-- or nil if the current one is the last of the race.
+function Progress:getNextCheckpointIndex()
+    local count = #self.checkpoints
+    if self.lap >= self.maxLaps and self.currentCheckpointIndex >= count then
+        return nil
+    end
+    return self.currentCheckpointIndex % count + 1
+end
+
 -- Returns how far the racer got in the race, as a number of checkpoints (with a fractional part
 -- for the progress toward the next one). Used to order the racers that are still racing.
 function Progress:getCompletion(ship)
