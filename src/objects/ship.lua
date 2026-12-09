@@ -4,6 +4,7 @@ local TRAIL_LIFETIME = 0.5 -- Seconds a trail point stays visible
 local TRAIL_RADIUS = 3 -- Radius of a fresh trail point
 local FLAME_LENGTH = 18 -- Length of the engine flame
 local FLAME_LINGER = 0.1 -- Seconds the flame stays on after the last thrust
+local HIT_FLASH = 0.15 -- Seconds the ship flashes after hitting an obstacle
 
 -- Returns value limited to the range [min, max]
 local function clamp(value, min, max)
@@ -36,6 +37,7 @@ function Ship.new(x, y, rotation)
     self.throttleInput = 0 -- Throttle command for the next update, from 0 to 1
     self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
     self.lastThrustTime = -math.huge -- When the engine was last on (drives the flame)
+    self.lastHitTime = -math.huge -- When the ship last hit an obstacle (drives the flash)
     self.trail = {} -- Recent exhaust positions
     self.isRespawned = false
     return self
@@ -79,7 +81,11 @@ function Ship:draw()
         love.graphics.polygon("fill", -4, 25, 4, 25, 0, 25 + length * 0.55)
     end
 
-    love.graphics.setColor(r, g, b, a)
+    if now - self.lastHitTime < HIT_FLASH then
+        love.graphics.setColor(1, 1, 0.6, a) -- Flash after a hit
+    else
+        love.graphics.setColor(r, g, b, a)
+    end
     love.graphics.polygon("fill", 0, -25, -15, 25, 15, 25) -- This instruction draws a filled polygon that represents the ship
     love.graphics.pop() -- Restore the previous graphics transformation
 end
@@ -235,6 +241,59 @@ function Ship:keepInside(left, top, right, bottom)
         self.y = bottom - radius
         self.velocity.y = -math.abs(self.velocity.y) * bounce
     end
+end
+
+-- Bounces the ship off a rectangle ({ x, y, width, height }) and returns true if they were touching.
+-- The ship counts as a circle: it is pushed out of the rectangle and loses part of the speed it had against it.
+function Ship:collideWithRect(rect)
+    local radius = C.SHIP.HIT_RADIUS
+    local closestX = clamp(self.x, rect.x, rect.x + rect.width)
+    local closestY = clamp(self.y, rect.y, rect.y + rect.height)
+    local dx = self.x - closestX
+    local dy = self.y - closestY
+    local distanceSquared = dx * dx + dy * dy
+    if distanceSquared >= radius * radius then
+        return false
+    end
+
+    local normalX, normalY, push
+    if distanceSquared > 0 then
+        -- Touching from outside: push away along the line from the closest point to the ship's center
+        local distance = math.sqrt(distanceSquared)
+        normalX, normalY = dx / distance, dy / distance
+        push = radius - distance
+    else
+        -- The center is inside the rectangle: leave through the nearest side
+        local toLeft = self.x - rect.x
+        local toRight = rect.x + rect.width - self.x
+        local toTop = self.y - rect.y
+        local toBottom = rect.y + rect.height - self.y
+        local nearest = math.min(toLeft, toRight, toTop, toBottom)
+        if nearest == toLeft then
+            normalX, normalY = -1, 0
+        elseif nearest == toRight then
+            normalX, normalY = 1, 0
+        elseif nearest == toTop then
+            normalX, normalY = 0, -1
+        else
+            normalX, normalY = 0, 1
+        end
+        push = nearest + radius
+    end
+
+    self.x = self.x + normalX * push
+    self.y = self.y + normalY * push
+
+    -- If the ship was moving against the surface, reverse that part of its velocity, keeping a fraction of it
+    local speedAgainst = self.velocity.x * normalX + self.velocity.y * normalY
+    if speedAgainst < 0 then
+        local change = (1 + C.SHIP.BOUNCE) * speedAgainst
+        self.velocity.x = self.velocity.x - change * normalX
+        self.velocity.y = self.velocity.y - change * normalY
+    end
+
+    self.lastHitTime = love.timer.getTime()
+    return true
 end
 
 -- This line returns the Ship table to make the class available for import and use in other files.

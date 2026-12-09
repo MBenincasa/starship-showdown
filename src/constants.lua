@@ -47,7 +47,8 @@ return {
         TURN_SPEED_LOSS = 0.35, -- fraction of the turn rate lost at top speed
         TURN_RESPONSE = 12,     -- 1/s, how quickly the turn rate follows the steering (lower = more inertia)
         RADIUS = 25,            -- px, half the length of the ship: used to keep it inside the arena
-        BOUNCE = 0.4,           -- fraction of the speed kept when bouncing off the edge of the arena
+        BOUNCE = 0.4,           -- fraction of the speed kept when bouncing off the edge of the arena or an obstacle
+        HIT_RADIUS = 18,        -- px, radius of the circle used for collisions with obstacles
     },
 
     -- Rival AI tuning (base values, for a rival with skill 1).
@@ -56,5 +57,10 @@ return {
         STEER_FULL_ANGLE = 0.5, -- radians: angle error at which it steers at full lock
         CORNER_SPEED = 100,     -- px/s: speed it can safely take through a checkpoint
         BRAKE_DECEL = 300,      -- px/s^2: braking power it counts on when planning to slow down
+        OBSTACLE_MARGIN = 44,       -- px: clearance it keeps from obstacles when checking if a path is free
+        OBSTACLE_INNER_MARGIN = 12, -- px: smaller clearance used for the obstacle it is already hugging
+        WAYPOINT_OFFSET = 54,       -- px: how far from an obstacle corner the detour point is placed
+        WAYPOINT_RADIUS = 60,       -- px: a detour point closer than this counts as reached
+        WAYPOINT_SPEED = 100,       -- px/s: speed it can safely take through a detour point
     },
 }

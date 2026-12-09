@@ -2,6 +2,7 @@
 local Ship = require("src.objects.ship")
 local Racer = require("src.objects.racer")
 local Checkpoint = require("src.objects.checkpoint")
+local Obstacle = require("src.objects.obstacle")
 local PlayerController = require("src.controllers.player")
 local AIController = require("src.controllers.ai")
 local Progress = require("src.progress")
@@ -31,6 +32,7 @@ function Game.new()
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
     local track = Tracks[Settings.trackIndex] -- The track chosen in the menu
     self.track = track
+    self.obstacles = track.obstacles or {} -- Rectangles that ships must avoid
     self.checkpoints = {} -- Initialize the list of checkpoints
     for order, position in ipairs(track.checkpoints) do
         self.checkpoints[order] = Checkpoint.new(position.x, position.y, order)
@@ -57,7 +59,7 @@ function Game.new()
         local x, y = gridPosition(track.start, slot)
         local ship = Ship.new(x, y, track.start.rotation)
         local progress = Progress.new(self.checkpoints, track.laps)
-        local controller = AIController.new(ship, self.checkpoints, progress, profile.skill)
+        local controller = AIController.new(ship, self.checkpoints, progress, profile.skill, self.obstacles)
         table.insert(self.racers, Racer.new(profile.name, profile.color, ship, progress, controller))
         slot = slot + 1
     end
@@ -84,7 +86,7 @@ function Game:update(dt)
     self.goBannerRemaining = math.max(0, self.goBannerRemaining - dt)
 
     for _, racer in ipairs(self.racers) do
-        racer:update(dt)
+        racer:update(dt, self.obstacles)
     end
     self.standings = Standings.compute(self.racers)
 
@@ -103,6 +105,7 @@ end
 -- Draw method for the Game class
 function Game:draw()
     Checkpoint.draw(self.checkpoints, self.player.progress.currentCheckpointIndex) -- Draw checkpoints with currentCheckpointIndex indicating the player's next checkpoint
+    Obstacle.draw(self.obstacles)
 
     -- Draw the racers from last to first in the list, so the player (the first one) ends up on top
     for index = #self.racers, 1, -1 do

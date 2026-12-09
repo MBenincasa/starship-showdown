@@ -15,8 +15,8 @@ function Racer.new(name, color, ship, progress, controller)
     return self
 end
 
--- Update method for the Racer class
-function Racer:update(dt)
+-- Update method for the Racer class. obstacles is the list of rectangles the ship can bump into.
+function Racer:update(dt, obstacles)
     if self.progress.isFinished then
         return -- A racer that finished the race stops moving
     end
@@ -24,6 +24,9 @@ function Racer:update(dt)
     self.controller:update(dt) -- Let the driver command the ship
     self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
     self.ship:keepInside(0, 0, C.ARENA.WIDTH, C.ARENA.HEIGHT) -- Ships bounce off the edges of the arena
+    for _, obstacle in ipairs(obstacles or {}) do
+        self.ship:collideWithRect(obstacle) -- ...and off the obstacles
+    end
     self.progress:update(self.ship) -- Check for collisions with checkpoints
     self.progress:addTime(dt) -- Increment the timer by the delta time
 

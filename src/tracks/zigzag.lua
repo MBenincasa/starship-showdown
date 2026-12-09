@@ -1,4 +1,5 @@
 -- Zigzag: three diagonal legs across the arena, then a long straight back to the start.
+-- Three obstacles sit in a row where the legs cross.
 return {
     name = "Zigzag",
     laps = 2,
@@ -8,5 +9,10 @@ return {
         { x = 800, y = 880 },
         { x = 1200, y = 200 },
         { x = 1600, y = 880 },
+    },
+    obstacles = {
+        { x = 555, y = 490, width = 90, height = 100 },
+        { x = 950, y = 490, width = 100, height = 100 },
+        { x = 1360, y = 490, width = 90, height = 100 },
     },
 }

@@ -1,4 +1,4 @@
--- Classic: the original circuit with three checkpoints.
+-- Classic: the original circuit with three checkpoints, now with three obstacles.
 return {
     name = "Classic",
     laps = 3,
@@ -7,5 +7,10 @@ return {
         { x = 700, y = 350 },
         { x = 900, y = 890 },
         { x = 1240, y = 450 },
+    },
+    obstacles = {
+        { x = 920, y = 340, width = 100, height = 120 },
+        { x = 740, y = 570, width = 120, height = 100 },
+        { x = 1090, y = 520, width = 80, height = 90 },
     },
 }
