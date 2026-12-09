@@ -39,6 +39,9 @@ function Ship.new(x, y, rotation, stats)
     self.lastThrustTime = -math.huge -- When the engine was last on (drives the flame)
     self.lastHitTime = -math.huge -- When the ship last hit an obstacle (drives the flash)
     self.trail = {} -- Recent exhaust positions
+    self.hitCount = 0 -- How many times the ship has hit an obstacle (a contact that goes on counts once)
+    self.isTouching = false -- Whether the ship touched an obstacle during the last update
+    self.wasTouching = false -- Whether it was touching during the update before
     self.isRespawned = false
     return self
 end
@@ -130,6 +133,9 @@ end
 
 -- This update method advances the ship's physics by dt, using the commands received since the last update
 function Ship:update(dt)
+    self.wasTouching = self.isTouching
+    self.isTouching = false
+
     -- Rotation with inertia: the turn rate follows the steering smoothly, and drops a little at high speed
     local speedRatio = math.min(self:getSpeed() / self.maxSpeed, 1)
     local maxTurnRate = math.rad(self.turnSpeed) * (1 - self.turnSpeedLoss * speedRatio)
@@ -261,6 +267,11 @@ function Ship:collideWithRect(rect)
         self.velocity.y = self.velocity.y - change * normalY
     end
 
+    if not self.wasTouching then
+        self.hitCount = self.hitCount + 1 -- A new impact, not a contact that was already going on
+        self.wasTouching = true -- (so touching two obstacles at once counts once)
+    end
+    self.isTouching = true
     self.lastHitTime = self.clock
     return true
 end

@@ -33,12 +33,7 @@ local CURRENT_COLOR = { 0.5, 0.5, 1 }
 local NEXT_COLOR = { 1, 0.85, 0.3 }
 local OTHER_COLOR = { 0.5, 0.5, 0.55 }
 
--- Formats a time in seconds as minutes:seconds.milliseconds, for example 1:05.250.
-local function formatTime(seconds)
-    local milliseconds = math.floor(seconds * 1000 + 0.5)
-    local minutes = math.floor(milliseconds / 60000)
-    return string.format("%d:%06.3f", minutes, (milliseconds - minutes * 60000) / 1000)
-end
+local formatTime = require("src.util.time") -- Formats a time in seconds, for example 1:05.250
 
 -- Draws the translucent background of a group of information.
 local function drawPanel(x, y, width, height)

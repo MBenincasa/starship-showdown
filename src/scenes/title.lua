@@ -42,6 +42,7 @@ function TitleScene.draw()
     love.graphics.setFont(hintFont)
     love.graphics.setColor(DIM_COLOR)
     love.graphics.printf("Up / Down to select, Enter to confirm", 0, Screen.HEIGHT - 60, Screen.WIDTH, "center")
+    love.graphics.printf("F9 - simulation tool", 0, Screen.HEIGHT - 60, Screen.WIDTH - 30, "right")
 
     love.graphics.setColor(WHITE)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
@@ -58,6 +59,8 @@ function TitleScene.keypressed(key)
         else
             love.event.quit()
         end
+    elseif key == "f9" then
+        Scenes.switch("simulation")
     elseif key == "escape" then
         love.event.quit()
     end
