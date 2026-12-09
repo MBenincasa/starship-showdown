@@ -54,6 +54,51 @@ function Progress:completeLap()
     end
 end
 
+-- Returns the sum of a list of times.
+local function sumTimes(times)
+    local total = 0
+    for _, time in ipairs(times) do
+        total = total + time
+    end
+    return total
+end
+
+-- Returns the time spent on the lap in progress (penalties included).
+function Progress:getCurrentLapTime()
+    return sumTimes(self.checkpointTimes) + self.timer
+end
+
+-- Returns the time since the start of the race: completed laps plus the lap in progress.
+function Progress:getElapsedTime()
+    return self:getTotalTime() + self:getCurrentLapTime()
+end
+
+-- Returns the time of the last completed lap, or nil if there is none yet.
+function Progress:getLastLapTime()
+    local lastLap = self.lapTimes[#self.lapTimes]
+    return lastLap and sumTimes(lastLap) or nil
+end
+
+-- Returns the time of the fastest completed lap, or nil if there is none yet.
+function Progress:getBestLapTime()
+    local best
+    for _, checkpointTimes in ipairs(self.lapTimes) do
+        local lapTime = sumTimes(checkpointTimes)
+        if not best or lapTime < best then
+            best = lapTime
+        end
+    end
+    return best
+end
+
+-- Returns the indexes of the checkpoint to reach now and of the one after it (both nil once finished).
+function Progress:getTargetCheckpoints()
+    if self.isFinished then
+        return nil, nil
+    end
+    return self.currentCheckpointIndex, self:getNextCheckpointIndex()
+end
+
 -- Returns the index of the checkpoint to reach after the current one,
 -- or nil if the current one is the last of the race.
 function Progress:getNextCheckpointIndex()

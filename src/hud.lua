@@ -1,61 +1,188 @@
--- Draws the on-screen information of the race: lap times, standings, lap counter, countdown and results.
+-- Draws the on-screen information of the race: timers, standings, speed, minimap, countdown and results.
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 
 local Hud = {} -- Declaration of an empty table named "Hud"
 
-local MARGIN_X = 10 -- Horizontal margin from the screen edges
-local TOP_Y = 10 -- Vertical position of the first line
-local LINE_HEIGHT = 20 -- Height of each line
+-- Layout and colors
+local MARGIN = 20 -- Distance of the panels from the edges of the screen
+local PANEL_PADDING = 14 -- Space between a panel's edge and its content
+local LINE_SPACING = 6 -- Extra space between lines of text
+local TEXT_FONT_SIZE = 20
+local LAP_FONT_SIZE = 34 -- Size of the lap counter
 local BANNER_FONT_SIZE = 96 -- Size of the countdown numbers and of "GO!"
 local RESULTS_FONT_SIZE = 28 -- Size of the results text
 local RESULTS_PADDING = 30 -- Space between the results text and the edge of its panel
+local TIMING_WIDTH = 300
+local STANDINGS_WIDTH = 340
+local SPEED_WIDTH = 300
+local SPEED_BAR_HEIGHT = 12
+local MINIMAP_WIDTH = 256 -- The minimap keeps the proportions of the arena
+local RIVAL_DOT_RADIUS = 22 -- In arena units, inside the minimap
+local PLAYER_DOT_RADIUS = 30
+
 local WHITE = { 1, 1, 1 }
+local PANEL_COLOR = { 0.05, 0.06, 0.1, 0.7 }
+local BORDER_COLOR = { 0.35, 0.4, 0.6, 0.8 }
+local LABEL_COLOR = { 0.6, 0.63, 0.72 }
+local BEST_COLOR = { 0.5, 1, 0.6 }
+local HIGHLIGHT_COLOR = { 1, 1, 1, 0.14 }
+local SPEED_BAR_COLOR = { 0.3, 0.85, 1 }
+local OBSTACLE_COLOR = { 0.45, 0.5, 0.7 }
+local CURRENT_COLOR = { 0.5, 0.5, 1 }
+local NEXT_COLOR = { 1, 0.85, 0.3 }
+local OTHER_COLOR = { 0.5, 0.5, 0.55 }
 
--- Builds the text of a completed lap: checkpoint times followed by the total lap time.
-local function formatLap(lapIndex, checkpointTimes)
-    local text = "LAP " .. lapIndex .. " - "
-    local total = 0
-    for checkpointIndex, time in ipairs(checkpointTimes) do
-        text = text .. "T" .. checkpointIndex .. ": " .. string.format("%.3f", time) .. "s "
-        total = total + time
-    end
-    return text .. "- TOTAL: " .. string.format("%.3f", total) .. "s"
+-- Formats a time in seconds as minutes:seconds.milliseconds, for example 1:05.250.
+local function formatTime(seconds)
+    local milliseconds = math.floor(seconds * 1000 + 0.5)
+    local minutes = math.floor(milliseconds / 60000)
+    return string.format("%d:%06.3f", minutes, (milliseconds - minutes * 60000) / 1000)
 end
 
--- Draws one line per completed lap of the player, on the left of the screen.
-local function drawLapTimes(lapTimes)
-    for lapIndex, checkpointTimes in ipairs(lapTimes) do
-        love.graphics.print(formatLap(lapIndex, checkpointTimes), MARGIN_X, TOP_Y + (lapIndex - 1) * LINE_HEIGHT)
+-- Draws the translucent background of a group of information.
+local function drawPanel(x, y, width, height)
+    love.graphics.setColor(PANEL_COLOR)
+    love.graphics.rectangle("fill", x, y, width, height, 8, 8)
+    love.graphics.setColor(BORDER_COLOR)
+    love.graphics.rectangle("line", x, y, width, height, 8, 8)
+end
+
+-- Draws a label on the left and a value on the right of the same line.
+local function drawRow(label, value, x, y, width, valueColor)
+    love.graphics.setColor(LABEL_COLOR)
+    love.graphics.printf(label, x, y, width, "left")
+    love.graphics.setColor(valueColor or WHITE)
+    love.graphics.printf(value, x, y, width, "right")
+end
+
+-- Top-left panel: current lap time, total time, last lap and best lap of the player.
+local function drawTiming(progress, font)
+    local lineHeight = font:getHeight() + LINE_SPACING
+    local lastLap = progress:getLastLapTime()
+    local bestLap = progress:getBestLapTime()
+    local rows = {
+        { "LAP TIME", formatTime(progress:getCurrentLapTime()), WHITE },
+        { "TOTAL", formatTime(progress:getElapsedTime()), WHITE },
+        { "LAST", lastLap and formatTime(lastLap) or "-:--.---", WHITE },
+        { "BEST", bestLap and formatTime(bestLap) or "-:--.---", bestLap and BEST_COLOR or WHITE },
+    }
+
+    local height = PANEL_PADDING * 2 + lineHeight * #rows - LINE_SPACING
+    drawPanel(MARGIN, MARGIN, TIMING_WIDTH, height)
+    for index, row in ipairs(rows) do
+        drawRow(row[1], row[2], MARGIN + PANEL_PADDING, MARGIN + PANEL_PADDING + (index - 1) * lineHeight, TIMING_WIDTH - PANEL_PADDING * 2, row[3])
     end
 end
 
--- Draws the standings on the right of the screen, one line per racer in its own color.
-local function drawStandings(standings)
-    local font = love.graphics.getFont()
+-- Top-right panel: the racers by position, each in its own color, with the player's row highlighted.
+local function drawStandings(standings, player, font)
+    local lineHeight = font:getHeight() + LINE_SPACING
+    local x = Screen.WIDTH - MARGIN - STANDINGS_WIDTH
+    local height = PANEL_PADDING * 2 + lineHeight * #standings - LINE_SPACING
+    drawPanel(x, MARGIN, STANDINGS_WIDTH, height)
+
     for position, racer in ipairs(standings) do
+        local y = MARGIN + PANEL_PADDING + (position - 1) * lineHeight
+        if racer == player then
+            love.graphics.setColor(HIGHLIGHT_COLOR)
+            love.graphics.rectangle("fill", x + 4, y - LINE_SPACING / 2, STANDINGS_WIDTH - 8, lineHeight, 4, 4)
+        end
+
         local progress = racer.progress
         local status = progress.isFinished and "finished" or ("lap " .. progress.lap .. "/" .. progress.maxLaps)
-        local text = position .. ". " .. racer.name .. " - " .. status
         love.graphics.setColor(racer.color)
-        love.graphics.print(text, Screen.WIDTH - font:getWidth(text) - MARGIN_X, TOP_Y + (position - 1) * LINE_HEIGHT)
+        love.graphics.printf(position .. ". " .. racer.name, x + PANEL_PADDING, y, STANDINGS_WIDTH - PANEL_PADDING * 2, "left")
+        love.graphics.printf(status, x + PANEL_PADDING, y, STANDINGS_WIDTH - PANEL_PADDING * 2, "right")
     end
-    love.graphics.setColor(1, 1, 1)
 end
 
--- Draws the HUD for the player, given the racers sorted by position.
-function Hud.draw(player, standings)
-    love.graphics.setColor(1, 1, 1)
+-- Bottom-left panel: the speed of the player as a number and a bar.
+local function drawSpeed(ship, font)
+    local lineHeight = font:getHeight()
+    local height = PANEL_PADDING * 2 + lineHeight + 8 + SPEED_BAR_HEIGHT
+    local x, y = MARGIN, Screen.HEIGHT - MARGIN - height
+    local innerWidth = SPEED_WIDTH - PANEL_PADDING * 2
+    drawPanel(x, y, SPEED_WIDTH, height)
 
-    drawLapTimes(player.progress.lapTimes)
-    drawStandings(standings)
+    local speed = ship:getSpeed()
+    drawRow("SPEED", tostring(math.floor(speed + 0.5)), x + PANEL_PADDING, y + PANEL_PADDING, innerWidth)
 
-    if not player.progress.isFinished then
-        -- Display lap number in the top-center
-        local lapNumberText = "Lap: " .. player.progress.lap .. "/" .. player.progress.maxLaps
-        local lapNumberWidth = love.graphics.getFont():getWidth(lapNumberText)
-        love.graphics.print(lapNumberText, (Screen.WIDTH - lapNumberWidth) / 2, TOP_Y)
+    local barY = y + PANEL_PADDING + lineHeight + 8
+    love.graphics.setColor(1, 1, 1, 0.15)
+    love.graphics.rectangle("fill", x + PANEL_PADDING, barY, innerWidth, SPEED_BAR_HEIGHT, 4, 4)
+    love.graphics.setColor(SPEED_BAR_COLOR)
+    love.graphics.rectangle("fill", x + PANEL_PADDING, barY, innerWidth * math.min(speed / ship.maxSpeed, 1), SPEED_BAR_HEIGHT, 4, 4)
+end
+
+-- Bottom-right panel: the arena in miniature, with obstacles, checkpoints and a dot for every racer.
+local function drawMinimap(player, standings, checkpoints, obstacles)
+    local scale = MINIMAP_WIDTH / Screen.WIDTH
+    local height = Screen.HEIGHT * scale
+    local x = Screen.WIDTH - MARGIN - MINIMAP_WIDTH
+    local y = Screen.HEIGHT - MARGIN - height
+    drawPanel(x, y, MINIMAP_WIDTH, height)
+
+    -- From here on, coordinates are the ones of the arena
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.scale(scale)
+
+    love.graphics.setColor(OBSTACLE_COLOR)
+    for _, obstacle in ipairs(obstacles) do
+        love.graphics.rectangle("fill", obstacle.x, obstacle.y, obstacle.width, obstacle.height)
     end
+
+    local currentIndex, nextIndex = player.progress:getTargetCheckpoints()
+    for order, checkpoint in ipairs(checkpoints) do
+        if order == currentIndex then
+            love.graphics.setColor(CURRENT_COLOR)
+        elseif order == nextIndex then
+            love.graphics.setColor(NEXT_COLOR)
+        else
+            love.graphics.setColor(OTHER_COLOR)
+        end
+        love.graphics.circle("fill", checkpoint.x, checkpoint.y, checkpoint.radius * 1.2)
+    end
+
+    for _, racer in ipairs(standings) do
+        if racer ~= player then
+            love.graphics.setColor(racer.color)
+            love.graphics.circle("fill", racer.ship.x, racer.ship.y, RIVAL_DOT_RADIUS)
+        end
+    end
+    love.graphics.setColor(WHITE)
+    love.graphics.circle("fill", player.ship.x, player.ship.y, PLAYER_DOT_RADIUS) -- The player on top
+
+    love.graphics.pop()
+end
+
+-- Top-center: the lap the player is on.
+local function drawLapCounter(progress)
+    if progress.isFinished then
+        return
+    end
+
+    local font = Fonts.get(LAP_FONT_SIZE)
+    love.graphics.setFont(font)
+    love.graphics.setColor(WHITE)
+    love.graphics.printf("LAP " .. progress.lap .. "/" .. progress.maxLaps, 0, MARGIN, Screen.WIDTH, "center")
+end
+
+-- Draws the HUD for the player, given the racers sorted by position and the track's checkpoints and obstacles.
+function Hud.draw(player, standings, checkpoints, obstacles)
+    local previousFont = love.graphics.getFont()
+    local font = Fonts.get(TEXT_FONT_SIZE)
+    love.graphics.setFont(font)
+
+    drawTiming(player.progress, font)
+    drawStandings(standings, player, font)
+    drawSpeed(player.ship, font)
+    drawMinimap(player, standings, checkpoints, obstacles)
+    drawLapCounter(player.progress)
+
+    love.graphics.setColor(WHITE)
+    love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
 -- Draws a big text at the center of the screen (countdown numbers and "GO!").
@@ -63,7 +190,7 @@ function Hud.drawBanner(text)
     local previousFont = love.graphics.getFont()
     local font = Fonts.get(BANNER_FONT_SIZE)
     love.graphics.setFont(font)
-    love.graphics.setColor(1, 1, 1)
+    love.graphics.setColor(WHITE)
     love.graphics.printf(text, 0, (Screen.HEIGHT - font:getHeight()) / 2, Screen.WIDTH, "center")
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
@@ -82,7 +209,7 @@ function Hud.drawResults(standings)
     }
     for position, racer in ipairs(standings) do
         local progress = racer.progress
-        local result = progress.isFinished and (string.format("%.3f", progress:getTotalTime()) .. "s") or "racing..."
+        local result = progress.isFinished and formatTime(progress:getTotalTime()) or "racing..."
         table.insert(lines, { text = position .. ". " .. racer.name .. " - " .. result, color = racer.color })
     end
     table.insert(lines, { text = "", color = WHITE })
@@ -103,13 +230,13 @@ function Hud.drawResults(standings)
     local panelY = (Screen.HEIGHT - panelHeight) / 2
 
     love.graphics.setColor(0, 0, 0, 0.8)
-    love.graphics.rectangle("fill", panelX, panelY, panelWidth, panelHeight)
+    love.graphics.rectangle("fill", panelX, panelY, panelWidth, panelHeight, 8, 8)
     for index, line in ipairs(lines) do
         love.graphics.setColor(line.color)
         love.graphics.printf(line.text, panelX, panelY + RESULTS_PADDING + (index - 1) * lineHeight, panelWidth, "center")
     end
 
-    love.graphics.setColor(1, 1, 1)
+    love.graphics.setColor(WHITE)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 

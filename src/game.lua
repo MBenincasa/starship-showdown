@@ -104,14 +104,8 @@ end
 
 -- Draw method for the Game class
 function Game:draw()
-    -- Draw checkpoints, highlighting the player's current one and the one after it (nothing once finished)
-    local playerProgress = self.player.progress
-    local currentIndex, nextIndex
-    if not playerProgress.isFinished then
-        currentIndex = playerProgress.currentCheckpointIndex
-        nextIndex = playerProgress:getNextCheckpointIndex()
-    end
-    Checkpoint.draw(self.checkpoints, currentIndex, nextIndex)
+    -- Draw checkpoints, highlighting the player's current one and the one after it
+    Checkpoint.draw(self.checkpoints, self.player.progress:getTargetCheckpoints())
     Obstacle.draw(self.obstacles)
 
     -- Draw the racers from last to first in the list, so the player (the first one) ends up on top
@@ -119,7 +113,7 @@ function Game:draw()
         self.racers[index]:draw()
     end
 
-    Hud.draw(self.player, self.standings) -- Draw lap times, standings and lap counter
+    Hud.draw(self.player, self.standings, self.checkpoints, self.obstacles) -- Draw timers, standings, speed, minimap and lap counter
 
     if self.phase == "countdown" then
         Hud.drawBanner(tostring(math.ceil(self.countdownRemaining)))
