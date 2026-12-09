@@ -67,9 +67,10 @@ function love.keypressed(key)
         return
     end
 
+    local wasMenuOpen = Settings.isMenuOpen
     local action = Settings:keypressed(key) -- Delegate the key press handling to the Settings module.
-    if action == nil and not Settings.isMenuOpen then
-        action = game:keypressed(key) -- Otherwise let the game handle it.
+    if action == nil and not wasMenuOpen and not Settings.isMenuOpen then
+        action = game:keypressed(key) -- Otherwise let the game handle it (never a key the menu has just used).
     end
 
     if action == "restart" then
