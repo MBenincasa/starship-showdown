@@ -6,7 +6,7 @@ local RaceScene = require("src.scenes.race")
 local Settings = require("src.settings")
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
-local C = require("src.constants")
+local Race = require("src.config.race")
 
 -- Variables
 local backgroundMusic
@@ -44,7 +44,7 @@ end
 
 -- This method is called during every game cycle. It receives the parameter dt (delta time), which represents the time interval elapsed between the previous frame and the current one.
 function love.update(dt)
-    Scenes.update(math.min(dt, C.MAX_FRAME_TIME)) -- Long frames are capped
+    Scenes.update(math.min(dt, Race.MAX_FRAME_TIME)) -- Long frames are capped
     backgroundMusic:setVolume(Settings.isMusicEnabled and 1 or 0)
 end
 

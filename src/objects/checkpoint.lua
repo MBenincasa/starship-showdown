@@ -1,4 +1,4 @@
-local C = require("src.constants")
+local Race = require("src.config.race")
 
 local Checkpoint = {} -- Declaration of an empty table named "Checkpoint"
 Checkpoint.__index = Checkpoint -- Set the index of the "Checkpoint" table to itself
@@ -13,7 +13,7 @@ function Checkpoint.new(x, y, order)
     self.x = x
     self.y = y
     self.order = order -- Order/index of the checkpoint
-    self.radius = C.CHECKPOINT_RADIUS -- Radius of the checkpoint circle
+    self.radius = Race.CHECKPOINT_RADIUS -- Radius of the checkpoint circle
     return self
 end
 

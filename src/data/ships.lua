@@ -1,0 +1,18 @@
+-- The available ships, by id. Every ship has the same set of stats, so new ones are just new entries.
+-- Speeds are in px/s, accelerations in px/s^2, turn rates in degrees/s, rates in 1/s, sizes in px.
+return {
+    standard = {
+        name = "Standard",
+        acceleration = 400,   -- thrust along the heading
+        maxSpeed = 300,       -- hard speed limit
+        drag = 1.2,           -- how fast the ship slows down along its heading
+        grip = 5,             -- how fast sideways sliding fades: higher = more grip, lower = more drift
+        brake = 500,          -- speed removed per second while braking
+        turnSpeed = 200,      -- maximum turn rate when slow
+        turnSpeedLoss = 0.35, -- fraction of the turn rate lost at top speed
+        turnResponse = 12,    -- how quickly the turn rate follows the steering (lower = more inertia)
+        radius = 25,          -- half the length of the ship: used to keep it inside the arena
+        hitRadius = 18,       -- radius of the circle used for collisions with obstacles
+        bounce = 0.4,         -- fraction of the speed kept when bouncing off the edge of the arena or an obstacle
+    },
+}

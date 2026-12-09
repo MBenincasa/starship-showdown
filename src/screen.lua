@@ -1,11 +1,11 @@
 -- Virtual screen: the game is drawn on a fixed-size arena that is scaled to fit the player's screen,
 -- so the whole arena is always visible and every ship stays inside what the player sees.
-local C = require("src.constants")
+local Arena = require("src.config.arena")
 
 local Screen = {} -- Declaration of an empty table named "Screen"
 
-Screen.WIDTH = C.ARENA.WIDTH -- Width of the arena, in game units
-Screen.HEIGHT = C.ARENA.HEIGHT -- Height of the arena, in game units
+Screen.WIDTH = Arena.WIDTH -- Width of the arena, in game units
+Screen.HEIGHT = Arena.HEIGHT -- Height of the arena, in game units
 
 local ARENA_COLOR = { 0.04, 0.04, 0.07 } -- Background of the arena (the bars around it stay black)
 

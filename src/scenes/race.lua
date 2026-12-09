@@ -1,7 +1,7 @@
 -- Race scene: runs a race and handles the settings menu (pause) over it.
 local Game = require("src.game")
 local Settings = require("src.settings")
-local Tracks = require("src.tracks")
+local Tracks = require("src.data.tracks")
 local Scenes = require("src.scenes.manager")
 
 local RaceScene = {} -- Declaration of an empty table named "RaceScene"

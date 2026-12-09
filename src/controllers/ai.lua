@@ -1,6 +1,5 @@
-local C = require("src.constants")
-
-local AI = C.RIVAL -- Base tuning values of the AI driving (for skill 1)
+local AI = require("src.config.ai") -- Base tuning values of the AI driving (for skill 1)
+local Arena = require("src.config.arena")
 local TWO_PI = 2 * math.pi
 local QUARTER_TURN = math.rad(90) -- Ship rotation 0 points up, while atan2 angle 0 points right
 local ARENA_MARGIN = 30 -- Detour points closer than this to the edge of the arena are not used
@@ -128,8 +127,8 @@ function AIController:chooseAim(target, targetIndex)
         }
         for _, corner in ipairs(corners) do
             local cx, cy = corner[1], corner[2]
-            local isInsideArena = cx >= ARENA_MARGIN and cx <= C.ARENA.WIDTH - ARENA_MARGIN
-                and cy >= ARENA_MARGIN and cy <= C.ARENA.HEIGHT - ARENA_MARGIN
+            local isInsideArena = cx >= ARENA_MARGIN and cx <= Arena.WIDTH - ARENA_MARGIN
+                and cy >= ARENA_MARGIN and cy <= Arena.HEIGHT - ARENA_MARGIN
             local toCorner = distanceBetween(ship.x, ship.y, cx, cy)
             -- Corners too close to the ship count as already reached
             if isInsideArena and toCorner > AI.WAYPOINT_RADIUS

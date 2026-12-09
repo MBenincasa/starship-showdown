@@ -1,4 +1,4 @@
-local C = require("src.constants")
+local Ships = require("src.data.ships")
 
 local TRAIL_LIFETIME = 0.5 -- Seconds a trail point stays visible
 local TRAIL_RADIUS = 3 -- Radius of a fresh trail point
@@ -14,23 +14,27 @@ end
 local Ship = {} -- Declaration of an empty table named "Ship"
 Ship.__index = Ship
 
-function Ship.new(x, y, rotation)
+-- stats is one of the entries of src/data/ships.lua (the standard ship if omitted)
+function Ship.new(x, y, rotation, stats)
     local self = setmetatable({}, Ship) -- Create a new instance (object) of the Ship class
-    local handling = C.SHIP
+    local handling = stats or Ships.standard
     self.x = x or 0
     self.y = y or 0
     self.spawnX = self.x -- Where the ship starts and respawns
     self.spawnY = self.y
     self.spawnRotation = rotation or 0 -- Direction the ship faces at the start and after a respawn
     self.velocity = { x = 0, y = 0 } -- Velocity vector
-    self.acceleration = handling.ACCELERATION -- Thrust along the heading
-    self.maxSpeed = handling.MAX_SPEED -- Maximum speed of the ship
-    self.frictionCoefficient = handling.DRAG -- Slows the ship down along its heading
-    self.grip = handling.GRIP -- Cancels the sideways sliding
-    self.brakePower = handling.BRAKE -- Speed removed per second while braking
-    self.turnSpeed = handling.TURN_SPEED -- Maximum turn rate when slow (in degrees per second)
-    self.turnSpeedLoss = handling.TURN_SPEED_LOSS -- Fraction of the turn rate lost at top speed
-    self.turnResponse = handling.TURN_RESPONSE -- How quickly the turn rate follows the steering
+    self.acceleration = handling.acceleration -- Thrust along the heading
+    self.maxSpeed = handling.maxSpeed -- Maximum speed of the ship
+    self.frictionCoefficient = handling.drag -- Slows the ship down along its heading
+    self.grip = handling.grip -- Cancels the sideways sliding
+    self.brakePower = handling.brake -- Speed removed per second while braking
+    self.turnSpeed = handling.turnSpeed -- Maximum turn rate when slow (in degrees per second)
+    self.turnSpeedLoss = handling.turnSpeedLoss -- Fraction of the turn rate lost at top speed
+    self.turnResponse = handling.turnResponse -- How quickly the turn rate follows the steering
+    self.radius = handling.radius -- Half the length of the ship: used to keep it inside the arena
+    self.hitRadius = handling.hitRadius -- Radius of the circle used for collisions with obstacles
+    self.bounce = handling.bounce -- Fraction of the speed kept when bouncing off the arena edge or an obstacle
     self.rotation = self.spawnRotation -- Rotation angle of the ship in radians
     self.angularVelocity = 0 -- Current turn rate in radians per second
     self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
@@ -223,8 +227,8 @@ end
 
 -- Keeps the ship inside a rectangle: when it reaches an edge it bounces back, losing some speed
 function Ship:keepInside(left, top, right, bottom)
-    local radius = C.SHIP.RADIUS
-    local bounce = C.SHIP.BOUNCE
+    local radius = self.radius
+    local bounce = self.bounce
 
     if self.x < left + radius then
         self.x = left + radius
@@ -246,7 +250,7 @@ end
 -- Bounces the ship off a rectangle ({ x, y, width, height }) and returns true if they were touching.
 -- The ship counts as a circle: it is pushed out of the rectangle and loses part of the speed it had against it.
 function Ship:collideWithRect(rect)
-    local radius = C.SHIP.HIT_RADIUS
+    local radius = self.hitRadius
     local closestX = clamp(self.x, rect.x, rect.x + rect.width)
     local closestY = clamp(self.y, rect.y, rect.y + rect.height)
     local dx = self.x - closestX
@@ -287,7 +291,7 @@ function Ship:collideWithRect(rect)
     -- If the ship was moving against the surface, reverse that part of its velocity, keeping a fraction of it
     local speedAgainst = self.velocity.x * normalX + self.velocity.y * normalY
     if speedAgainst < 0 then
-        local change = (1 + C.SHIP.BOUNCE) * speedAgainst
+        local change = (1 + self.bounce) * speedAgainst
         self.velocity.x = self.velocity.x - change * normalX
         self.velocity.y = self.velocity.y - change * normalY
     end

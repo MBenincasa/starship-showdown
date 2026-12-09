@@ -1,4 +1,5 @@
-local C = require("src.constants")
+local Race = require("src.config.race")
+local Arena = require("src.config.arena")
 
 -- A racer is anyone taking part in the race: a ship, its progress on the track and
 -- whoever drives it (the player's keyboard or an AI). The game treats all racers the same way.
@@ -23,7 +24,7 @@ function Racer:update(dt, obstacles)
 
     self.controller:update(dt) -- Let the driver command the ship
     self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
-    self.ship:keepInside(0, 0, C.ARENA.WIDTH, C.ARENA.HEIGHT) -- Ships bounce off the edges of the arena
+    self.ship:keepInside(0, 0, Arena.WIDTH, Arena.HEIGHT) -- Ships bounce off the edges of the arena
     for _, obstacle in ipairs(obstacles or {}) do
         self.ship:collideWithRect(obstacle) -- ...and off the obstacles
     end
@@ -31,7 +32,7 @@ function Racer:update(dt, obstacles)
     self.progress:addTime(dt) -- Increment the timer by the delta time
 
     if self.ship.isRespawned then
-        self.progress:addTime(C.RESPAWN_PENALTY_SECONDS)
+        self.progress:addTime(Race.RESPAWN_PENALTY_SECONDS)
         self.ship.isRespawned = false
     end
 end

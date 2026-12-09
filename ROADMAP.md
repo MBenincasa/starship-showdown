@@ -23,8 +23,8 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 
 ## 0.5.0 - Foundations
 Make the project ready to grow without turning into a tangle.
-- [ ] Scenes: title, race setup and race, managed by a scene manager instead of the logic in `main.lua` (the results screen follows later).
-- [ ] Data-driven content: `constants.lua` split by topic, and ships and drivers described in data files, like the tracks.
+- [x] Scenes: title, race setup and race, managed by a scene manager instead of the logic in `main.lua` (the results screen follows later).
+- [x] Data-driven content: `constants.lua` split by topic, and ships and drivers described in data files, like the tracks.
 - [ ] Simulation separated from drawing, so the race can run without graphics.
 - [ ] One driver interface for the player and the AI: the situation comes in, ship commands come out.
 - [ ] A simulation tool inside the game to measure lap times and balance without playing.

@@ -1,9 +1,10 @@
 -- Race setup scene: explains the goal and the controls and lets the player choose the track and the rivals.
-local C = require("src.constants")
+local Race = require("src.config.race")
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Settings = require("src.settings")
-local Tracks = require("src.tracks")
+local Tracks = require("src.data.tracks")
+local Drivers = require("src.data.drivers")
 local Scenes = require("src.scenes.manager")
 
 local SetupScene = {} -- Declaration of an empty table named "SetupScene"
@@ -25,7 +26,7 @@ local function controlLines()
         "Up / W - accelerate",
         "Down / S - brake",
         "Left / A and Right / D - steer",
-        "R - respawn (+" .. C.RESPAWN_PENALTY_SECONDS .. " seconds penalty)",
+        "R - respawn (+" .. Race.RESPAWN_PENALTY_SECONDS .. " seconds penalty)",
         "Esc - pause menu",
     }
 end
@@ -93,7 +94,7 @@ function SetupScene.keypressed(key)
         if selectedOption == OPTION_TRACK then
             Settings.trackIndex = (Settings.trackIndex - 1 + step) % #Tracks + 1
         elseif selectedOption == OPTION_RIVALS then
-            Settings.rivalCount = math.max(0, math.min(#C.RIVALS, Settings.rivalCount + step))
+            Settings.rivalCount = math.max(0, math.min(#Drivers, Settings.rivalCount + step))
         end
     end
 end
