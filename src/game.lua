@@ -8,8 +8,6 @@ local AIController = require("src.controllers.ai")
 local Progress = require("src.progress")
 local Standings = require("src.standings")
 local Hud = require("src.hud")
-local Settings = require("src.settings")
-local Tracks = require("src.tracks")
 local C = require("src.constants")
 
 local Game = {} -- Declaration of an empty table named "Game"
@@ -27,10 +25,11 @@ local function gridPosition(start, slot)
     return start.x + rightX * sideways - forwardX * back, start.y + rightY * sideways - forwardY * back
 end
 
--- Constructor for creating a new Game instance
-function Game.new()
+-- Constructor for creating a new Game instance.
+-- options: { track = the track to race on, rivalCount = number of AI rivals }
+function Game.new(options)
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
-    local track = Tracks[Settings.trackIndex] -- The track chosen in the menu
+    local track = options.track
     self.track = track
     self.obstacles = track.obstacles or {} -- Rectangles that ships must avoid
     self.checkpoints = {} -- Initialize the list of checkpoints
@@ -38,7 +37,7 @@ function Game.new()
         self.checkpoints[order] = Checkpoint.new(position.x, position.y, order)
     end
 
-    local rivalCount = Settings.rivalCount
+    local rivalCount = options.rivalCount
     local playerSlot = math.min(C.GRID.PLAYER_SLOT, rivalCount + 1)
 
     -- The player
@@ -121,11 +120,6 @@ function Game:draw()
         Hud.drawResults(self.standings)
     elseif self.goBannerRemaining > 0 then
         Hud.drawBanner("GO!")
-    end
-
-    -- The settings menu is drawn over the frozen race
-    if Settings.isMenuOpen then
-        Settings:drawSettingsMenu()
     end
 end
 
