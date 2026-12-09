@@ -1,5 +1,7 @@
 -- Translates keyboard input into commands for a ship.
--- The ship itself knows nothing about the keyboard: it only exposes its commands.
+-- The ship itself knows nothing about the keyboard: it only receives commands (see commands.lua).
+local Commands = require("src.controllers.commands")
+
 local KEYS = {
     left = { "left", "a" },
     right = { "right", "d" },
@@ -21,32 +23,34 @@ end
 local PlayerController = {} -- Declaration of an empty table named "PlayerController"
 PlayerController.__index = PlayerController
 
-function PlayerController.new(ship)
+function PlayerController.new()
     local self = setmetatable({}, PlayerController)
-    self.ship = ship -- The ship controlled by the player
     self.wasRespawnDown = false -- Respawn triggers once per key press, not on every frame
+    self.commands = Commands.new()
     return self
 end
 
--- Reads the keyboard and sends the matching commands to the ship.
-function PlayerController:update(dt)
+-- Reads the keyboard and returns the commands for the ship.
+function PlayerController:decide(situation)
+    local commands = Commands.clear(self.commands)
+
     if isDown(KEYS.left) then
-        self.ship:steer(-1)
+        commands.steer = -1
     elseif isDown(KEYS.right) then
-        self.ship:steer(1)
+        commands.steer = 1
     end
 
     if isDown(KEYS.accelerate) then
-        self.ship:accelerate()
+        commands.throttle = 1
     elseif isDown(KEYS.brake) then
-        self.ship:brake()
+        commands.brake = 1
     end
 
     local isRespawnDown = isDown(KEYS.respawn)
-    if isRespawnDown and not self.wasRespawnDown then
-        self.ship:respawn()
-    end
+    commands.respawn = isRespawnDown and not self.wasRespawnDown
     self.wasRespawnDown = isRespawnDown
+
+    return commands
 end
 
 return PlayerController

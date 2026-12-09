@@ -12,20 +12,43 @@ function Racer.new(name, color, ship, progress, controller)
     self.color = color -- Color of the ship and of its entries in the HUD
     self.ship = ship
     self.progress = progress -- Checkpoints, laps and times
-    self.controller = controller -- Sends commands to the ship every update
+    self.controller = controller -- Decides the commands for the ship (see src/controllers/commands.lua)
+    self.situation = { ship = ship, progress = progress } -- What the controller sees, refreshed on every update
     return self
 end
 
--- Update method for the Racer class. obstacles is the list of rectangles the ship can bump into.
-function Racer:update(dt, obstacles)
+-- Sends the commands decided by a driver to the ship.
+local function applyCommands(ship, commands)
+    ship:steer(commands.steer)
+    if commands.throttle > 0 then
+        ship:accelerate(commands.throttle)
+    end
+    if commands.brake > 0 then
+        ship:brake(commands.brake)
+    end
+    if commands.respawn then
+        ship:respawn()
+    end
+end
+
+-- Update method for the Racer class.
+-- race is what can be seen of the race: { checkpoints, obstacles, racers }.
+function Racer:update(dt, race)
     if self.progress.isFinished then
         return -- A racer that finished the race stops moving
     end
 
-    self.controller:update(dt) -- Let the driver command the ship
+    -- Show the situation to the driver and do what it decides
+    local situation = self.situation
+    situation.checkpoints = race.checkpoints
+    situation.obstacles = race.obstacles
+    situation.racers = race.racers
+    situation.dt = dt
+    applyCommands(self.ship, self.controller:decide(situation))
+
     self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
     self.ship:keepInside(0, 0, Arena.WIDTH, Arena.HEIGHT) -- Ships bounce off the edges of the arena
-    for _, obstacle in ipairs(obstacles or {}) do
+    for _, obstacle in ipairs(race.obstacles) do
         self.ship:collideWithRect(obstacle) -- ...and off the obstacles
     end
     self.progress:update(self.ship) -- Check for collisions with checkpoints

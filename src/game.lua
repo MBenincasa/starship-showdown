@@ -51,9 +51,12 @@ function Game.new(options)
     local playerX, playerY = gridPosition(track.start, playerSlot)
     local playerShip = Ship.new(playerX, playerY, track.start.rotation, shipStats(options.playerShip or "standard"))
     local playerProgress = Progress.new(self.checkpoints, track.laps)
-    local playerController = PlayerController.new(playerShip) -- Translates keyboard input into ship commands
+    local playerController = PlayerController.new() -- Translates keyboard input into ship commands
     self.player = Racer.new("You", { 1, 1, 1 }, playerShip, playerProgress, playerController)
     self.racers = { self.player }
+
+    -- What every driver can see of the race (the list of racers fills up below)
+    self.race = { checkpoints = self.checkpoints, obstacles = self.obstacles, racers = self.racers }
 
     -- The rivals, from the roster in order, take the remaining grid slots
     local slot = 1
@@ -65,7 +68,7 @@ function Game.new(options)
         local x, y = gridPosition(track.start, slot)
         local ship = Ship.new(x, y, track.start.rotation, shipStats(driver.ship))
         local progress = Progress.new(self.checkpoints, track.laps)
-        local controller = AIController.new(ship, self.checkpoints, progress, driver.skill, self.obstacles)
+        local controller = AIController.new(driver.skill)
         table.insert(self.racers, Racer.new(driver.name, driver.color, ship, progress, controller))
         slot = slot + 1
     end
@@ -92,7 +95,7 @@ function Game:update(dt)
     self.goBannerRemaining = math.max(0, self.goBannerRemaining - dt)
 
     for _, racer in ipairs(self.racers) do
-        racer:update(dt, self.obstacles)
+        racer:update(dt, self.race)
     end
     self.standings = Standings.compute(self.racers)
 

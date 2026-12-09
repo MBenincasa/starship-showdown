@@ -1,5 +1,6 @@
 local AI = require("src.config.ai") -- Base tuning values of the AI driving (for skill 1)
 local Arena = require("src.config.arena")
+local Commands = require("src.controllers.commands")
 local TWO_PI = 2 * math.pi
 local QUARTER_TURN = math.rad(90) -- Ship rotation 0 points up, while atan2 angle 0 points right
 local ARENA_MARGIN = 30 -- Detour points closer than this to the edge of the arena are not used
@@ -83,25 +84,18 @@ AIController.__index = AIController
 
 -- Constructor for creating a new AIController instance.
 -- skill goes from 0 to 1 and scales the pace: its top speed and the speed it takes through checkpoints.
--- obstacles is the list of rectangles of the track that the ship has to avoid.
-function AIController.new(ship, checkpoints, progress, skill, obstacles)
+function AIController.new(skill)
     local self = setmetatable({}, AIController)
-    self.ship = ship -- The ship driven by the AI
-    self.checkpoints = checkpoints -- List of checkpoints to follow
-    self.progress = progress -- Race progress of the ship (holds the current checkpoint index)
     self.skill = skill or 1
-    self.obstacles = obstacles or {}
     self.waypoint = nil -- Detour point around an obstacle: { x, y, targetIndex }
+    self.commands = Commands.new()
     return self
 end
 
 -- Returns the point to aim at (x, y) and whether it is a detour point around an obstacle.
 -- If the way to the target is free it aims straight at it; otherwise it aims at the corner of an
 -- obstacle that gives the shortest way around, and keeps that choice until it is no longer useful.
-function AIController:chooseAim(target, targetIndex)
-    local ship = self.ship
-    local obstacles = self.obstacles
-
+function AIController:chooseAim(ship, obstacles, target, targetIndex)
     if isPathClear(ship.x, ship.y, target.x, target.y, obstacles, true) then
         self.waypoint = nil
         return target.x, target.y, false
@@ -153,25 +147,28 @@ function AIController:chooseAim(target, targetIndex)
     return bestX, bestY, true
 end
 
--- Sends the commands to the ship: steer toward the point to aim at, then accelerate or brake
-function AIController:update(dt)
-    local ship = self.ship
-    local checkpointIndex = self.progress.currentCheckpointIndex
-    local checkpoint = self.checkpoints[checkpointIndex]
+-- Decides the commands for the ship: steer toward the point to aim at, then accelerate or brake
+function AIController:decide(situation)
+    local ship = situation.ship
+    local checkpoints = situation.checkpoints
+    local checkpointIndex = situation.progress.currentCheckpointIndex
+    local checkpoint = checkpoints[checkpointIndex]
 
     if distanceBetween(ship.x, ship.y, checkpoint.x, checkpoint.y) < AI.SWITCH_DISTANCE then
         -- Almost on the checkpoint: start aiming at the next one
-        checkpointIndex = checkpointIndex % #self.checkpoints + 1
-        checkpoint = self.checkpoints[checkpointIndex]
+        checkpointIndex = checkpointIndex % #checkpoints + 1
+        checkpoint = checkpoints[checkpointIndex]
     end
 
-    local aimX, aimY, isDetour = self:chooseAim(checkpoint, checkpointIndex)
+    local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, checkpoint, checkpointIndex)
     local distance = distanceBetween(ship.x, ship.y, aimX, aimY)
     local aimAngle = math.atan2(aimY - ship.y, aimX - ship.x) + QUARTER_TURN
 
+    local commands = Commands.clear(self.commands)
+
     -- Steer proportionally to the angle error: gentle when nearly aligned, full lock when far off
     local angleError = wrapAngle(aimAngle - ship.rotation)
-    ship:steer(math.max(-1, math.min(1, angleError / AI.STEER_FULL_ANGLE)))
+    commands.steer = math.max(-1, math.min(1, angleError / AI.STEER_FULL_ANGLE))
 
     -- Brake only if the ship is too fast to slow down to the corner speed before the aim point,
     -- accelerate while below the cruise speed, otherwise just coast
@@ -180,10 +177,12 @@ function AIController:update(dt)
     local cruiseSpeed = ship.maxSpeed * self.skill
     local allowedSpeed = math.sqrt(cornerSpeed^2 + 2 * AI.BRAKE_DECEL * distance)
     if speed > allowedSpeed then
-        ship:brake()
+        commands.brake = 1
     elseif speed < cruiseSpeed then
-        ship:accelerate(self.skill)
+        commands.throttle = self.skill
     end
+
+    return commands
 end
 
 return AIController -- Return the AIController table to make the class available for import and use in other files.
