@@ -2,7 +2,7 @@ return {
     title = "Starship Showdown",
     package = "starship-showdown",
     loveVersion = "11.4",
-    version = "0.3.0",
+    version = "0.4.0",
     author = "Mirko Benincasa",
     email = "mirkobenincasa44@gmail.com",
     description = "A thrilling racing game with spaceships.",
