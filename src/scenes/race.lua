@@ -1,5 +1,6 @@
 -- Race scene: runs a race and handles the settings menu (pause) over it.
 local Game = require("src.game")
+local RaceView = require("src.views.race_view")
 local Settings = require("src.settings")
 local Tracks = require("src.data.tracks")
 local Scenes = require("src.scenes.manager")
@@ -25,7 +26,7 @@ function RaceScene.update(dt)
 end
 
 function RaceScene.draw()
-    game:draw()
+    RaceView.draw(game)
     if Settings.isMenuOpen then
         Settings:drawSettingsMenu() -- The settings menu is drawn over the frozen race
     end

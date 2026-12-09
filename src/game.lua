@@ -2,12 +2,10 @@
 local Ship = require("src.objects.ship")
 local Racer = require("src.objects.racer")
 local Checkpoint = require("src.objects.checkpoint")
-local Obstacle = require("src.objects.obstacle")
 local PlayerController = require("src.controllers.player")
 local AIController = require("src.controllers.ai")
 local Progress = require("src.progress")
 local Standings = require("src.standings")
-local Hud = require("src.hud")
 local Race = require("src.config.race")
 local Ships = require("src.data.ships")
 local Drivers = require("src.data.drivers")
@@ -33,7 +31,9 @@ local function gridPosition(start, slot)
 end
 
 -- Constructor for creating a new Game instance.
--- options: { track = the track to race on, rivalCount = number of AI rivals, playerShip = id of the player's ship (optional) }
+-- options: { track = the track to race on, rivalCount = number of AI rivals,
+--            playerShip = id of the player's ship (optional),
+--            playerController = who drives the player's ship (optional, the keyboard if omitted) }
 function Game.new(options)
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
     local track = options.track
@@ -51,7 +51,7 @@ function Game.new(options)
     local playerX, playerY = gridPosition(track.start, playerSlot)
     local playerShip = Ship.new(playerX, playerY, track.start.rotation, shipStats(options.playerShip or "standard"))
     local playerProgress = Progress.new(self.checkpoints, track.laps)
-    local playerController = PlayerController.new() -- Translates keyboard input into ship commands
+    local playerController = options.playerController or PlayerController.new() -- By default, the keyboard
     self.player = Racer.new("You", { 1, 1, 1 }, playerShip, playerProgress, playerController)
     self.racers = { self.player }
 
@@ -108,28 +108,6 @@ end
 function Game:keypressed(key)
     if self.phase == "finished" and (key == "return" or key == "kpenter") then
         return "restart"
-    end
-end
-
--- Draw method for the Game class
-function Game:draw()
-    -- Draw checkpoints, highlighting the player's current one and the one after it
-    Checkpoint.draw(self.checkpoints, self.player.progress:getTargetCheckpoints())
-    Obstacle.draw(self.obstacles)
-
-    -- Draw the racers from last to first in the list, so the player (the first one) ends up on top
-    for index = #self.racers, 1, -1 do
-        self.racers[index]:draw()
-    end
-
-    Hud.draw(self.player, self.standings, self.checkpoints, self.obstacles) -- Draw timers, standings, speed, minimap and lap counter
-
-    if self.phase == "countdown" then
-        Hud.drawBanner(tostring(math.ceil(self.countdownRemaining)))
-    elseif self.phase == "finished" then
-        Hud.drawResults(self.standings)
-    elseif self.goBannerRemaining > 0 then
-        Hud.drawBanner("GO!")
     end
 end
 

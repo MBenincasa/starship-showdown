@@ -34,6 +34,8 @@ end
 -- Update method for the Racer class.
 -- race is what can be seen of the race: { checkpoints, obstacles, racers }.
 function Racer:update(dt, race)
+    self.ship:updateEffects(dt) -- Visual effects go on even after the racer has finished
+
     if self.progress.isFinished then
         return -- A racer that finished the race stops moving
     end
@@ -58,13 +60,6 @@ function Racer:update(dt, race)
         self.progress:addTime(Race.RESPAWN_PENALTY_SECONDS)
         self.ship.isRespawned = false
     end
-end
-
--- Draw method for the Racer class
-function Racer:draw()
-    love.graphics.setColor(self.color) -- Set the drawing color to the racer's color
-    self.ship:draw()
-    love.graphics.setColor(1, 1, 1) -- Reset the drawing color to white
 end
 
 return Racer -- Return the Racer table to make the class available for import and use in other files.

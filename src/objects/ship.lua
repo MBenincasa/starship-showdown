@@ -1,10 +1,5 @@
 local Ships = require("src.data.ships")
-
-local TRAIL_LIFETIME = 0.5 -- Seconds a trail point stays visible
-local TRAIL_RADIUS = 3 -- Radius of a fresh trail point
-local FLAME_LENGTH = 18 -- Length of the engine flame
-local FLAME_LINGER = 0.1 -- Seconds the flame stays on after the last thrust
-local HIT_FLASH = 0.15 -- Seconds the ship flashes after hitting an obstacle
+local Effects = require("src.config.effects")
 
 -- Returns value limited to the range [min, max]
 local function clamp(value, min, max)
@@ -40,6 +35,7 @@ function Ship.new(x, y, rotation, stats)
     self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
     self.throttleInput = 0 -- Throttle command for the next update, from 0 to 1
     self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
+    self.clock = 0 -- The ship's own time, in seconds: it drives the visual effects and stops when the ship is not updated
     self.lastThrustTime = -math.huge -- When the engine was last on (drives the flame)
     self.lastHitTime = -math.huge -- When the ship last hit an obstacle (drives the flash)
     self.trail = {} -- Recent exhaust positions
@@ -56,42 +52,6 @@ function Ship:respawn()
     self.velocity = { x = 0, y = 0 }
     self.trail = {}
     self.isRespawned = true
-end
-
--- This draw method defines how the ship is drawn on the screen
-function Ship:draw()
-    local r, g, b, a = love.graphics.getColor() -- The caller chooses the ship color
-    local now = love.timer.getTime()
-
-    -- Exhaust trail, in world coordinates, fading out with time
-    for _, point in ipairs(self.trail) do
-        local life = 1 - (now - point.born) / TRAIL_LIFETIME
-        if life > 0 then
-            love.graphics.setColor(r, g, b, 0.4 * life)
-            love.graphics.circle("fill", point.x, point.y, TRAIL_RADIUS * life)
-        end
-    end
-
-    love.graphics.push() -- Save the current graphics transformation so the next ones only affect the ship
-    love.graphics.translate(self.x, self.y) -- Move the origin to the ship's position
-    love.graphics.rotate(self.rotation) -- Rotate the coordinate system by the ship's rotation (in radians)
-
-    -- Engine flame behind the ship, only while it is thrusting
-    if now - self.lastThrustTime < FLAME_LINGER then
-        local length = FLAME_LENGTH * (0.7 + 0.3 * love.math.random()) -- Flickers a little
-        love.graphics.setColor(1, 0.55, 0.1)
-        love.graphics.polygon("fill", -8, 25, 8, 25, 0, 25 + length)
-        love.graphics.setColor(1, 0.9, 0.3)
-        love.graphics.polygon("fill", -4, 25, 4, 25, 0, 25 + length * 0.55)
-    end
-
-    if now - self.lastHitTime < HIT_FLASH then
-        love.graphics.setColor(1, 1, 0.6, a) -- Flash after a hit
-    else
-        love.graphics.setColor(r, g, b, a)
-    end
-    love.graphics.polygon("fill", 0, -25, -15, 25, 15, 25) -- This instruction draws a filled polygon that represents the ship
-    love.graphics.pop() -- Restore the previous graphics transformation
 end
 
 function Ship:debug()
@@ -159,6 +119,15 @@ function Ship:brake(amount)
     self.brakeInput = clamp(amount or 1, 0, 1)
 end
 
+-- Advances the ship's clock and fades its trail. It is separate from update() so it can keep going
+-- (the trail fades out) even when the ship no longer moves, for example after the racer has finished.
+function Ship:updateEffects(dt)
+    self.clock = self.clock + dt
+    while self.trail[1] and self.clock - self.trail[1].born > Effects.TRAIL_LIFETIME do
+        table.remove(self.trail, 1)
+    end
+end
+
 -- This update method advances the ship's physics by dt, using the commands received since the last update
 function Ship:update(dt)
     -- Rotation with inertia: the turn rate follows the steering smoothly, and drops a little at high speed
@@ -210,13 +179,9 @@ function Ship:update(dt)
     self.y = self.y + self.velocity.y * dt
 
     -- Exhaust trail and flame: only while thrusting
-    local now = love.timer.getTime()
     if self.throttleInput > 0 then
-        self.lastThrustTime = now
-        table.insert(self.trail, { x = self.x, y = self.y, born = now })
-    end
-    while self.trail[1] and now - self.trail[1].born > TRAIL_LIFETIME do
-        table.remove(self.trail, 1)
+        self.lastThrustTime = self.clock
+        table.insert(self.trail, { x = self.x, y = self.y, born = self.clock })
     end
 
     -- Commands last for one update: controllers send them again every frame
@@ -296,7 +261,7 @@ function Ship:collideWithRect(rect)
         self.velocity.y = self.velocity.y - change * normalY
     end
 
-    self.lastHitTime = love.timer.getTime()
+    self.lastHitTime = self.clock
     return true
 end
 
