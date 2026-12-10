@@ -4,7 +4,7 @@
 --
 -- Every driver of src/data/drivers.lua races alone on every track of src/data/tracks, driving its own ship.
 -- In the game: press F9 on the title screen. From a terminal: love . --simulate (see main.lua).
-local Game = require("src.game")
+local Game = require("src.sim.game")
 local AIController = require("src.controllers.ai")
 local Drivers = require("src.data.drivers")
 local Tracks = require("src.data.tracks")
@@ -26,8 +26,20 @@ function Simulator.jobs()
     return jobs
 end
 
+-- Returns the best lap among the ones after the first, which starts from the grid and is not comparable
+-- (and is not a full lap on some tracks, where the start is close to the first checkpoint).
+-- With a single lap there is nothing else to use, so that one is returned. Returns nil if there are no laps.
+local function bestFlyingLap(lapTimes)
+    local best = lapTimes[2]
+    for index = 3, #lapTimes do
+        best = math.min(best, lapTimes[index])
+    end
+    return best or lapTimes[1]
+end
+
 -- Does one run (an element of Simulator.jobs()) and returns its measurements:
--- finished, lapTimes (one per completed lap), totalTime, bestLap (nil if no lap was completed), hits and the job itself.
+-- finished, lapTimes (one per completed lap), totalTime, bestLap (best lap after the first, nil if no lap was
+-- completed), hits and the job itself.
 function Simulator.run(job)
     local game = Game.new({
         track = job.track,
@@ -57,7 +69,7 @@ function Simulator.run(job)
         finished = progress.isFinished,
         lapTimes = lapTimes,
         totalTime = progress:getTotalTime(),
-        bestLap = progress:getBestLapTime(),
+        bestLap = bestFlyingLap(lapTimes),
         hits = game.player.ship.hitCount,
     }
 end
@@ -70,7 +82,8 @@ function Simulator.report(results)
     end
 
     add("Starship Showdown - simulation report")
-    add(string.format("Every driver races alone on every track, fixed step of 1/%d s. The table shows the best lap and the hits against obstacles.", math.floor(1 / DT + 0.5)))
+    add(string.format("Every driver races alone on every track, fixed step of 1/%d s.", math.floor(1 / DT + 0.5)))
+    add("The table shows the best lap after the first one (which starts from the grid) and the hits against obstacles.")
     add("")
 
     local cells = {}

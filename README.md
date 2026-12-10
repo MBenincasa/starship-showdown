@@ -22,14 +22,15 @@ Welcome to Starship Showdown, a thrilling racing game that puts you in the pilot
 - **Informative HUD:** Live lap and total time, last and best lap, standings, speed bar and a minimap. The next two checkpoints are highlighted on the track.
 - **Any Screen:** The whole arena always fits on your screen.
 - **Interactive Settings Menu:** Pause the game, toggle the background music, restart or go back to the main menu.
+- **Development Tools:** A simulation tool to measure lap times and balance without playing, and automatic tests.
 
 ## How to Play
 Cross the numbered checkpoints in order and finish all the laps of the track before your rivals. The checkpoint to reach now is the blue one; the yellow one, joined by an arrow, is the one after it, so you can prepare the next turn. Hitting an obstacle makes you bounce and lose speed, and so does hitting the edges of the screen. If you get stuck, respawn at your place on the starting grid for a fixed 5-second penalty.
 
 ## Controls
-**Title screen**
-- Press "Up" / "Down" to select an option and "Left" / "Right" to change it (track or number of rivals).
-- Press "Enter" or "Space" to start the race, "Esc" to quit.
+**Title screen and race setup**
+- Press "Up" / "Down" to select an option and "Enter" or "Space" to confirm. "Esc" quits on the title screen and goes back on the other screens.
+- In the race setup, press "Left" / "Right" to change the track or the number of rivals.
 
 **During the race**
 - Press the "Up" arrow or "W" to accelerate the ship.
@@ -46,37 +47,38 @@ Cross the numbered checkpoints in order and finish all the laps of the track bef
 ## Project Structure
 ```
 starship-showdown/
-├── main.lua                # LÖVE entry point: window, audio, title screen and game loop callbacks
-├── config.lua              # Packaging configuration (title, version, release directory)
-├── resources/              # Assets (background music)
+├── main.lua                  # LÖVE entry point: window, audio, scenes and command line options
+├── config.lua                # Packaging configuration (title, version, release directory)
+├── resources/                # Assets (background music)
+├── tests/                    # Automatic tests
 └── src/
-    ├── constants.lua       # Shared tunable values: arena, race rules, grid, rivals, ship handling, AI tuning
-    ├── game.lua            # Race orchestration: racers, phases (countdown, racing, finished), update and draw
-    ├── progress.lua        # Checkpoints, laps and times of a racer
-    ├── standings.lua       # Orders the racers by race position
-    ├── hud.lua             # Timers, standings, speed, minimap, countdown and results
-    ├── title.lua           # Title screen and race setup
-    ├── settings.lua        # Settings menu and global settings
-    ├── screen.lua          # Virtual screen: scales the arena to fit the window
-    ├── fonts.lua           # Font cache
-    ├── controllers/
-    │   ├── player.lua      # Keyboard input translated into ship commands
-    │   └── ai.lua          # AI driver: follows the checkpoints and goes around obstacles
-    ├── objects/
-    │   ├── ship.lua        # Ship handling, collisions and drawing
-    │   ├── racer.lua       # A ship, its driver and its progress in the race
-    │   ├── checkpoint.lua  # Checkpoint data and drawing
-    │   └── obstacle.lua    # Obstacle drawing
-    └── tracks/
-        ├── init.lua        # List of the available tracks
-        ├── classic.lua
-        ├── orbit.lua
-        └── zigzag.lua
+    ├── config/               # Values to tune: arena, race rules, AI, visual effects
+    ├── data/                 # Content: ships, drivers and tracks
+    │   └── tracks/
+    ├── sim/                  # The race itself: game, racers, ships, checkpoints, progress, standings
+    ├── controllers/          # Who drives a ship: the player's keyboard and the AI
+    ├── views/                # Drawing only: race, ships, checkpoints, obstacles, HUD
+    ├── scenes/               # Screens: title, race setup, race, simulation and the scene manager
+    ├── tools/                # Development tools (simulator)
+    ├── util/                 # Small helpers
+    ├── fonts.lua             # Font cache
+    ├── screen.lua            # Virtual screen: scales the arena to fit the window
+    └── settings.lua          # Settings menu and global settings
 ```
 
+## Development
+- **Tests**: run them with `love . --test` (on Windows use `lovec.exe` to see the output) or, with a plain Lua interpreter, `lua tests/run.lua` from the project root. The second way also runs a "smoke test" that plays through the whole game with a fake LÖVE.
+- **Simulation tool**: press "F9" on the title screen, or run `love . --simulate`. Every driver races alone on every track and the report shows lap times and hits, so the balance of ships, drivers and tracks can be measured without playing.
+- **Conventions**:
+  - One module per file; file names are lowercase with underscores, modules are tables in PascalCase, variables and functions are camelCase, constants in `src/config/` are UPPER_SNAKE_CASE and the fields of the data files are camelCase.
+  - Every file starts with a comment that says what it is for, and comments are in English.
+  - `src/sim`, `src/config`, `src/data`, `src/tools` and `src/util` don't use the graphics, window or audio of LÖVE, and the simulation doesn't depend on views, scenes or the user interface. Only drawing code (`src/views`, `src/scenes`) draws. Only the player's controller reads the keyboard. The tests check these rules.
+  - A driver is a table with `decide(situation)` that returns the commands for its ship, and a scene is a table with the functions `enter`, `leave`, `update`, `draw` and `keypressed` (all optional).
+  - Commits follow the Conventional Commits style (`feat:`, `fix:`, `refactor:`, `docs:`...), one small change at a time.
+
 ## Customizing
-- **Gameplay values**: the ship handling (grip, turn inertia, speed, braking), the rivals' roster and skill levels, the countdown and the respawn penalty can be tuned in `src/constants.lua`.
-- **New tracks**: create a file in `src/tracks/` with a `name`, the number of `laps`, a `start` (`x`, `y`, `rotation`), the `checkpoints` and, optionally, the `obstacles` (`x`, `y`, `width`, `height`), then add it to `src/tracks/init.lua`. Coordinates refer to the 1920x1080 arena; keep obstacles away from checkpoints and from the starting grid so rivals can always find a way around.
+- **Gameplay values**: the countdown, the respawn penalty, the starting grid, the arena and the AI behaviour are in `src/config/`. The stats of the ships are in `src/data/ships.lua` and the roster of the rivals, with their skill, is in `src/data/drivers.lua`.
+- **New tracks**: create a file in `src/data/tracks/` with a `name`, the number of `laps`, a `start` (`x`, `y`, `rotation`), the `checkpoints` and, optionally, the `obstacles` (`x`, `y`, `width`, `height`), then add it to `src/data/tracks/init.lua`. Coordinates refer to the 1920x1080 arena; keep obstacles away from checkpoints and from the starting grid so rivals can always find a way around. Then run the simulation tool to check that every driver can complete the track.
 
 ## Credits
 - Game developed by Mirko Benincasa

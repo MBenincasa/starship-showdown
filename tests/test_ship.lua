@@ -1,0 +1,208 @@
+local Helpers = require("tests.helpers")
+local Ship = require("src.sim.ship")
+local Ships = require("src.data.ships")
+local Effects = require("src.config.effects")
+
+local DT = 1 / 60
+local stats = Ships.standard
+
+-- Advances a ship for the given seconds with a fixed set of commands
+local function drive(ship, seconds, throttle, steer, brake, dt)
+    dt = dt or DT
+    for _ = 1, math.floor(seconds / dt + 0.5) do
+        if steer then ship:steer(steer) end
+        if throttle then ship:accelerate(throttle) end
+        if brake then ship:brake(brake) end
+        ship:update(dt)
+    end
+end
+
+local wall = { x = 100, y = 100, width = 100, height = 100 }
+
+return {
+    {
+        name = "full throttle reaches almost the top speed and never exceeds it",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            local fastest = 0
+            for _ = 1, 600 do
+                ship:accelerate()
+                ship:update(DT)
+                fastest = math.max(fastest, ship:getSpeed())
+            end
+            Helpers.truthy(ship:getSpeed() > stats.maxSpeed * 0.9, "almost at the top speed after 10 s")
+            Helpers.truthy(fastest <= stats.maxSpeed + 1e-9, "never above the top speed")
+        end,
+    },
+    {
+        name = "without throttle the ship slows down on its own",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.velocity.y = -200
+            drive(ship, 3)
+            Helpers.truthy(ship:getSpeed() < 200 * 0.3, "drag takes most of the speed in 3 s")
+        end,
+    },
+    {
+        name = "braking removes speed and never reverses the ship",
+        run = function()
+            local ship = Ship.new(0, 0, 0) -- Facing up
+            ship.velocity.y = -250
+            drive(ship, 3, nil, nil, 1)
+            Helpers.truthy(ship:getSpeed() < 1, "stopped")
+            Helpers.truthy(ship.velocity.y <= 1e-9, "never moving backwards")
+        end,
+    },
+    {
+        name = "steering turns the ship to the right for a positive value and to the left for a negative one",
+        run = function()
+            local right = Ship.new(0, 0, 0)
+            drive(right, 0.5, nil, 1)
+            Helpers.truthy(right.rotation > 0.3)
+            local left = Ship.new(0, 0, 0)
+            drive(left, 0.5, nil, -1)
+            Helpers.truthy(left.rotation < -0.3)
+        end,
+    },
+    {
+        name = "sideways sliding fades quickly (grip)",
+        run = function()
+            local ship = Ship.new(0, 0, 0) -- Facing up, moving to the right
+            ship.velocity.x = 200
+            drive(ship, 1)
+            Helpers.truthy(math.abs(ship.velocity.x) < 200 * 0.05, "the sideways speed is almost gone after 1 s")
+        end,
+    },
+    {
+        name = "the motion converges as the frame rate grows: 60 fps is close to 240 fps and 30 fps is not better than 60",
+        run = function()
+            -- Two seconds of full throttle and half steering at different frame rates
+            local function run(fps)
+                local ship = Ship.new(0, 0, 0)
+                drive(ship, 2, 1, 0.5, nil, 1 / fps)
+                return ship
+            end
+            local reference = run(240)
+            local function error(ship)
+                return math.sqrt((ship.x - reference.x) ^ 2 + (ship.y - reference.y) ^ 2)
+            end
+
+            local at60, at30, at120 = run(60), run(30), run(120)
+            Helpers.truthy(error(at60) < 12, "60 fps is within 12 px of 240 fps (it is " .. error(at60) .. ")")
+            Helpers.truthy(error(at120) < error(at60) and error(at60) < error(at30), "the error shrinks as the frame rate grows")
+            Helpers.near(at60:getSpeed(), reference:getSpeed(), reference:getSpeed() * 0.015, "speed at 60 fps")
+            Helpers.near(at60.rotation, reference.rotation, 0.03, "rotation at 60 fps")
+        end,
+    },
+    {
+        name = "respawn puts the ship back at its starting point, stopped",
+        run = function()
+            local ship = Ship.new(500, 600, 0.5)
+            drive(ship, 1, 1, 1)
+            ship:respawn()
+            Helpers.equal(ship.x, 500)
+            Helpers.equal(ship.y, 600)
+            Helpers.equal(ship.rotation, 0.5)
+            Helpers.equal(ship:getSpeed(), 0)
+            Helpers.equal(ship.angularVelocity, 0)
+            Helpers.truthy(ship.isRespawned)
+            Helpers.equal(#ship.trail, 0)
+        end,
+    },
+    {
+        name = "the edges of the arena keep the ship inside and make it bounce",
+        run = function()
+            local ship = Ship.new(-10, 500, 0)
+            ship.velocity.x = -100
+            ship:keepInside(0, 0, 1920, 1080)
+            Helpers.equal(ship.x, stats.radius)
+            Helpers.near(ship.velocity.x, 100 * stats.bounce, 1e-9)
+
+            local corner = Ship.new(2000, 2000, 0)
+            corner.velocity.x, corner.velocity.y = 100, 100
+            corner:keepInside(0, 0, 1920, 1080)
+            Helpers.equal(corner.x, 1920 - stats.radius)
+            Helpers.equal(corner.y, 1080 - stats.radius)
+            Helpers.truthy(corner.velocity.x < 0 and corner.velocity.y < 0)
+        end,
+    },
+    {
+        name = "an obstacle pushes the ship out and reflects its speed",
+        run = function()
+            local ship = Ship.new(95, 150, 0) -- 5 px from the left side of the wall
+            ship.velocity.x = 200
+            Helpers.truthy(ship:collideWithRect(wall))
+            Helpers.equal(ship.x, 100 - stats.hitRadius)
+            Helpers.near(ship.velocity.x, -200 * stats.bounce, 1e-9)
+        end,
+    },
+    {
+        name = "a ship far from an obstacle is not affected",
+        run = function()
+            local ship = Ship.new(50, 50, 0)
+            Helpers.falsy(ship:collideWithRect(wall))
+            Helpers.equal(ship.x, 50)
+            Helpers.equal(ship.y, 50)
+        end,
+    },
+    {
+        name = "a ship whose center is inside an obstacle leaves through the nearest side",
+        run = function()
+            local ship = Ship.new(110, 150, 0) -- 10 px from the left side
+            Helpers.truthy(ship:collideWithRect(wall))
+            Helpers.equal(ship.x, 100 - stats.hitRadius)
+            Helpers.equal(ship.y, 150)
+        end,
+    },
+    {
+        name = "sliding along an obstacle keeps the speed along its surface",
+        run = function()
+            local ship = Ship.new(95, 150, 0)
+            ship.velocity.x, ship.velocity.y = 200, -100
+            ship:collideWithRect(wall)
+            Helpers.equal(ship.velocity.y, -100)
+        end,
+    },
+    {
+        name = "an impact is counted once, even if the contact goes on",
+        run = function()
+            local ship = Ship.new(95, 150, 0)
+            ship:update(DT)
+            ship:collideWithRect(wall)
+            Helpers.equal(ship.hitCount, 1)
+
+            ship.x, ship.y = 95, 150
+            ship:update(DT)
+            ship:collideWithRect(wall) -- Still touching: the same impact
+            Helpers.equal(ship.hitCount, 1)
+
+            ship:update(DT) -- A frame without contact...
+            ship:update(DT)
+            ship.x, ship.y = 95, 150
+            ship:collideWithRect(wall) -- ...and then a new impact
+            Helpers.equal(ship.hitCount, 2)
+        end,
+    },
+    {
+        name = "touching two obstacles at once counts as one impact",
+        run = function()
+            local ship = Ship.new(95, 150, 0)
+            ship:update(DT)
+            ship:collideWithRect(wall)
+            ship.x, ship.y = 95, 150
+            ship:collideWithRect({ x = 90, y = 140, width = 5, height = 20 })
+            Helpers.equal(ship.hitCount, 1)
+        end,
+    },
+    {
+        name = "the exhaust trail fades with the ship's own clock",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship:accelerate()
+            ship:update(DT)
+            Helpers.equal(#ship.trail, 1)
+            ship:updateEffects(Effects.TRAIL_LIFETIME + 0.1)
+            Helpers.equal(#ship.trail, 0)
+        end,
+    },
+}

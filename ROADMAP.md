@@ -14,8 +14,8 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 | --- | --- | --- |
 | 0.1.0 - 0.3.0 | First prototype, AI rival, refactoring | Done |
 | 0.4.0 | Title screen, rivals, tracks, obstacles, new HUD and menu | Done |
-| 0.5.0 | Foundations | In progress |
-| 0.6.0 | Energy | Planned |
+| 0.5.0 | Foundations | Done |
+| 0.6.0 | Energy | Next |
 | 0.7.0 | Circuits | Planned |
 | 0.8.0 | Driving styles and AI | Planned |
 | 0.9.0 | Polish | Planned |
@@ -28,7 +28,7 @@ Make the project ready to grow without turning into a tangle.
 - [x] Simulation separated from drawing, so the race can run without graphics.
 - [x] One driver interface for the player and the AI: the situation comes in, ship commands come out.
 - [x] A simulation tool inside the game to measure lap times and balance without playing.
-- [ ] Project conventions: naming, folder layout and, where useful, automatic tests on the pure logic.
+- [x] Project conventions: naming, folder layout and automatic tests (`love . --test`), with the architecture rules checked by the tests.
 
 ## 0.6.0 - Energy
 - **Boost**: a leap forward, 1 or 2 charges per lap, refilled at the end of the lap, with a fuel cost.

@@ -1,0 +1,137 @@
+local Helpers = require("tests.helpers")
+local Game = require("src.sim.game")
+local AIController = require("src.controllers.ai")
+local Tracks = require("src.data.tracks")
+local Race = require("src.config.race")
+local Arena = require("src.config.arena")
+
+local DT = 1 / 60
+
+-- A race where an AI drives the "player's" ship too, so it can run without a keyboard
+local function newGame(trackIndex, rivalCount)
+    return Game.new({
+        track = Tracks[trackIndex],
+        rivalCount = rivalCount,
+        playerController = AIController.new(0.9),
+    })
+end
+
+-- Runs the race until everybody has finished (or the time is up) and returns the seconds it took
+local function runUntilAllFinished(game, maxSeconds)
+    local elapsed = 0
+    local function allFinished()
+        for _, racer in ipairs(game.racers) do
+            if not racer.progress.isFinished then
+                return false
+            end
+        end
+        return true
+    end
+    while not allFinished() and elapsed < maxSeconds do
+        game:update(DT)
+        elapsed = elapsed + DT
+    end
+    return elapsed
+end
+
+return {
+    {
+        name = "a race has the player plus the chosen number of rivals, the player first",
+        run = function()
+            for rivals = 0, 7 do
+                local game = newGame(1, rivals)
+                Helpers.equal(#game.racers, rivals + 1, rivals .. " rivals")
+                Helpers.equal(game.racers[1], game.player)
+            end
+        end,
+    },
+    {
+        name = "on every track the grid has no overlapping ships and everybody starts inside the arena",
+        run = function()
+            for trackIndex, track in ipairs(Tracks) do
+                local game = newGame(trackIndex, 7)
+                for i, a in ipairs(game.racers) do
+                    Helpers.truthy(a.ship.x > 0 and a.ship.x < Arena.WIDTH and a.ship.y > 0 and a.ship.y < Arena.HEIGHT, track.name .. ": inside the arena")
+                    for j = i + 1, #game.racers do
+                        local b = game.racers[j]
+                        local distance = math.sqrt((a.ship.x - b.ship.x) ^ 2 + (a.ship.y - b.ship.y) ^ 2)
+                        Helpers.truthy(distance >= 50, track.name .. ": ships " .. i .. " and " .. j .. " are " .. distance .. " px apart")
+                    end
+                end
+            end
+        end,
+    },
+    {
+        name = "ships stay still during the countdown and the race starts after it",
+        run = function()
+            local game = newGame(1, 3)
+            local x, y = game.player.ship.x, game.player.ship.y
+            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS - 0.2) / DT) do
+                game:update(DT)
+            end
+            Helpers.equal(game.phase, "countdown")
+            Helpers.equal(game.player.ship.x, x)
+            Helpers.equal(game.player.ship.y, y)
+            Helpers.equal(game.player.progress:getElapsedTime(), 0, "the timers do not run")
+
+            for _ = 1, math.floor(0.5 / DT) do
+                game:update(DT)
+            end
+            Helpers.equal(game.phase, "racing")
+        end,
+    },
+    {
+        name = "everybody finishes on every track, with the right number of laps",
+        run = function()
+            for trackIndex, track in ipairs(Tracks) do
+                local game = newGame(trackIndex, 3)
+                runUntilAllFinished(game, 600)
+                for _, racer in ipairs(game.racers) do
+                    Helpers.truthy(racer.progress.isFinished, track.name .. ": " .. racer.name .. " finished")
+                    Helpers.equal(#racer.progress.lapTimes, track.laps, track.name .. ": laps of " .. racer.name)
+                end
+                Helpers.equal(game.phase, "finished")
+            end
+        end,
+    },
+    {
+        name = "at the end the standings are ordered by total time",
+        run = function()
+            local game = newGame(2, 7)
+            runUntilAllFinished(game, 600)
+            local standings = game.standings
+            Helpers.equal(#standings, 8)
+            for position = 2, #standings do
+                local before = standings[position - 1].progress:getTotalTime()
+                local after = standings[position].progress:getTotalTime()
+                Helpers.truthy(before <= after, "position " .. position .. " is not slower than the one behind")
+            end
+        end,
+    },
+    {
+        name = "the same race always gives the same result",
+        run = function()
+            local first = newGame(1, 3)
+            local second = newGame(1, 3)
+            runUntilAllFinished(first, 600)
+            runUntilAllFinished(second, 600)
+            for index, racer in ipairs(first.racers) do
+                Helpers.equal(racer.progress:getTotalTime(), second.racers[index].progress:getTotalTime(), racer.name)
+            end
+        end,
+    },
+    {
+        name = "a respawn adds the penalty to the player's time",
+        run = function()
+            local game = newGame(1, 0)
+            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
+                game:update(DT)
+            end
+            local before = game.player.progress:getElapsedTime()
+            game.player.ship:respawn() -- The same thing the "R" key does
+            game:update(DT)
+            local after = game.player.progress:getElapsedTime()
+            Helpers.near(after - before, DT + Race.RESPAWN_PENALTY_SECONDS, 1e-6)
+        end,
+    },
+}

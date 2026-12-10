@@ -1,0 +1,97 @@
+local Helpers = require("tests.helpers")
+local Simulator = require("src.tools.simulator")
+local Drivers = require("src.data.drivers")
+local Tracks = require("src.data.tracks")
+
+-- All the runs of the simulation, done once and shared by the tests of this file
+local results
+
+local function allResults()
+    if not results then
+        results = {}
+        for index, job in ipairs(Simulator.jobs()) do
+            results[index] = Simulator.run(job)
+        end
+    end
+    return results
+end
+
+local function find(driverName, trackName)
+    for _, result in ipairs(allResults()) do
+        if result.job.driver.name == driverName and result.job.track.name == trackName then
+            return result
+        end
+    end
+end
+
+return {
+    {
+        name = "there is one run for every driver on every track",
+        run = function()
+            Helpers.equal(#Simulator.jobs(), #Drivers * #Tracks)
+            Helpers.equal(#allResults(), #Drivers * #Tracks)
+        end,
+    },
+    {
+        name = "every run finishes with all its laps",
+        run = function()
+            for _, result in ipairs(allResults()) do
+                local label = result.job.driver.name .. " on " .. result.job.track.name
+                Helpers.truthy(result.finished, label .. " finished")
+                Helpers.equal(#result.lapTimes, result.job.track.laps, label)
+            end
+        end,
+    },
+    {
+        name = "the best lap is the best one after the first",
+        run = function()
+            local result = find("Nova", "Zigzag") -- Two laps: the best one is the second
+            Helpers.equal(result.bestLap, result.lapTimes[2])
+            local classic = find("Nova", "Classic")
+            Helpers.equal(classic.bestLap, math.min(classic.lapTimes[2], classic.lapTimes[3]))
+        end,
+    },
+    {
+        name = "a more skilled driver is never slower than a less skilled one in the same ship",
+        run = function()
+            for trackIndex, track in ipairs(Tracks) do
+                local previous
+                for _, driver in ipairs(Drivers) do
+                    local result = find(driver.name, track.name)
+                    if previous and previous.ship == driver.ship then
+                        Helpers.truthy(result.bestLap >= previous.bestLap,
+                            track.name .. ": " .. driver.name .. " (" .. driver.skill .. ") is faster than " .. previous.name .. " (" .. previous.skill .. ")")
+                    end
+                    previous = { name = driver.name, skill = driver.skill, ship = driver.ship, bestLap = result.bestLap }
+                end
+            end
+        end,
+    },
+    {
+        name = "drivers avoid the obstacles: at most one hit per run",
+        run = function()
+            for _, result in ipairs(allResults()) do
+                Helpers.truthy(result.hits <= 1, result.job.driver.name .. " on " .. result.job.track.name .. " hit " .. result.hits .. " times")
+            end
+        end,
+    },
+    {
+        name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
+        run = function()
+            Helpers.near(find("Nova", "Classic").bestLap, 8.717, 0.01)
+            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.45, 0.01)
+        end,
+    },
+    {
+        name = "the report mentions every driver and every track",
+        run = function()
+            local report = Simulator.report(allResults())
+            for _, driver in ipairs(Drivers) do
+                Helpers.truthy(report:find(driver.name, 1, true), driver.name)
+            end
+            for _, track in ipairs(Tracks) do
+                Helpers.truthy(report:find(track.name, 1, true), track.name)
+            end
+        end,
+    },
+}

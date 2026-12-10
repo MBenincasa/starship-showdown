@@ -1,5 +1,5 @@
 -- Race scene: runs a race and handles the settings menu (pause) over it.
-local Game = require("src.game")
+local Game = require("src.sim.game")
 local RaceView = require("src.views.race_view")
 local Settings = require("src.settings")
 local Tracks = require("src.data.tracks")

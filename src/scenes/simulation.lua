@@ -63,7 +63,7 @@ function SimulationScene.draw()
     local lineHeight = font:getHeight() + ROW_SPACING
     local y = 50 + headingFont:getHeight() + 20
     love.graphics.setColor(DIM_COLOR)
-    love.graphics.printf("Every driver races alone on every track: best lap and hits against obstacles.", 0, y, Screen.WIDTH, "center")
+    love.graphics.printf("Every driver races alone on every track: best lap after the first one, and hits against obstacles.", 0, y, Screen.WIDTH, "center")
     y = y + lineHeight * 2
 
     local columnWidth = (Screen.WIDTH - MARGIN_X * 2 - NAME_WIDTH) / #Tracks

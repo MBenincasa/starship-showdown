@@ -35,6 +35,11 @@ function love.load(args)
         if argument == "--simulate" then
             runSimulationFromCommandLine()
             return
+        elseif argument == "--test" then
+            -- Runs the automatic tests and exits with an error code if any of them fails
+            local failures = require("tests.runner").run()
+            love.event.quit(failures == 0 and 0 or 1)
+            return
         end
     end
 

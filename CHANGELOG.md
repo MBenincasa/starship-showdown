@@ -1,5 +1,22 @@
 # Changelog
 
+## Version 0.5.0
+
+### Features
+- The title screen is now a simple menu (Play, Quit) and the race setup, with the track and the number of rivals, has its own screen: "Esc" goes back one screen.
+- Added a simulation tool that races every driver alone on every track and reports the best lap, all the lap times and the hits against obstacles. Press "F9" on the title screen, or run `love . --simulate` from a terminal. The report is also saved in `simulation.txt`.
+- Added automatic tests for the race logic, the ships, the AI, the simulation tool and the main flow of the game, plus checks on the architecture of the code. Run them with `love . --test` or `lua tests/run.lua`.
+
+### Improvements
+- Screens (title, race setup, race, simulation) are handled by a scene manager instead of the logic in `main.lua`.
+- Configuration is split by topic in `src/config/`, and ships, drivers and tracks are data files in `src/data/`. Ships and drivers have the same set of stats, so adding new ones doesn't require touching the code.
+- The player and the AI drive their ships through the same interface: a driver receives the situation of the race and returns the commands for its ship.
+- The race simulation (`src/sim/`) is separated from drawing (`src/views/`) and no longer uses the graphics API of LÖVE, so a race can run without a window. The tests check this rule.
+- Ships keep their own clock for the visual effects: flame, trail and hit flash now freeze when the game is paused.
+- The fastest lap of the simulation report ignores the first lap, which starts from the grid.
+
+
+
 ## Version 0.4.0
 
 ### Features
