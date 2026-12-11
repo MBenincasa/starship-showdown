@@ -5,4 +5,5 @@ return {
     FLAME_LENGTH = 18,    -- Length of the engine flame
     FLAME_LINGER = 0.1,   -- Seconds the flame stays on after the last thrust
     HIT_FLASH = 0.15,     -- Seconds the ship flashes after hitting an obstacle
+    BOOST_FLAME_FACTOR = 2.2, -- How much longer the flame is while a boost lasts
 }

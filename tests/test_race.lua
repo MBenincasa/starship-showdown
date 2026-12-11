@@ -146,4 +146,25 @@ return {
             end
         end,
     },
+    {
+        name = "racers start with all their boosts and get them back at the start of every lap",
+        run = function()
+            local game = newGame(1, 0)
+            local ship = game.player.ship
+            Helpers.equal(ship.boostsLeft, ship.boostCharges)
+
+            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
+                game:update(DT)
+            end
+            ship.boostsLeft = 0 -- Pretend the boosts of the first lap have been used
+            local progress = game.player.progress
+            local guard = 0
+            while progress.lap == 1 and guard < 60 * 60 do
+                game:update(DT)
+                guard = guard + 1
+            end
+            Helpers.equal(progress.lap, 2)
+            Helpers.equal(ship.boostsLeft, ship.boostCharges, "the boosts are back")
+        end,
+    },
 }

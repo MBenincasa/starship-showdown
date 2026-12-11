@@ -17,5 +17,10 @@ return {
         tank = 100,           -- fuel capacity
         fuelUse = 1.8,        -- fuel burnt per second at full throttle (less throttle burns proportionally less)
         emptyThrust = 0.25,   -- fraction of the thrust left when the tank is empty
+        boostCharges = 2,     -- boosts available in every lap
+        boostFuel = 6,        -- fuel burnt by one boost
+        boostImpulse = 160,   -- speed added in the direction the ship faces, at once
+        boostSpeedBonus = 120, -- how much the speed limit is raised right after a boost (it drops back during boostDuration)
+        boostDuration = 1.5,  -- seconds the raised speed limit takes to drop back to normal
     },
 }

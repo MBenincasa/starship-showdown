@@ -8,6 +8,7 @@ local KEYS = {
     accelerate = { "up", "w" },
     brake = { "down", "s" },
     respawn = { "r" },
+    boost = { "space" },
 }
 
 -- Returns true if at least one of the given keys is currently pressed.
@@ -26,6 +27,7 @@ PlayerController.__index = PlayerController
 function PlayerController.new()
     local self = setmetatable({}, PlayerController)
     self.wasRespawnDown = false -- Respawn triggers once per key press, not on every frame
+    self.wasBoostDown = false -- And so does the boost
     self.commands = Commands.new()
     return self
 end
@@ -49,6 +51,10 @@ function PlayerController:decide(situation)
     local isRespawnDown = isDown(KEYS.respawn)
     commands.respawn = isRespawnDown and not self.wasRespawnDown
     self.wasRespawnDown = isRespawnDown
+
+    local isBoostDown = isDown(KEYS.boost)
+    commands.boost = isBoostDown and not self.wasBoostDown
+    self.wasBoostDown = isBoostDown
 
     return commands
 end

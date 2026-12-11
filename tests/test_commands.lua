@@ -24,4 +24,14 @@ return {
             Helpers.equal(commands.respawn, false)
         end,
     },
+    {
+        name = "the boost command starts off and is cleared like the others",
+        run = function()
+            local commands = Commands.new()
+            Helpers.equal(commands.boost, false)
+            commands.boost = true
+            Commands.clear(commands)
+            Helpers.equal(commands.boost, false)
+        end,
+    },
 }

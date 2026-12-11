@@ -41,7 +41,12 @@ return {
             Helpers.equal(Settings.trackIndex >= 1, true)
 
             press("return") -- The race: countdown and then racing
-            frames(600)
+            local keys = require("tests.love_stub").keysDown
+            frames(240) -- Countdown and the first seconds, hands off the keyboard
+            keys.up, keys.right, keys.space = true, true, true -- Accelerate, steer and boost
+            frames(180)
+            keys.up, keys.right, keys.space = nil, nil, nil
+            frames(180)
 
             press("escape") -- Pause menu
             frames(3)
@@ -110,6 +115,11 @@ return {
             RaceView.draw(game) -- Low fuel
             game.player.ship.fuel = 0
             RaceView.draw(game) -- Empty tank
+            game.player.ship.fuel = game.player.ship.tank
+            game.player.ship:boost()
+            RaceView.draw(game) -- Boosting, one boost used
+            game.player.ship.fuel = 1
+            RaceView.draw(game) -- Boost left but not enough fuel for it
             game.player.ship.fuel = game.player.ship.tank
             for _ = 1, 6000 do
                 game:update(1 / 60)

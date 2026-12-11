@@ -14,6 +14,7 @@ function Racer.new(name, color, ship, progress, controller)
     self.progress = progress -- Checkpoints, laps and times
     self.controller = controller -- Decides the commands for the ship (see src/controllers/commands.lua)
     self.situation = { ship = ship, progress = progress } -- What the controller sees, refreshed on every update
+    self.lap = progress.lap -- The lap the racer was on at the last update, to notice when a new one starts
     return self
 end
 
@@ -28,6 +29,9 @@ local function applyCommands(ship, commands)
     end
     if commands.respawn then
         ship:respawn()
+    end
+    if commands.boost then
+        ship:boost()
     end
 end
 
@@ -54,6 +58,10 @@ function Racer:update(dt, race)
         self.ship:collideWithRect(obstacle) -- ...and off the obstacles
     end
     self.progress:update(self.ship) -- Check for collisions with checkpoints
+    if self.progress.lap ~= self.lap then
+        self.lap = self.progress.lap
+        self.ship:refillBoost() -- A new lap: the boosts are back
+    end
     self.progress:addTime(dt) -- Increment the timer by the delta time
 
     if self.ship.isRespawned then

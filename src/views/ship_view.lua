@@ -21,12 +21,18 @@ function ShipView.draw(ship)
     love.graphics.translate(ship.x, ship.y) -- Move the origin to the ship's position
     love.graphics.rotate(ship.rotation) -- Rotate the coordinate system by the ship's rotation (in radians)
 
-    -- Engine flame behind the ship, only while it is thrusting
-    if now - ship.lastThrustTime < Effects.FLAME_LINGER then
+    -- Engine flame behind the ship, only while it is thrusting or boosting
+    local isBoosting = ship.boostTimeLeft > 0
+    if isBoosting or now - ship.lastThrustTime < Effects.FLAME_LINGER then
         local length = Effects.FLAME_LENGTH * (0.7 + 0.3 * love.math.random()) -- Flickers a little
-        love.graphics.setColor(1, 0.55, 0.1)
+        if isBoosting then
+            length = length * Effects.BOOST_FLAME_FACTOR -- Longer and bluer during a boost
+            love.graphics.setColor(0.35, 0.65, 1)
+        else
+            love.graphics.setColor(1, 0.55, 0.1)
+        end
         love.graphics.polygon("fill", -8, 25, 8, 25, 0, 25 + length)
-        love.graphics.setColor(1, 0.9, 0.3)
+        love.graphics.setColor(isBoosting and 0.9 or 1, isBoosting and 0.95 or 0.9, isBoosting and 1 or 0.3)
         love.graphics.polygon("fill", -4, 25, 4, 25, 0, 25 + length * 0.55)
     end
 

@@ -32,6 +32,11 @@ local SPEED_BAR_COLOR = { 0.3, 0.85, 1 }
 local FUEL_OK_COLOR = { 0.4, 0.9, 0.5 }
 local FUEL_LOW_COLOR = { 1, 0.85, 0.3 }
 local FUEL_CRITICAL_COLOR = { 1, 0.35, 0.3 }
+local BOOST_READY_COLOR = { 0.4, 0.7, 1 }
+local BOOST_ACTIVE_COLOR = { 0.9, 0.95, 1 }
+local BOOST_DISABLED_COLOR = { 0.5, 0.52, 0.58 }
+local BOOST_PIP_RADIUS = 8
+local BOOST_PIP_SPACING = 24
 local OBSTACLE_COLOR = { 0.45, 0.5, 0.7 }
 local CURRENT_COLOR = { 0.5, 0.5, 1 }
 local NEXT_COLOR = { 1, 0.85, 0.3 }
@@ -117,11 +122,32 @@ local function fuelColor(ratio)
     return FUEL_CRITICAL_COLOR
 end
 
--- Bottom-left panel: the speed and the fuel of the player, each as a number and a bar.
+-- Draws the boosts of the player: a label on the left and a dot for every boost of the lap on the right.
+-- Dots are filled for the boosts left and empty for the ones already used, and grey if there is not enough fuel.
+local function drawBoost(ship, x, y, width, lineHeight)
+    local isBoosting = ship:isBoosting()
+    love.graphics.setColor(isBoosting and BOOST_ACTIVE_COLOR or LABEL_COLOR)
+    love.graphics.printf("BOOST", x, y, width, "left")
+
+    local canBoost = ship.fuel >= ship.boostFuel
+    for index = 1, ship.boostCharges do
+        local centerX = x + width - BOOST_PIP_RADIUS - (ship.boostCharges - index) * BOOST_PIP_SPACING
+        local centerY = y + lineHeight / 2
+        if index <= ship.boostsLeft then
+            love.graphics.setColor(isBoosting and BOOST_ACTIVE_COLOR or (canBoost and BOOST_READY_COLOR or BOOST_DISABLED_COLOR))
+            love.graphics.circle("fill", centerX, centerY, BOOST_PIP_RADIUS)
+        else
+            love.graphics.setColor(LABEL_COLOR)
+            love.graphics.circle("line", centerX, centerY, BOOST_PIP_RADIUS)
+        end
+    end
+end
+
+-- Bottom-left panel: the speed and the fuel of the player, each as a number and a bar, and the boosts left.
 local function drawGauges(ship, font)
     local lineHeight = font:getHeight()
     local gaugeHeight = lineHeight + 8 + GAUGE_BAR_HEIGHT
-    local height = PANEL_PADDING * 2 + gaugeHeight * 2 + GAUGE_SPACING
+    local height = PANEL_PADDING * 2 + gaugeHeight * 2 + GAUGE_SPACING * 2 + lineHeight
     local x, y = MARGIN, Screen.HEIGHT - MARGIN - height
     local innerWidth = GAUGES_WIDTH - PANEL_PADDING * 2
     drawPanel(x, y, GAUGES_WIDTH, height)
@@ -135,6 +161,8 @@ local function drawGauges(ship, font)
     local text = ship.fuel > 0 and (math.floor(fuelRatio * 100 + 0.5) .. "%") or "EMPTY"
     drawGauge("FUEL", text, fuelRatio, color, color,
         x + PANEL_PADDING, y + PANEL_PADDING + gaugeHeight + GAUGE_SPACING, innerWidth, lineHeight)
+
+    drawBoost(ship, x + PANEL_PADDING, y + PANEL_PADDING + (gaugeHeight + GAUGE_SPACING) * 2, innerWidth, lineHeight)
 end
 
 -- Bottom-right panel: the arena in miniature, with obstacles, checkpoints and a dot for every racer.

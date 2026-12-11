@@ -34,8 +34,8 @@ Goal: an official race with 2 or 3 pit stops, where several strategies can win.
 
 - [x] **Fuel tank**: consumption depends on how much you accelerate. With an empty tank the thrust drops a lot, but you can still reach the pits.
 - [x] Fuel gauge in the HUD.
-- [ ] **Boost**: a leap forward, 1 or 2 charges per lap, refilled at the end of the lap, with a fuel cost.
-- [ ] Boost charges in the HUD.
+- [x] **Boost**: a leap forward, 1 or 2 charges per lap, refilled at the end of the lap, with a fuel cost.
+- [x] Boost charges in the HUD.
 - [ ] **Rockets**: several types of rocket as data, with different thrust and fuel use. Every type must be easy to recognize: a different flame (color, shape, size), a different nozzle on the ship, and a flame that grows and flickers with the throttle. The type in use is shown in the HUD, and the one to start the race with is chosen in the race setup.
 - [ ] **Pit stop**: a pit zone on the tracks. You stop in it and the tank fills up over time (the more fuel you take, the longer you stay). If you want, you also change the rocket, which costs extra time.
 - [ ] **Official race**: the race setup has the number of laps and an official mode, with the laps chosen for every track so that a race needs 2 or 3 stops.

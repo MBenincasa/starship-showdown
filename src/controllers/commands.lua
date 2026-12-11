@@ -16,11 +16,12 @@
 --   throttle    from 0 (off) to 1 (full thrust)
 --   brake       from 0 (off) to 1 (full braking)
 --   respawn     true to put the ship back at its starting point
+--   boost       true to use a boost, if the ship has one left
 local Commands = {} -- Declaration of an empty table named "Commands"
 
 -- Returns a new commands table with everything off.
 function Commands.new()
-    return { steer = 0, throttle = 0, brake = 0, respawn = false }
+    return { steer = 0, throttle = 0, brake = 0, respawn = false, boost = false }
 end
 
 -- Switches everything off in an existing commands table (so drivers can reuse one table) and returns it.
@@ -29,6 +30,7 @@ function Commands.clear(commands)
     commands.throttle = 0
     commands.brake = 0
     commands.respawn = false
+    commands.boost = false
     return commands
 end
 

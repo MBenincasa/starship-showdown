@@ -35,6 +35,14 @@ function Ship.new(x, y, rotation, stats)
     self.emptyThrust = handling.emptyThrust -- Fraction of the thrust left when the tank is empty
     self.fuel = self.tank -- Fuel left: the tank starts full
     self.hasRunDry = false -- Whether the tank has ever been empty
+    self.boostCharges = handling.boostCharges -- Boosts available in every lap
+    self.boostFuel = handling.boostFuel -- Fuel burnt by one boost
+    self.boostImpulse = handling.boostImpulse -- Speed added in the direction the ship faces, at once
+    self.boostSpeedBonus = handling.boostSpeedBonus -- Extra speed limit right after a boost
+    self.boostDuration = handling.boostDuration -- Seconds the extra speed limit takes to run out
+    self.boostsLeft = self.boostCharges -- Boosts left in this lap
+    self.boostTimeLeft = 0 -- Seconds of boost left (while it is above zero the ship is boosting)
+    self.boostCount = 0 -- How many boosts the ship has used in total
     self.rotation = self.spawnRotation -- Rotation angle of the ship in radians
     self.angularVelocity = 0 -- Current turn rate in radians per second
     self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
@@ -49,6 +57,36 @@ function Ship.new(x, y, rotation, stats)
     self.wasTouching = false -- Whether it was touching during the update before
     self.isRespawned = false
     return self
+end
+
+-- Uses a boost: a leap forward in the direction the ship faces. It needs a boost left in this lap and
+-- enough fuel. Returns true if the boost was used.
+function Ship:boost()
+    if self.boostsLeft <= 0 or self.fuel < self.boostFuel then
+        return false
+    end
+
+    self.boostsLeft = self.boostsLeft - 1
+    self.boostCount = self.boostCount + 1
+    self.fuel = self.fuel - self.boostFuel
+    if self.fuel <= 0 then
+        self.hasRunDry = true
+    end
+
+    self.boostTimeLeft = self.boostDuration
+    self.velocity.x = self.velocity.x + math.sin(self.rotation) * self.boostImpulse
+    self.velocity.y = self.velocity.y - math.cos(self.rotation) * self.boostImpulse
+    return true
+end
+
+-- Gives the ship all its boosts back (at the end of every lap).
+function Ship:refillBoost()
+    self.boostsLeft = self.boostCharges
+end
+
+-- Returns true while a boost lasts.
+function Ship:isBoosting()
+    return self.boostTimeLeft > 0
 end
 
 -- Returns the fuel left as a fraction of the tank, from 0 (empty) to 1 (full).
@@ -191,10 +229,12 @@ function Ship:update(dt)
     self.velocity.x = forwardX * forwardSpeed + rightX * sidewaysSpeed
     self.velocity.y = forwardY * forwardSpeed + rightY * sidewaysSpeed
 
-    -- If the speed is higher than the maximum speed allowed, it reduces the speed to the maximum
+    -- If the speed is higher than the maximum speed allowed, it reduces the speed to the maximum.
+    -- Right after a boost the limit is higher, and it drops back to the normal one as the boost runs out.
+    local speedLimit = self.maxSpeed + self.boostSpeedBonus * (self.boostTimeLeft / self.boostDuration)
     local speed = self:getSpeed()
-    if speed > self.maxSpeed then
-        local scaleFactor = self.maxSpeed / speed
+    if speed > speedLimit then
+        local scaleFactor = speedLimit / speed
         self.velocity.x = self.velocity.x * scaleFactor
         self.velocity.y = self.velocity.y * scaleFactor
     end
@@ -203,8 +243,10 @@ function Ship:update(dt)
     self.x = self.x + self.velocity.x * dt
     self.y = self.y + self.velocity.y * dt
 
-    -- Exhaust trail and flame: only while thrusting
-    if self.throttleInput > 0 then
+    self.boostTimeLeft = math.max(0, self.boostTimeLeft - dt)
+
+    -- Exhaust trail and flame: only while thrusting or boosting
+    if self.throttleInput > 0 or self.boostTimeLeft > 0 then
         self.lastThrustTime = self.clock
         table.insert(self.trail, { x = self.x, y = self.y, born = self.clock })
     end

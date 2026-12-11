@@ -3,6 +3,7 @@ local Race = require("src.config.race")
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Settings = require("src.settings")
+local Ships = require("src.data.ships")
 local Tracks = require("src.data.tracks")
 local Drivers = require("src.data.drivers")
 local Scenes = require("src.scenes.manager")
@@ -27,6 +28,7 @@ local function controlLines()
         "Down / S - brake",
         "Left / A and Right / D - steer",
         "R - respawn (+" .. Race.RESPAWN_PENALTY_SECONDS .. " seconds penalty)",
+        "Space - boost (" .. Ships.standard.boostCharges .. " per lap, burns fuel)",
         "Esc - pause menu",
     }
 end
