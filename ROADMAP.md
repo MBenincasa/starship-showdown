@@ -31,10 +31,13 @@ Make the project ready to grow without turning into a tangle.
 - [x] Project conventions: naming, folder layout and automatic tests (`love . --test`), with the architecture rules checked by the tests.
 
 ## 0.6.0 - Energy
-- **Boost**: a leap forward, 1 or 2 charges per lap, refilled at the end of the lap, with a fuel cost.
-- **Fuel tank**: consumption depends on how much you accelerate and on the boost. With an empty tank the thrust drops a lot, but you can still reach the pits.
-- **Pit stop**: a zone where you stop for some time to refill the tank. The AI uses the boost and the pits with simple rules.
-- HUD with fuel bar and boost charges. Race setup with the number of laps, because the pit stop only makes sense on longer races.
+- [x] **Fuel tank**: consumption depends on how much you accelerate. With an empty tank the thrust drops a lot, but you can still reach the pits.
+- [x] Fuel gauge in the HUD.
+- [ ] **Boost**: a leap forward, 1 or 2 charges per lap, refilled at the end of the lap, with a fuel cost.
+- [ ] Boost charges in the HUD.
+- [ ] **Pit stop**: a zone where you stop for some time to refill the tank.
+- [ ] The AI uses the boost and the pits with simple rules, and doesn't run dry on longer races.
+- [ ] Race setup with the number of laps, because the pit stop only makes sense on longer races.
 - To evaluate: whether the resistance zones also change the consumption.
 
 ## 0.7.0 - Circuits

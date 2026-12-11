@@ -15,8 +15,9 @@ local RESULTS_FONT_SIZE = 28 -- Size of the results text
 local RESULTS_PADDING = 30 -- Space between the results text and the edge of its panel
 local TIMING_WIDTH = 300
 local STANDINGS_WIDTH = 340
-local SPEED_WIDTH = 300
-local SPEED_BAR_HEIGHT = 12
+local GAUGES_WIDTH = 300
+local GAUGE_BAR_HEIGHT = 12
+local GAUGE_SPACING = 16 -- Space between the speed gauge and the fuel gauge
 local MINIMAP_WIDTH = 256 -- The minimap keeps the proportions of the arena
 local RIVAL_DOT_RADIUS = 22 -- In arena units, inside the minimap
 local PLAYER_DOT_RADIUS = 30
@@ -28,6 +29,9 @@ local LABEL_COLOR = { 0.6, 0.63, 0.72 }
 local BEST_COLOR = { 0.5, 1, 0.6 }
 local HIGHLIGHT_COLOR = { 1, 1, 1, 0.14 }
 local SPEED_BAR_COLOR = { 0.3, 0.85, 1 }
+local FUEL_OK_COLOR = { 0.4, 0.9, 0.5 }
+local FUEL_LOW_COLOR = { 1, 0.85, 0.3 }
+local FUEL_CRITICAL_COLOR = { 1, 0.35, 0.3 }
 local OBSTACLE_COLOR = { 0.45, 0.5, 0.7 }
 local CURRENT_COLOR = { 0.5, 0.5, 1 }
 local NEXT_COLOR = { 1, 0.85, 0.3 }
@@ -92,22 +96,45 @@ local function drawStandings(standings, player, font)
     end
 end
 
--- Bottom-left panel: the speed of the player as a number and a bar.
-local function drawSpeed(ship, font)
+-- Draws a gauge: a label on the left and a value on the right of the same line, and a bar under them
+-- that is filled up to a fraction (from 0 to 1).
+local function drawGauge(label, value, fraction, barColor, valueColor, x, y, width, lineHeight)
+    drawRow(label, value, x, y, width, valueColor)
+    local barY = y + lineHeight + 8
+    love.graphics.setColor(1, 1, 1, 0.15)
+    love.graphics.rectangle("fill", x, barY, width, GAUGE_BAR_HEIGHT, 4, 4)
+    love.graphics.setColor(barColor)
+    love.graphics.rectangle("fill", x, barY, width * math.max(0, math.min(fraction, 1)), GAUGE_BAR_HEIGHT, 4, 4)
+end
+
+-- Returns the color of the fuel gauge: green while there is plenty, yellow when it gets low, red when it is almost gone.
+local function fuelColor(ratio)
+    if ratio > 0.5 then
+        return FUEL_OK_COLOR
+    elseif ratio > 0.25 then
+        return FUEL_LOW_COLOR
+    end
+    return FUEL_CRITICAL_COLOR
+end
+
+-- Bottom-left panel: the speed and the fuel of the player, each as a number and a bar.
+local function drawGauges(ship, font)
     local lineHeight = font:getHeight()
-    local height = PANEL_PADDING * 2 + lineHeight + 8 + SPEED_BAR_HEIGHT
+    local gaugeHeight = lineHeight + 8 + GAUGE_BAR_HEIGHT
+    local height = PANEL_PADDING * 2 + gaugeHeight * 2 + GAUGE_SPACING
     local x, y = MARGIN, Screen.HEIGHT - MARGIN - height
-    local innerWidth = SPEED_WIDTH - PANEL_PADDING * 2
-    drawPanel(x, y, SPEED_WIDTH, height)
+    local innerWidth = GAUGES_WIDTH - PANEL_PADDING * 2
+    drawPanel(x, y, GAUGES_WIDTH, height)
 
     local speed = ship:getSpeed()
-    drawRow("SPEED", tostring(math.floor(speed + 0.5)), x + PANEL_PADDING, y + PANEL_PADDING, innerWidth)
+    drawGauge("SPEED", tostring(math.floor(speed + 0.5)), speed / ship.maxSpeed, SPEED_BAR_COLOR, WHITE,
+        x + PANEL_PADDING, y + PANEL_PADDING, innerWidth, lineHeight)
 
-    local barY = y + PANEL_PADDING + lineHeight + 8
-    love.graphics.setColor(1, 1, 1, 0.15)
-    love.graphics.rectangle("fill", x + PANEL_PADDING, barY, innerWidth, SPEED_BAR_HEIGHT, 4, 4)
-    love.graphics.setColor(SPEED_BAR_COLOR)
-    love.graphics.rectangle("fill", x + PANEL_PADDING, barY, innerWidth * math.min(speed / ship.maxSpeed, 1), SPEED_BAR_HEIGHT, 4, 4)
+    local fuelRatio = ship:getFuelRatio()
+    local color = fuelColor(fuelRatio)
+    local text = ship.fuel > 0 and (math.floor(fuelRatio * 100 + 0.5) .. "%") or "EMPTY"
+    drawGauge("FUEL", text, fuelRatio, color, color,
+        x + PANEL_PADDING, y + PANEL_PADDING + gaugeHeight + GAUGE_SPACING, innerWidth, lineHeight)
 end
 
 -- Bottom-right panel: the arena in miniature, with obstacles, checkpoints and a dot for every racer.
@@ -172,7 +199,7 @@ function Hud.draw(player, standings, checkpoints, obstacles)
 
     drawTiming(player.progress, font)
     drawStandings(standings, player, font)
-    drawSpeed(player.ship, font)
+    drawGauges(player.ship, font)
     drawMinimap(player, standings, checkpoints, obstacles)
     drawLapCounter(player.progress)
 

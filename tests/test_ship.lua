@@ -205,4 +205,88 @@ return {
             Helpers.equal(#ship.trail, 0)
         end,
     },
+    {
+        name = "every ship of the data has all the stats the game needs",
+        run = function()
+            local required = { "acceleration", "maxSpeed", "drag", "grip", "brake", "turnSpeed", "turnSpeedLoss", "turnResponse",
+                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust" }
+            for id, shipStats in pairs(Ships) do
+                for _, key in ipairs(required) do
+                    Helpers.equal(type(shipStats[key]), "number", id .. "." .. key)
+                end
+                Helpers.truthy(shipStats.tank > 0 and shipStats.fuelUse > 0, id .. ": a tank that can be used")
+                Helpers.truthy(shipStats.emptyThrust >= 0 and shipStats.emptyThrust <= 1, id .. ": emptyThrust is a fraction")
+            end
+        end,
+    },
+    {
+        name = "the tank starts full",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            Helpers.equal(ship.fuel, stats.tank)
+            Helpers.equal(ship:getFuelRatio(), 1)
+            Helpers.falsy(ship.hasRunDry)
+        end,
+    },
+    {
+        name = "full throttle burns fuel at the rate of the ship",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, 2, 1)
+            Helpers.near(ship.fuel, stats.tank - stats.fuelUse * 2, 1e-6)
+        end,
+    },
+    {
+        name = "half throttle burns half the fuel",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, 2, 0.5)
+            Helpers.near(ship.fuel, stats.tank - stats.fuelUse * 2 * 0.5, 1e-6)
+        end,
+    },
+    {
+        name = "coasting, braking and steering burn no fuel",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.velocity.y = -200
+            drive(ship, 1)
+            drive(ship, 1, nil, 1, 1)
+            Helpers.equal(ship.fuel, stats.tank)
+        end,
+    },
+    {
+        name = "the fuel never goes below zero and the ship remembers that it ran dry",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, stats.tank / stats.fuelUse + 5, 1)
+            Helpers.equal(ship.fuel, 0)
+            Helpers.equal(ship:getFuelRatio(), 0)
+            Helpers.truthy(ship.hasRunDry)
+        end,
+    },
+    {
+        name = "with an empty tank the thrust drops to a fraction",
+        run = function()
+            local full = Ship.new(0, 0, 0)
+            local empty = Ship.new(0, 0, 0)
+            empty.fuel = 0
+            drive(full, 1, 1)
+            drive(empty, 1, 1)
+            Helpers.truthy(empty:getSpeed() > 0, "it can still move")
+            Helpers.truthy(empty:getSpeed() < full:getSpeed() * 0.4, "but much slower")
+            drive(empty, 15, 1)
+            Helpers.truthy(empty:getSpeed() < stats.maxSpeed * 0.4, "and the top speed is much lower")
+            Helpers.equal(empty.fuel, 0)
+        end,
+    },
+    {
+        name = "a respawn does not refill the tank",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, 5, 1)
+            local fuel = ship.fuel
+            ship:respawn()
+            Helpers.equal(ship.fuel, fuel)
+        end,
+    },
 }

@@ -30,6 +30,11 @@ function Ship.new(x, y, rotation, stats)
     self.radius = handling.radius -- Half the length of the ship: used to keep it inside the arena
     self.hitRadius = handling.hitRadius -- Radius of the circle used for collisions with obstacles
     self.bounce = handling.bounce -- Fraction of the speed kept when bouncing off the arena edge or an obstacle
+    self.tank = handling.tank -- Fuel capacity
+    self.fuelUse = handling.fuelUse -- Fuel burnt per second at full throttle
+    self.emptyThrust = handling.emptyThrust -- Fraction of the thrust left when the tank is empty
+    self.fuel = self.tank -- Fuel left: the tank starts full
+    self.hasRunDry = false -- Whether the tank has ever been empty
     self.rotation = self.spawnRotation -- Rotation angle of the ship in radians
     self.angularVelocity = 0 -- Current turn rate in radians per second
     self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
@@ -44,6 +49,11 @@ function Ship.new(x, y, rotation, stats)
     self.wasTouching = false -- Whether it was touching during the update before
     self.isRespawned = false
     return self
+end
+
+-- Returns the fuel left as a fraction of the tank, from 0 (empty) to 1 (full).
+function Ship:getFuelRatio()
+    return self.fuel / self.tank
 end
 
 -- Puts the ship back at its starting point, stopped and facing the starting direction
@@ -147,10 +157,19 @@ function Ship:update(dt)
     local forwardX, forwardY = math.sin(self.rotation), -math.cos(self.rotation)
     local rightX, rightY = math.cos(self.rotation), math.sin(self.rotation)
 
-    -- Thrust along the heading
+    -- Thrust along the heading: it burns fuel, and with an empty tank only a fraction of it is left
     if self.throttleInput > 0 then
-        self.velocity.x = self.velocity.x + forwardX * self.acceleration * self.throttleInput * dt
-        self.velocity.y = self.velocity.y + forwardY * self.acceleration * self.throttleInput * dt
+        local thrust = self.acceleration * self.throttleInput
+        if self.fuel <= 0 then
+            thrust = thrust * self.emptyThrust
+        end
+        self.velocity.x = self.velocity.x + forwardX * thrust * dt
+        self.velocity.y = self.velocity.y + forwardY * thrust * dt
+
+        self.fuel = math.max(0, self.fuel - self.fuelUse * self.throttleInput * dt)
+        if self.fuel <= 0 then
+            self.hasRunDry = true
+        end
     end
 
     -- Braking removes speed without changing direction (it never reverses the ship)

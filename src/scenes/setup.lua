@@ -58,6 +58,8 @@ function SetupScene.draw()
     local lineHeight = font:getHeight() + LINE_SPACING
     love.graphics.setFont(font)
     love.graphics.printf("Cross the numbered checkpoints in order and finish " .. Tracks[Settings.trackIndex].laps .. " laps before your rivals.", 0, y, width, "center")
+    y = y + lineHeight
+    love.graphics.printf("Accelerating burns fuel: with an empty tank your thrust drops a lot.", 0, y, width, "center")
     y = y + lineHeight * 2
 
     for _, line in ipairs(controlLines()) do

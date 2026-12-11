@@ -134,4 +134,16 @@ return {
             Helpers.near(after - before, DT + Race.RESPAWN_PENALTY_SECONDS, 1e-6)
         end,
     },
+    {
+        name = "in the default races nobody runs out of fuel, rivals included",
+        run = function()
+            for trackIndex, track in ipairs(Tracks) do
+                local game = newGame(trackIndex, 7)
+                runUntilAllFinished(game, 600)
+                for _, racer in ipairs(game.racers) do
+                    Helpers.falsy(racer.ship.hasRunDry, track.name .. ": " .. racer.name .. " ran out of fuel")
+                end
+            end
+        end,
+    },
 }

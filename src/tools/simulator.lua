@@ -39,7 +39,7 @@ end
 
 -- Does one run (an element of Simulator.jobs()) and returns its measurements:
 -- finished, lapTimes (one per completed lap), totalTime, bestLap (best lap after the first, nil if no lap was
--- completed), hits and the job itself.
+-- completed), hits, fuelLeft (fraction of the tank), ranDry and the job itself.
 function Simulator.run(job)
     local game = Game.new({
         track = job.track,
@@ -71,6 +71,8 @@ function Simulator.run(job)
         totalTime = progress:getTotalTime(),
         bestLap = bestFlyingLap(lapTimes),
         hits = game.player.ship.hitCount,
+        fuelLeft = game.player.ship:getFuelRatio(), -- Fraction of the tank left at the end
+        ranDry = game.player.ship.hasRunDry, -- Whether the tank was ever empty
     }
 end
 
@@ -117,9 +119,10 @@ function Simulator.report(results)
         for _, lapTime in ipairs(result.lapTimes) do
             laps[#laps + 1] = formatTime(lapTime)
         end
-        add(string.format("%s on %s: %s | total %s | %d hits%s",
+        add(string.format("%s on %s: %s | total %s | %d hits | fuel left %d%%%s%s",
             result.job.driver.name, result.job.track.name, table.concat(laps, " "),
-            formatTime(result.totalTime), result.hits, result.finished and "" or " | DID NOT FINISH"))
+            formatTime(result.totalTime), result.hits, math.floor(result.fuelLeft * 100 + 0.5),
+            result.ranDry and " (ran dry)" or "", result.finished and "" or " | DID NOT FINISH"))
     end
 
     return table.concat(lines, "\n")

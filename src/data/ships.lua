@@ -14,5 +14,8 @@ return {
         radius = 25,          -- half the length of the ship: used to keep it inside the arena
         hitRadius = 18,       -- radius of the circle used for collisions with obstacles
         bounce = 0.4,         -- fraction of the speed kept when bouncing off the edge of the arena or an obstacle
+        tank = 100,           -- fuel capacity
+        fuelUse = 1.8,        -- fuel burnt per second at full throttle (less throttle burns proportionally less)
+        emptyThrust = 0.25,   -- fraction of the thrust left when the tank is empty
     },
 }

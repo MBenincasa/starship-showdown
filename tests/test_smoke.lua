@@ -106,6 +106,11 @@ return {
                 game:update(1 / 60)
             end
             RaceView.draw(game) -- Racing ("GO!" banner)
+            game.player.ship.fuel = game.player.ship.tank * 0.4
+            RaceView.draw(game) -- Low fuel
+            game.player.ship.fuel = 0
+            RaceView.draw(game) -- Empty tank
+            game.player.ship.fuel = game.player.ship.tank
             for _ = 1, 6000 do
                 game:update(1 / 60)
             end

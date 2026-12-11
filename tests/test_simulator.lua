@@ -94,4 +94,15 @@ return {
             end
         end,
     },
+    {
+        name = "every run reports the fuel left and nobody runs dry in the default races",
+        run = function()
+            for _, result in ipairs(allResults()) do
+                local label = result.job.driver.name .. " on " .. result.job.track.name
+                Helpers.truthy(result.fuelLeft > 0 and result.fuelLeft < 1, label .. ": fuel left " .. result.fuelLeft)
+                Helpers.falsy(result.ranDry, label .. " ran dry")
+            end
+            Helpers.truthy(Simulator.report(allResults()):find("fuel left", 1, true))
+        end,
+    },
 }
