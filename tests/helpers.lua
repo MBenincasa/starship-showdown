@@ -33,6 +33,30 @@ function Helpers.falsy(value, message)
     end
 end
 
+-- Runs fn with a fake keyboard, and puts the real one back afterwards.
+-- fn receives a table where keys can be set: keys.up = true makes the "up" key look pressed.
+function Helpers.withKeys(fn)
+    local keys = {}
+    local original = love.keyboard.isDown
+    love.keyboard.isDown = function(key) return keys[key] == true end
+    local ok, err = pcall(fn, keys)
+    love.keyboard.isDown = original
+    if not ok then
+        error(err, 0)
+    end
+end
+
+-- Runs fn without letting it print anything (the simulation scene prints its report).
+function Helpers.silenced(fn)
+    local original = print
+    print = function() end
+    local ok, err = pcall(fn)
+    print = original
+    if not ok then
+        error(err, 0)
+    end
+end
+
 -- Returns the names of the files in a directory of the project, or nil if it can't be listed.
 function Helpers.listFiles(directory)
     if love and love.filesystem and love.filesystem.getDirectoryItems then

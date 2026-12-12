@@ -2,7 +2,6 @@
 -- every drawing function does nothing. It is used by the smoke test; inside LÖVE the real API is used.
 local Stub = {} -- Declaration of an empty table named "Stub"
 
-Stub.keysDown = {} -- Keys the fake keyboard reports as pressed, for example { up = true }
 Stub.quitRequested = false
 
 local function newFont(size)
@@ -34,7 +33,7 @@ function Stub.install()
         graphics = graphics,
         math = { random = function() return 0.5 end },
         timer = { getTime = function() return 0 end },
-        keyboard = { isDown = function(key) return Stub.keysDown[key] == true end },
+        keyboard = { isDown = function() return false end },
         event = { quit = function() Stub.quitRequested = true end },
         filesystem = {
             write = function() return true end,

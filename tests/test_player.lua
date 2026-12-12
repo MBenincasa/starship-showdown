@@ -1,74 +1,79 @@
--- The player's controller, with the fake keyboard of the test stub (it doesn't apply inside LÖVE).
+-- The player's controller, with a fake keyboard (it works the same inside LÖVE and with a plain Lua interpreter).
 local Helpers = require("tests.helpers")
 local PlayerController = require("src.controllers.player")
 
-local function usesStubKeyboard()
-    return love and love._isStub
-end
-
-local function keyboard()
-    return require("tests.love_stub")
-end
-
-local function press(...)
-    local keys = keyboard().keysDown
-    for key in pairs(keys) do keys[key] = nil end
-    for _, key in ipairs({ ... }) do keys[key] = true end
+-- Makes exactly the given keys look pressed
+local function press(keys, ...)
+    for key in pairs(keys) do
+        keys[key] = nil
+    end
+    for _, key in ipairs({ ... }) do
+        keys[key] = true
+    end
 end
 
 return {
     {
         name = "no keys, no commands",
-        skip = function() return not usesStubKeyboard() end,
         run = function()
-            press()
-            local commands = PlayerController.new():decide({})
-            Helpers.equal(commands.steer, 0)
-            Helpers.equal(commands.throttle, 0)
-            Helpers.equal(commands.brake, 0)
-            Helpers.equal(commands.respawn, false)
-            Helpers.equal(commands.boost, false)
+            Helpers.withKeys(function(keys)
+                press(keys)
+                local commands = PlayerController.new():decide({})
+                Helpers.equal(commands.steer, 0)
+                Helpers.equal(commands.throttle, 0)
+                Helpers.equal(commands.brake, 0)
+                Helpers.equal(commands.respawn, false)
+                Helpers.equal(commands.boost, false)
+            end)
         end,
     },
     {
         name = "arrows and letters steer, accelerate and brake",
-        skip = function() return not usesStubKeyboard() end,
         run = function()
-            local controller = PlayerController.new()
-            press("left"); Helpers.equal(controller:decide({}).steer, -1)
-            press("a"); Helpers.equal(controller:decide({}).steer, -1)
-            press("right"); Helpers.equal(controller:decide({}).steer, 1)
-            press("d"); Helpers.equal(controller:decide({}).steer, 1)
-            press("up"); Helpers.equal(controller:decide({}).throttle, 1)
-            press("w"); Helpers.equal(controller:decide({}).throttle, 1)
-            press("down"); Helpers.equal(controller:decide({}).brake, 1)
-            press("s"); Helpers.equal(controller:decide({}).brake, 1)
-            press("up", "down")
-            local commands = controller:decide({})
-            Helpers.equal(commands.throttle, 1, "the accelerator wins over the brake")
-            Helpers.equal(commands.brake, 0)
-            press()
+            Helpers.withKeys(function(keys)
+                local controller = PlayerController.new()
+                press(keys, "left"); Helpers.equal(controller:decide({}).steer, -1)
+                press(keys, "a"); Helpers.equal(controller:decide({}).steer, -1)
+                press(keys, "right"); Helpers.equal(controller:decide({}).steer, 1)
+                press(keys, "d"); Helpers.equal(controller:decide({}).steer, 1)
+                press(keys, "up"); Helpers.equal(controller:decide({}).throttle, 1)
+                press(keys, "w"); Helpers.equal(controller:decide({}).throttle, 1)
+                press(keys, "down"); Helpers.equal(controller:decide({}).brake, 1)
+                press(keys, "s"); Helpers.equal(controller:decide({}).brake, 1)
+                press(keys, "up", "down")
+                local commands = controller:decide({})
+                Helpers.equal(commands.throttle, 1, "the accelerator wins over the brake")
+                Helpers.equal(commands.brake, 0)
+            end)
         end,
     },
     {
         name = "respawn and boost happen once per key press, not on every frame",
-        skip = function() return not usesStubKeyboard() end,
         run = function()
-            local controller = PlayerController.new()
-            press("r", "space")
-            local first = controller:decide({})
-            Helpers.equal(first.respawn, true)
-            Helpers.equal(first.boost, true)
+            Helpers.withKeys(function(keys)
+                local controller = PlayerController.new()
+                press(keys, "r", "space")
+                local first = controller:decide({})
+                Helpers.equal(first.respawn, true)
+                Helpers.equal(first.boost, true)
 
-            local held = controller:decide({})
-            Helpers.equal(held.respawn, false, "still held")
-            Helpers.equal(held.boost, false, "still held")
+                local held = controller:decide({})
+                Helpers.equal(held.respawn, false, "still held")
+                Helpers.equal(held.boost, false, "still held")
 
-            press()
-            controller:decide({})
-            press("space")
-            Helpers.equal(controller:decide({}).boost, true, "pressed again")
-            press()
+                press(keys)
+                controller:decide({})
+                press(keys, "space")
+                Helpers.equal(controller:decide({}).boost, true, "pressed again")
+            end)
+        end,
+    },
+    {
+        name = "the fake keyboard is removed when the test is over",
+        run = function()
+            local before = love.keyboard.isDown
+            Helpers.withKeys(function() end)
+            Helpers.equal(love.keyboard.isDown, before)
         end,
     },
 }
