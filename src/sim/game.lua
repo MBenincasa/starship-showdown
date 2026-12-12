@@ -8,6 +8,7 @@ local Progress = require("src.sim.progress")
 local Standings = require("src.sim.standings")
 local Race = require("src.config.race")
 local Ships = require("src.data.ships")
+local Rockets = require("src.data.rockets")
 local Drivers = require("src.data.drivers")
 
 local Game = {} -- Declaration of an empty table named "Game"
@@ -16,6 +17,11 @@ Game.__index = Game -- Set the index of the "Game" table to itself
 -- Returns the stats of a ship by its id.
 local function shipStats(id)
     return assert(Ships[id], "Unknown ship: " .. tostring(id))
+end
+
+-- Returns a rocket by its id.
+local function rocketById(id)
+    return assert(Rockets.find(id), "Unknown rocket: " .. tostring(id))
 end
 
 -- Returns the position of a starting grid slot: two columns behind the start point, front row first.
@@ -32,7 +38,7 @@ end
 
 -- Constructor for creating a new Game instance.
 -- options: { track = the track to race on, rivalCount = number of AI rivals,
---            playerShip = id of the player's ship (optional),
+--            playerShip = id of the player's ship (optional), playerRocket = id of its rocket (optional),
 --            playerController = who drives the player's ship (optional, the keyboard if omitted) }
 function Game.new(options)
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
@@ -49,7 +55,7 @@ function Game.new(options)
 
     -- The player
     local playerX, playerY = gridPosition(track.start, playerSlot)
-    local playerShip = Ship.new(playerX, playerY, track.start.rotation, shipStats(options.playerShip or "standard"))
+    local playerShip = Ship.new(playerX, playerY, track.start.rotation, shipStats(options.playerShip or "standard"), rocketById(options.playerRocket or "balanced"))
     local playerProgress = Progress.new(self.checkpoints, track.laps)
     local playerController = options.playerController or PlayerController.new() -- By default, the keyboard
     self.player = Racer.new("You", { 1, 1, 1 }, playerShip, playerProgress, playerController)
@@ -66,7 +72,7 @@ function Game.new(options)
         end
         local driver = Drivers[rivalIndex]
         local x, y = gridPosition(track.start, slot)
-        local ship = Ship.new(x, y, track.start.rotation, shipStats(driver.ship))
+        local ship = Ship.new(x, y, track.start.rotation, shipStats(driver.ship), rocketById(driver.rocket))
         local progress = Progress.new(self.checkpoints, track.laps)
         local controller = AIController.new(driver.skill)
         table.insert(self.racers, Racer.new(driver.name, driver.color, ship, progress, controller))

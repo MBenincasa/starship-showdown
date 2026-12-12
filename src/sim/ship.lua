@@ -1,5 +1,6 @@
 local Ships = require("src.data.ships")
 local Effects = require("src.config.effects")
+local Rockets = require("src.data.rockets")
 
 -- Returns value limited to the range [min, max]
 local function clamp(value, min, max)
@@ -9,8 +10,9 @@ end
 local Ship = {} -- Declaration of an empty table named "Ship"
 Ship.__index = Ship
 
--- stats is one of the entries of src/data/ships.lua (the standard ship if omitted)
-function Ship.new(x, y, rotation, stats)
+-- stats is one of the entries of src/data/ships.lua (the standard ship if omitted) and rocket one of src/data/rockets.lua
+-- (the balanced one if omitted)
+function Ship.new(x, y, rotation, stats, rocket)
     local self = setmetatable({}, Ship) -- Create a new instance (object) of the Ship class
     local handling = stats or Ships.standard
     self.x = x or 0
@@ -49,7 +51,9 @@ function Ship.new(x, y, rotation, stats)
     self.throttleInput = 0 -- Throttle command for the next update, from 0 to 1
     self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
     self.clock = 0 -- The ship's own time, in seconds: it drives the visual effects and stops when the ship is not updated
-    self.lastThrustTime = -math.huge -- When the engine was last on (drives the flame)
+    self.rocket = rocket or Rockets.find("balanced") -- The rocket fitted to the ship: it changes thrust, fuel use and looks
+    self.flame = 0 -- Size of the flame, from 0 to 1: it follows the throttle smoothly
+    self.flameTarget = 0 -- Where the flame is heading to (the throttle of the last update)
     self.lastHitTime = -math.huge -- When the ship last hit an obstacle (drives the flash)
     self.trail = {} -- Recent exhaust positions
     self.hitCount = 0 -- How many times the ship has hit an obstacle (a contact that goes on counts once)
@@ -77,6 +81,11 @@ function Ship:boost()
     self.velocity.x = self.velocity.x + math.sin(self.rotation) * self.boostImpulse
     self.velocity.y = self.velocity.y - math.cos(self.rotation) * self.boostImpulse
     return true
+end
+
+-- Fits a different rocket to the ship (see src/data/rockets.lua).
+function Ship:setRocket(rocket)
+    self.rocket = rocket
 end
 
 -- Gives the ship all its boosts back (at the end of every lap).
@@ -174,6 +183,11 @@ end
 -- (the trail fades out) even when the ship no longer moves, for example after the racer has finished.
 function Ship:updateEffects(dt)
     self.clock = self.clock + dt
+
+    -- The flame grows and shrinks smoothly toward the throttle of the last update; if the ship is no longer
+    -- updated (the racer has finished) the target is gone and the flame fades out
+    self.flame = self.flame + (self.flameTarget - self.flame) * (1 - math.exp(-Effects.FLAME_RESPONSE * dt))
+    self.flameTarget = 0
     while self.trail[1] and self.clock - self.trail[1].born > Effects.TRAIL_LIFETIME do
         table.remove(self.trail, 1)
     end
@@ -197,14 +211,14 @@ function Ship:update(dt)
 
     -- Thrust along the heading: it burns fuel, and with an empty tank only a fraction of it is left
     if self.throttleInput > 0 then
-        local thrust = self.acceleration * self.throttleInput
+        local thrust = self.acceleration * self.rocket.thrust * self.throttleInput
         if self.fuel <= 0 then
             thrust = thrust * self.emptyThrust
         end
         self.velocity.x = self.velocity.x + forwardX * thrust * dt
         self.velocity.y = self.velocity.y + forwardY * thrust * dt
 
-        self.fuel = math.max(0, self.fuel - self.fuelUse * self.throttleInput * dt)
+        self.fuel = math.max(0, self.fuel - self.fuelUse * self.rocket.fuelUse * self.throttleInput * dt)
         if self.fuel <= 0 then
             self.hasRunDry = true
         end
@@ -246,8 +260,8 @@ function Ship:update(dt)
     self.boostTimeLeft = math.max(0, self.boostTimeLeft - dt)
 
     -- Exhaust trail and flame: only while thrusting or boosting
+    self.flameTarget = self.boostTimeLeft > 0 and 1 or self.throttleInput
     if self.throttleInput > 0 or self.boostTimeLeft > 0 then
-        self.lastThrustTime = self.clock
         table.insert(self.trail, { x = self.x, y = self.y, born = self.clock })
     end
 

@@ -37,6 +37,9 @@ return {
                     frames(3)
                     press("down", "right", "left", "up", "right", "left") -- Change track and rivals
                     Helpers.truthy(Settings.trackIndex >= 1)
+                    press("down", "down", "right", "right", "left", "up") -- Change the rocket
+                    Helpers.truthy(Settings.rocketIndex >= 1)
+                    frames(3)
 
                     press("return") -- The race: countdown and then racing
                     frames(240) -- Countdown and the first seconds, hands off the keyboard
@@ -98,6 +101,7 @@ return {
             local Game = require("src.sim.game")
             local AIController = require("src.controllers.ai")
             local Tracks = require("src.data.tracks")
+            local Rockets = require("src.data.rockets")
             local RaceView = require("src.views.race_view")
             local Screen = require("src.screen")
 
@@ -118,6 +122,14 @@ return {
             game.player.ship.fuel = 1
             RaceView.draw(game) -- Boost left but not enough fuel for it
             game.player.ship.fuel = game.player.ship.tank
+            for _, rocket in ipairs(Rockets) do
+                game.player.ship:setRocket(rocket)
+                game.player.ship.flame = 1
+                RaceView.draw(game) -- Every rocket with its full flame
+                game.player.ship.flame = 0.4
+                RaceView.draw(game) -- ...and with a small one
+            end
+            game.player.ship:setRocket(Rockets.find("balanced"))
             for _ = 1, 6000 do
                 game:update(1 / 60)
             end

@@ -1,9 +1,12 @@
--- Race setup scene: explains the goal and the controls and lets the player choose the track and the rivals.
+-- Race setup scene: explains the goal and the controls and lets the player choose the track, the rivals and the rocket.
 local Race = require("src.config.race")
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Settings = require("src.settings")
 local Ships = require("src.data.ships")
+local Rockets = require("src.data.rockets")
+local Ship = require("src.sim.ship")
+local ShipView = require("src.views.ship_view")
 local Tracks = require("src.data.tracks")
 local Drivers = require("src.data.drivers")
 local Scenes = require("src.scenes.manager")
@@ -17,7 +20,11 @@ local WHITE = { 1, 1, 1 }
 local SELECTED_COLOR = { 1, 0.9, 0.3 } -- Color of the option being edited
 local OPTION_TRACK = 1
 local OPTION_RIVALS = 2
-local OPTION_COUNT = 2
+local OPTION_ROCKET = 3
+local OPTION_COUNT = 3
+local DIM_COLOR = { 0.6, 0.63, 0.72 }
+local PREVIEW_SCALE = 2.2 -- Size of the ship that shows the look of the rocket
+local PREVIEW_OFFSET_X = 330 -- Where it is, to the right of the middle of the screen
 
 local selectedOption = OPTION_TRACK -- Option changed by Left / Right
 
@@ -33,11 +40,31 @@ local function controlLines()
     }
 end
 
+local previews = {} -- A ship for every rocket, drawn to show how the rocket looks
+
+-- Draws a ship with the given rocket and its flame at full throttle.
+local function drawRocketPreview(rocket, x, y)
+    local ship = previews[rocket.id]
+    if not ship then
+        ship = Ship.new(0, 0, 0, nil, rocket)
+        previews[rocket.id] = ship
+    end
+    ship.flame = 1
+
+    love.graphics.push()
+    love.graphics.translate(x, y)
+    love.graphics.scale(PREVIEW_SCALE)
+    love.graphics.setColor(WHITE)
+    ShipView.draw(ship)
+    love.graphics.pop()
+end
+
 -- Builds the lines of the race setup, in the same order as the OPTION_ constants.
 local function optionLines()
     return {
         "Track: < " .. Tracks[Settings.trackIndex].name .. " >",
         "Rivals: < " .. Settings.rivalCount .. " >",
+        "Rocket: < " .. Rockets[Settings.rocketIndex].name .. " >",
     }
 end
 
@@ -70,11 +97,22 @@ function SetupScene.draw()
     end
     y = y + lineHeight
 
+    local rocketRowY = y
     for index, line in ipairs(optionLines()) do
+        if index == OPTION_ROCKET then
+            rocketRowY = y
+        end
         love.graphics.setColor(index == selectedOption and SELECTED_COLOR or WHITE)
         love.graphics.printf(line, 0, y, width, "center")
         y = y + lineHeight
     end
+
+    local rocket = Rockets[Settings.rocketIndex]
+    love.graphics.setColor(DIM_COLOR)
+    love.graphics.printf(string.format("Thrust %d%%, fuel use %d%%", math.floor(rocket.thrust * 100 + 0.5), math.floor(rocket.fuelUse * 100 + 0.5)), 0, y, width, "center")
+    y = y + lineHeight
+    drawRocketPreview(rocket, width / 2 + PREVIEW_OFFSET_X, rocketRowY + lineHeight / 2)
+
     love.graphics.setColor(WHITE)
     y = y + lineHeight
 
@@ -99,6 +137,8 @@ function SetupScene.keypressed(key)
             Settings.trackIndex = (Settings.trackIndex - 1 + step) % #Tracks + 1
         elseif selectedOption == OPTION_RIVALS then
             Settings.rivalCount = math.max(0, math.min(#Drivers, Settings.rivalCount + step))
+        elseif selectedOption == OPTION_ROCKET then
+            Settings.rocketIndex = (Settings.rocketIndex - 1 + step) % #Rockets + 1
         end
     end
 end

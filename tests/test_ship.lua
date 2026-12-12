@@ -2,6 +2,7 @@ local Helpers = require("tests.helpers")
 local Ship = require("src.sim.ship")
 local Ships = require("src.data.ships")
 local Effects = require("src.config.effects")
+local Rockets = require("src.data.rockets")
 
 local DT = 1 / 60
 local stats = Ships.standard
@@ -401,6 +402,82 @@ return {
             ship:boost()
             ship:update(DT)
             Helpers.truthy(#ship.trail >= 1)
+        end,
+    },
+    {
+        name = "the default rocket is the balanced one",
+        run = function()
+            Helpers.equal(Ship.new(0, 0, 0).rocket, Rockets.find("balanced"))
+        end,
+    },
+    {
+        name = "a stronger rocket accelerates faster and a weaker one slower",
+        run = function()
+            local function speedAfterHalfASecond(id)
+                local ship = Ship.new(0, 0, 0, nil, Rockets.find(id))
+                drive(ship, 0.5, 1)
+                return ship:getSpeed()
+            end
+            local sprint, balanced, cruiser = speedAfterHalfASecond("sprint"), speedAfterHalfASecond("balanced"), speedAfterHalfASecond("cruiser")
+            Helpers.truthy(sprint > balanced and balanced > cruiser, sprint .. " > " .. balanced .. " > " .. cruiser)
+        end,
+    },
+    {
+        name = "every rocket burns the fuel of the ship times its own consumption",
+        run = function()
+            for _, rocket in ipairs(Rockets) do
+                local ship = Ship.new(0, 0, 0, nil, rocket)
+                drive(ship, 2, 1)
+                Helpers.near(ship.fuel, stats.tank - stats.fuelUse * rocket.fuelUse * 2, 1e-6, rocket.id)
+            end
+        end,
+    },
+    {
+        name = "fitting another rocket changes the ship, and a respawn keeps it",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship:setRocket(Rockets.find("sprint"))
+            ship:respawn()
+            Helpers.equal(ship.rocket, Rockets.find("sprint"))
+            drive(ship, 1, 1)
+            Helpers.near(ship.fuel, stats.tank - stats.fuelUse * Rockets.find("sprint").fuelUse, 1e-6)
+        end,
+    },
+    {
+        name = "the flame follows the throttle smoothly and fades out when the ship stops being updated",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            Helpers.equal(ship.flame, 0)
+            for _ = 1, 30 do
+                ship:updateEffects(DT)
+                ship:accelerate(1)
+                ship:update(DT)
+            end
+            Helpers.truthy(ship.flame > 0.9, "full flame at full throttle (" .. ship.flame .. ")")
+
+            for _ = 1, 30 do
+                ship:updateEffects(DT)
+                ship:accelerate(0.4)
+                ship:update(DT)
+            end
+            Helpers.near(ship.flame, 0.4, 0.05, "smaller with less throttle")
+
+            for _ = 1, 60 do
+                ship:updateEffects(DT) -- No more updates: the racer finished
+            end
+            Helpers.truthy(ship.flame < 0.03, "the flame is gone (" .. ship.flame .. ")")
+        end,
+    },
+    {
+        name = "a boost gives a full flame even without throttle",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship:boost()
+            for _ = 1, 20 do
+                ship:updateEffects(DT)
+                ship:update(DT)
+            end
+            Helpers.truthy(ship.flame > 0.9)
         end,
     },
 }

@@ -17,7 +17,7 @@ local TIMING_WIDTH = 300
 local STANDINGS_WIDTH = 340
 local GAUGES_WIDTH = 300
 local GAUGE_BAR_HEIGHT = 12
-local GAUGE_SPACING = 16 -- Space between the speed gauge and the fuel gauge
+local GAUGE_SPACING = 12 -- Space between the rows of the gauges panel
 local MINIMAP_WIDTH = 256 -- The minimap keeps the proportions of the arena
 local RIVAL_DOT_RADIUS = 22 -- In arena units, inside the minimap
 local PLAYER_DOT_RADIUS = 30
@@ -143,11 +143,11 @@ local function drawBoost(ship, x, y, width, lineHeight)
     end
 end
 
--- Bottom-left panel: the speed and the fuel of the player, each as a number and a bar, and the boosts left.
+-- Bottom-left panel: the speed and the fuel of the player, each as a number and a bar, the rocket and the boosts left.
 local function drawGauges(ship, font)
     local lineHeight = font:getHeight()
     local gaugeHeight = lineHeight + 8 + GAUGE_BAR_HEIGHT
-    local height = PANEL_PADDING * 2 + gaugeHeight * 2 + GAUGE_SPACING * 2 + lineHeight
+    local height = PANEL_PADDING * 2 + gaugeHeight * 2 + lineHeight * 2 + GAUGE_SPACING * 3
     local x, y = MARGIN, Screen.HEIGHT - MARGIN - height
     local innerWidth = GAUGES_WIDTH - PANEL_PADDING * 2
     drawPanel(x, y, GAUGES_WIDTH, height)
@@ -162,7 +162,10 @@ local function drawGauges(ship, font)
     drawGauge("FUEL", text, fuelRatio, color, color,
         x + PANEL_PADDING, y + PANEL_PADDING + gaugeHeight + GAUGE_SPACING, innerWidth, lineHeight)
 
-    drawBoost(ship, x + PANEL_PADDING, y + PANEL_PADDING + (gaugeHeight + GAUGE_SPACING) * 2, innerWidth, lineHeight)
+    local rocketY = y + PANEL_PADDING + (gaugeHeight + GAUGE_SPACING) * 2
+    drawRow("ROCKET", ship.rocket.name, x + PANEL_PADDING, rocketY, innerWidth, ship.rocket.color)
+
+    drawBoost(ship, x + PANEL_PADDING, rocketY + lineHeight + GAUGE_SPACING, innerWidth, lineHeight)
 end
 
 -- Bottom-right panel: the arena in miniature, with obstacles, checkpoints and a dot for every racer.

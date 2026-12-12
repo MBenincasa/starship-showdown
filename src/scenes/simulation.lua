@@ -14,7 +14,7 @@ local HEADING_FONT_SIZE = 48
 local TEXT_FONT_SIZE = 22
 local ROW_SPACING = 10
 local MARGIN_X = 120
-local NAME_WIDTH = 380
+local NAME_WIDTH = 480
 local WHITE = { 1, 1, 1 }
 local DIM_COLOR = { 0.6, 0.63, 0.72 }
 
@@ -67,7 +67,7 @@ function SimulationScene.draw()
     y = y + lineHeight * 2
 
     local columnWidth = (Screen.WIDTH - MARGIN_X * 2 - NAME_WIDTH) / #Tracks
-    love.graphics.print("Driver (ship, skill)", MARGIN_X, y)
+    love.graphics.print("Driver (ship, rocket, skill)", MARGIN_X, y)
     for trackIndex, track in ipairs(Tracks) do
         love.graphics.print(track.name, MARGIN_X + NAME_WIDTH + (trackIndex - 1) * columnWidth, y)
     end
@@ -80,7 +80,7 @@ function SimulationScene.draw()
 
     for driverIndex, driver in ipairs(Drivers) do
         love.graphics.setColor(driver.color)
-        love.graphics.print(string.format("%s (%s, %.2f)", driver.name, driver.ship, driver.skill), MARGIN_X, y)
+        love.graphics.print(string.format("%s (%s, %s, %.2f)", driver.name, driver.ship, driver.rocket, driver.skill), MARGIN_X, y)
 
         love.graphics.setColor(WHITE)
         for trackIndex = 1, #Tracks do

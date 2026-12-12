@@ -11,6 +11,7 @@ Settings.isMenuOpen = false -- Flag to track if the settings menu is open.
 Settings.isMusicEnabled = true -- Flag to track if background music is enabled.
 Settings.rivalCount = Race.DEFAULT_RIVALS -- Number of AI rivals in the next races.
 Settings.trackIndex = 1 -- Track of the next races (index in src/data/tracks).
+Settings.rocketIndex = 2 -- Rocket of the player in the next races (index in src/data/rockets, the balanced one).
 Settings.selectedIndex = 1 -- Menu entry that is currently highlighted.
 
 -- Menu entries, from top to bottom. hint is the key shown on the right: pressing it activates the entry.

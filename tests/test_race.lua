@@ -167,4 +167,18 @@ return {
             Helpers.equal(ship.boostsLeft, ship.boostCharges, "the boosts are back")
         end,
     },
+    {
+        name = "the chosen rocket is fitted to the player and every driver gets the rocket of its data",
+        run = function()
+            local game = Game.new({ track = Tracks[1], rivalCount = 3, playerRocket = "sprint", playerController = AIController.new(0.9) })
+            Helpers.equal(game.player.ship.rocket.id, "sprint")
+            local default = Game.new({ track = Tracks[1], rivalCount = 0, playerController = AIController.new(0.9) })
+            Helpers.equal(default.player.ship.rocket.id, "balanced")
+            for index = 2, #game.racers do
+                Helpers.equal(game.racers[index].ship.rocket.id, require("src.data.drivers")[index - 1].rocket)
+            end
+            local ok = pcall(Game.new, { track = Tracks[1], rivalCount = 0, playerRocket = "nothing", playerController = AIController.new(0.9) })
+            Helpers.falsy(ok, "an unknown rocket is an error")
+        end,
+    },
 }

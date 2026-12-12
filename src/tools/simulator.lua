@@ -45,6 +45,7 @@ function Simulator.run(job)
         track = job.track,
         rivalCount = 0,
         playerShip = job.driver.ship,
+        playerRocket = job.driver.rocket,
         playerController = AIController.new(job.driver.skill), -- The AI drives the "player's" ship
     })
     local progress = game.player.progress
@@ -93,14 +94,14 @@ function Simulator.report(results)
         cells[result.job.driverIndex .. ":" .. result.job.trackIndex] = result
     end
 
-    local header = string.format("%-30s", "Driver (ship, skill)")
+    local header = string.format("%-40s", "Driver (ship, rocket, skill)")
     for _, track in ipairs(Tracks) do
         header = header .. string.format("%-26s", track.name)
     end
     add(header)
 
     for driverIndex, driver in ipairs(Drivers) do
-        local row = string.format("%-30s", string.format("%s (%s, %.2f)", driver.name, driver.ship, driver.skill))
+        local row = string.format("%-40s", string.format("%s (%s, %s, %.2f)", driver.name, driver.ship, driver.rocket, driver.skill))
         for trackIndex = 1, #Tracks do
             local result = cells[driverIndex .. ":" .. trackIndex]
             local cell = "-"

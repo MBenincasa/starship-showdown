@@ -3,15 +3,20 @@ local Game = require("src.sim.game")
 local RaceView = require("src.views.race_view")
 local Settings = require("src.settings")
 local Tracks = require("src.data.tracks")
+local Rockets = require("src.data.rockets")
 local Scenes = require("src.scenes.manager")
 
 local RaceScene = {} -- Declaration of an empty table named "RaceScene"
 
 local game -- The race in progress
 
--- Creates a race with the track and the number of rivals chosen in the race setup.
+-- Creates a race with the track, the number of rivals and the rocket chosen in the race setup.
 local function newGame()
-    return Game.new({ track = Tracks[Settings.trackIndex], rivalCount = Settings.rivalCount })
+    return Game.new({
+        track = Tracks[Settings.trackIndex],
+        rivalCount = Settings.rivalCount,
+        playerRocket = Rockets[Settings.rocketIndex].id,
+    })
 end
 
 function RaceScene.enter()

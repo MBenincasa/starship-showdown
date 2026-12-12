@@ -10,6 +10,7 @@ local MODULES = {
     "tests.test_player",
     "tests.test_progress",
     "tests.test_standings",
+    "tests.test_rockets",
     "tests.test_ship",
     "tests.test_ai",
     "tests.test_race",

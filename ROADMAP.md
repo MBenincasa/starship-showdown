@@ -36,7 +36,8 @@ Goal: an official race with 2 or 3 pit stops, where several strategies can win.
 - [x] Fuel gauge in the HUD.
 - [x] **Boost**: a leap forward, 1 or 2 charges per lap, refilled at the end of the lap, with a fuel cost.
 - [x] Boost charges in the HUD.
-- [ ] **Rockets**: several types of rocket as data, with different thrust and fuel use. Every type must be easy to recognize: a different flame (color, shape, size), a different nozzle on the ship, and a flame that grows and flickers with the throttle. The type in use is shown in the HUD, and the one to start the race with is chosen in the race setup.
+- [x] **Rockets**: three types as data (Sprint, Balanced, Cruiser) with different thrust and fuel use. Every type is easy to recognize: a different flame (color, shape, size), a different nozzle on the ship, and a flame that grows and flickers with the throttle. The type in use is shown in the HUD and the one to start the race with is chosen in the race setup.
+- [ ] Changing the rocket at the pits (it comes with the pit stop).
 - [ ] **Pit stop**: a pit zone on the tracks. You stop in it and the tank fills up over time (the more fuel you take, the longer you stay). If you want, you also change the rocket, which costs extra time.
 - [ ] **Official race**: the race setup has the number of laps and an official mode, with the laps chosen for every track so that a race needs 2 or 3 stops.
 - [ ] **Strategy simulation**: the simulation tool can run a race with a given strategy (number of stops, fuel taken at each stop, rockets, boost use) and compare the total times.
@@ -45,7 +46,9 @@ Goal: an official race with 2 or 3 pit stops, where several strategies can win.
 
 ### Strategy model (proposal, to validate)
 - **Fuel**: burnt every second in proportion to the throttle, plus a fixed amount for every boost. The speed doesn't matter.
-- **Rockets**: three types to start with, for example Sprint (strong thrust, thirsty), Balanced and Cruiser (weaker thrust, frugal).
+- **Rockets** (done, numbers provisional): Sprint (thrust x1.2, fuel x1.4), Balanced (x1, x1) and Cruiser (thrust x0.85, fuel x0.7). Sprint gets out of the corners much faster but is thirsty, Cruiser is frugal but slow to pick up speed and a little slower at the top.
+- **Boost** (done, numbers provisional): 2 per lap, 6 fuel each, a leap of 160 px/s. On a good straight it saves about 0.3 s.
+- **The AI** does not take the rockets into account yet: it drives as if it always had the thrust of the balanced one (with Sprint it hits the obstacles more), so the lap times of the drivers cannot be used to balance the rockets until 0.8.0.
 - **Pit time**: a fixed time to stop and leave, plus a time proportional to the fuel taken, plus an extra time to change the rocket. You decide how much fuel to take, up to the capacity of the tank.
 - **Why more stops can pay off**: fuel has weight, so a ship with a full tank accelerates less and a lighter one is faster, but every stop costs time. Rockets trade thrust against consumption in the same way.
 - **Numbers**: the values of the first step (a full tank lasts about 55 seconds at full throttle) are provisional. Official races need a smaller tank or longer races, and the values will be set with the strategy simulation.
