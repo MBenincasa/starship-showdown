@@ -9,6 +9,7 @@
 --   checkpoints all the checkpoints of the track
 --   obstacles   all the obstacles of the track
 --   racers      all the racers of the race
+--   pit         the pit zone ({ x, y, width, height }), nil if the track has none
 --   dt          the duration of the update, in seconds
 --
 -- commands has:
@@ -17,11 +18,13 @@
 --   brake       from 0 (off) to 1 (full braking)
 --   respawn     true to put the ship back at its starting point
 --   boost       true to use a boost, if the ship has one left
+--   pitFuel     fraction of the tank to fill up to if the ship stops in the pits (from 0 to 1)
+--   pitRocket   id of the rocket to fit if the ship stops in the pits (nil to keep the current one)
 local Commands = {} -- Declaration of an empty table named "Commands"
 
 -- Returns a new commands table with everything off.
 function Commands.new()
-    return { steer = 0, throttle = 0, brake = 0, respawn = false, boost = false }
+    return { steer = 0, throttle = 0, brake = 0, respawn = false, boost = false, pitFuel = 1, pitRocket = nil }
 end
 
 -- Switches everything off in an existing commands table (so drivers can reuse one table) and returns it.
@@ -31,6 +34,8 @@ function Commands.clear(commands)
     commands.brake = 0
     commands.respawn = false
     commands.boost = false
+    commands.pitFuel = 1
+    commands.pitRocket = nil
     return commands
 end
 

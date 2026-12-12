@@ -62,7 +62,8 @@ function Game.new(options)
     self.racers = { self.player }
 
     -- What every driver can see of the race (the list of racers fills up below)
-    self.race = { checkpoints = self.checkpoints, obstacles = self.obstacles, racers = self.racers }
+    self.pit = track.pit -- The pit zone, if the track has one
+    self.race = { checkpoints = self.checkpoints, obstacles = self.obstacles, racers = self.racers, pit = self.pit }
 
     -- The rivals, from the roster in order, take the remaining grid slots
     local slot = 1

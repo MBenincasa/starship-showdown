@@ -36,6 +36,8 @@ local function controlLines()
         "Left / A and Right / D - steer",
         "R - respawn (+" .. Race.RESPAWN_PENALTY_SECONDS .. " seconds penalty)",
         "Space - boost (" .. Ships.standard.boostCharges .. " per lap, burns fuel)",
+        "Stop inside the PIT area to refuel and change rocket",
+        "F - fuel to take at the pits, E - rocket to fit at the pits",
         "Esc - pause menu",
     }
 end

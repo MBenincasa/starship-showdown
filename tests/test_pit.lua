@@ -1,0 +1,236 @@
+local Helpers = require("tests.helpers")
+local PitStop = require("src.sim.pit_stop")
+local Pit = require("src.config.pit")
+local Ship = require("src.sim.ship")
+local Rockets = require("src.data.rockets")
+local Commands = require("src.controllers.commands")
+local Game = require("src.sim.game")
+local AIController = require("src.controllers.ai")
+local Tracks = require("src.data.tracks")
+local Race = require("src.config.race")
+local Arena = require("src.config.arena")
+
+local DT = 1 / 60
+local zone = { x = 100, y = 100, width = 200, height = 100 }
+
+local function shipInZone(fuel)
+    local ship = Ship.new(200, 150, 0)
+    ship.fuel = fuel or ship.tank
+    return ship
+end
+
+local function plan(fuel, rocketId)
+    local commands = Commands.new()
+    commands.pitFuel = fuel
+    commands.pitRocket = rocketId
+    return commands
+end
+
+-- Distance from a point to a rectangle (0 if the point is inside it)
+local function distanceToRect(x, y, rect)
+    local dx = math.max(rect.x - x, 0, x - (rect.x + rect.width))
+    local dy = math.max(rect.y - y, 0, y - (rect.y + rect.height))
+    return math.sqrt(dx * dx + dy * dy)
+end
+
+local function overlap(a, b, margin)
+    return a.x < b.x + b.width + margin and b.x < a.x + a.width + margin
+        and a.y < b.y + b.height + margin and b.y < a.y + a.height + margin
+end
+
+-- A driver that always holds the throttle down, to check that the pit stop holds the ship still
+local function throttleDriver()
+    return {
+        commands = Commands.new(),
+        decide = function(self)
+            local commands = Commands.clear(self.commands)
+            commands.throttle = 1
+            return commands
+        end,
+    }
+end
+
+return {
+    {
+        name = "the pit zone contains the points inside it, edges included, and nothing if the track has none",
+        run = function()
+            Helpers.truthy(PitStop.isInside(zone, { x = 200, y = 150 }))
+            Helpers.truthy(PitStop.isInside(zone, { x = 100, y = 100 }))
+            Helpers.truthy(PitStop.isInside(zone, { x = 300, y = 200 }))
+            Helpers.falsy(PitStop.isInside(zone, { x = 99, y = 150 }))
+            Helpers.falsy(PitStop.isInside(zone, { x = 200, y = 201 }))
+            Helpers.falsy(PitStop.isInside(nil, { x = 200, y = 150 }))
+        end,
+    },
+    {
+        name = "a stop starts only for a ship that is almost stopped inside the zone",
+        run = function()
+            local stop = PitStop.new()
+            local moving = shipInZone(20)
+            moving.velocity.y = -(Pit.MAX_SPEED + 5)
+            Helpers.falsy(stop:tryStart(zone, moving, plan(1)), "too fast")
+
+            local outside = Ship.new(500, 500, 0)
+            outside.fuel = 20
+            Helpers.falsy(stop:tryStart(zone, outside, plan(1)), "outside the zone")
+
+            local slow = shipInZone(20)
+            slow.velocity.y = -(Pit.MAX_SPEED - 5)
+            Helpers.truthy(stop:tryStart(zone, slow, plan(1)), "slow enough")
+            Helpers.truthy(stop.active)
+            Helpers.equal(slow:getSpeed(), 0, "the ship is stopped")
+        end,
+    },
+    {
+        name = "there is no stop when there is nothing to do",
+        run = function()
+            local stop = PitStop.new()
+            Helpers.falsy(stop:tryStart(zone, shipInZone(), plan(1)), "full tank, same rocket")
+            Helpers.falsy(stop:tryStart(zone, shipInZone(60), plan(0.25)), "plan below the fuel it has")
+            Helpers.falsy(stop:tryStart(zone, shipInZone(99.8), plan(1)), "too little fuel to take")
+            Helpers.falsy(stop:tryStart(zone, shipInZone(), plan(1, "balanced")), "the rocket it already has")
+            Helpers.falsy(stop:tryStart(zone, shipInZone(), plan(1, "nothing")), "an unknown rocket")
+            Helpers.falsy(stop.active)
+        end,
+    },
+    {
+        name = "a refuel takes the fixed time plus the time to put the fuel in",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(20)
+            stop:tryStart(zone, ship, plan(1))
+            Helpers.near(stop.duration, Pit.FIXED_SECONDS + 80 / Pit.REFUEL_RATE, 1e-9)
+
+            local half = PitStop.new()
+            local other = shipInZone(10)
+            half:tryStart(zone, other, plan(0.5))
+            Helpers.near(half.duration, Pit.FIXED_SECONDS + 40 / Pit.REFUEL_RATE, 1e-9, "fill up to 50%")
+        end,
+    },
+    {
+        name = "the tank fills up while the ship is held still, and the ship goes on when it is done",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(20)
+            stop:tryStart(zone, ship, plan(1))
+            local duration = stop.duration
+
+            ship.velocity.y = -100 -- Whatever happens, the ship is held still during the stop
+            Helpers.truthy(stop:update(ship, duration / 2))
+            Helpers.equal(ship:getSpeed(), 0)
+            Helpers.near(ship.fuel, 60, 1e-6, "halfway there")
+
+            Helpers.truthy(stop:update(ship, duration), "the frame in which the stop ends")
+            Helpers.equal(ship.fuel, ship.tank)
+            Helpers.falsy(stop.active)
+            Helpers.equal(stop.stops, 1)
+            Helpers.near(stop.totalSeconds, duration, 1e-9)
+            Helpers.falsy(stop:update(ship, DT), "nothing going on any more")
+        end,
+    },
+    {
+        name = "changing the rocket costs extra time and the new rocket comes at the end of the stop",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone()
+            Helpers.truthy(stop:tryStart(zone, ship, plan(1, "cruiser")))
+            Helpers.near(stop.duration, Pit.FIXED_SECONDS + Pit.ROCKET_CHANGE_SECONDS, 1e-9)
+
+            stop:update(ship, stop.duration / 2)
+            Helpers.equal(ship.rocket.id, "balanced", "still the old one")
+            stop:update(ship, stop.duration)
+            Helpers.equal(ship.rocket.id, "cruiser")
+            Helpers.equal(ship.fuel, ship.tank)
+        end,
+    },
+    {
+        name = "fuel and rocket together take the sum of the times",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(50)
+            stop:tryStart(zone, ship, plan(1, "sprint"))
+            Helpers.near(stop.duration, Pit.FIXED_SECONDS + 50 / Pit.REFUEL_RATE + Pit.ROCKET_CHANGE_SECONDS, 1e-9)
+        end,
+    },
+    {
+        name = "in a race a racer that stops in the pits is held still, refuelled, and then goes on",
+        run = function()
+            local track = Tracks[1]
+            local game = Game.new({ track = track, rivalCount = 0, playerController = throttleDriver() })
+            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
+                game:update(DT)
+            end
+
+            local racer = game.player
+            local ship = racer.ship
+            ship.x, ship.y = track.pit.x + track.pit.width / 2, track.pit.y + track.pit.height / 2
+            ship.velocity.x, ship.velocity.y = 0, 0
+            ship.fuel = 10
+
+            local before = racer.progress:getElapsedTime()
+            game:update(DT) -- The ship starts to move, is almost stopped and the stop starts
+            Helpers.truthy(racer.pitStop.active, "the stop has started")
+            local x, y = ship.x, ship.y
+            local duration = racer.pitStop.duration
+
+            local frames = 0
+            while racer.pitStop.active and frames < 60 * 30 do
+                game:update(DT)
+                frames = frames + 1
+                if racer.pitStop.active then
+                    Helpers.equal(ship.x, x, "held still")
+                    Helpers.equal(ship.y, y, "held still")
+                end
+            end
+            Helpers.near(frames * DT, duration, 0.1, "the stop lasts as long as announced")
+            Helpers.equal(ship.fuel, ship.tank)
+            Helpers.equal(racer.pitStop.stops, 1)
+            Helpers.near(racer.progress:getElapsedTime() - before, duration + DT, 0.1, "the race clock went on during the stop")
+
+            for _ = 1, 60 * 3 do
+                game:update(DT)
+            end
+            Helpers.truthy(math.abs(ship.x - x) + math.abs(ship.y - y) > 20, "the ship is on its way again")
+            Helpers.equal(racer.pitStop.stops, 1, "and does not stop again")
+        end,
+    },
+    {
+        name = "the drivers of the default races never stop in the pits",
+        run = function()
+            for trackIndex, track in ipairs(Tracks) do
+                local game = Game.new({ track = track, rivalCount = 7, playerController = AIController.new(0.9) })
+                local elapsed = 0
+                while not game.player.progress.isFinished and elapsed < 300 do
+                    game:update(DT)
+                    elapsed = elapsed + DT
+                end
+                for _, racer in ipairs(game.racers) do
+                    Helpers.equal(racer.pitStop.stops, 0, track.name .. ": " .. racer.name)
+                end
+            end
+        end,
+    },
+    {
+        name = "every track has a pit zone on free ground: inside the arena, away from obstacles, checkpoints and the grid",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                local pit = track.pit
+                Helpers.truthy(pit, track.name .. " has a pit")
+                Helpers.truthy(pit.width >= 150 and pit.height >= 60, track.name .. ": big enough to stop in")
+                Helpers.truthy(pit.x >= 40 and pit.y >= 40 and pit.x + pit.width <= Arena.WIDTH - 40 and pit.y + pit.height <= Arena.HEIGHT - 40,
+                    track.name .. ": inside the arena")
+                for index, obstacle in ipairs(track.obstacles or {}) do
+                    Helpers.falsy(overlap(pit, obstacle, 20), track.name .. ": too close to obstacle " .. index)
+                end
+                for index, checkpoint in ipairs(track.checkpoints) do
+                    Helpers.truthy(distanceToRect(checkpoint.x, checkpoint.y, pit) > 30 + 40, track.name .. ": too close to checkpoint " .. index)
+                end
+
+                local game = Game.new({ track = track, rivalCount = 7, playerController = AIController.new(0.9) })
+                for _, racer in ipairs(game.racers) do
+                    Helpers.truthy(distanceToRect(racer.ship.x, racer.ship.y, pit) > 30, track.name .. ": " .. racer.name .. " starts on the pit")
+                end
+            end
+        end,
+    },
+}

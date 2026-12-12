@@ -34,4 +34,16 @@ return {
             Helpers.equal(commands.boost, false)
         end,
     },
+    {
+        name = "the plan for the pits is to fill up and keep the rocket, and is restored by clear",
+        run = function()
+            local commands = Commands.new()
+            Helpers.equal(commands.pitFuel, 1)
+            Helpers.equal(commands.pitRocket, nil)
+            commands.pitFuel, commands.pitRocket = 0.5, "sprint"
+            Commands.clear(commands)
+            Helpers.equal(commands.pitFuel, 1)
+            Helpers.equal(commands.pitRocket, nil)
+        end,
+    },
 }

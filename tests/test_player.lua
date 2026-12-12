@@ -76,4 +76,32 @@ return {
             Helpers.equal(love.keyboard.isDown, before)
         end,
     },
+    {
+        name = "F chooses how much fuel to take at the pits and E which rocket to fit, one step per key press",
+        run = function()
+            Helpers.withKeys(function(keys)
+                local controller = PlayerController.new()
+                local commands = controller:decide({})
+                Helpers.equal(commands.pitFuel, 1, "starts by filling up")
+                Helpers.equal(commands.pitRocket, nil, "and keeping the rocket")
+
+                local expected = { 0.75, 0.5, 0.25, 1 }
+                for _, level in ipairs(expected) do
+                    press(keys, "f")
+                    Helpers.equal(controller:decide({}).pitFuel, level)
+                    Helpers.equal(controller:decide({}).pitFuel, level, "holding the key does not go on")
+                    press(keys)
+                    controller:decide({})
+                end
+
+                local rockets = { "sprint", "balanced", "cruiser", nil }
+                for step = 1, 4 do
+                    press(keys, "e")
+                    Helpers.equal(controller:decide({}).pitRocket, rockets[step])
+                    press(keys)
+                    controller:decide({})
+                end
+            end)
+        end,
+    },
 }

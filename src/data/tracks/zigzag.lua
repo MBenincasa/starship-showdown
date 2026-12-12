@@ -10,6 +10,8 @@ return {
         { x = 1200, y = 200 },
         { x = 1600, y = 880 },
     },
+    -- Pit zone: south-west of the last checkpoint
+    pit = { x = 1300, y = 940, width = 220, height = 85 },
     obstacles = {
         { x = 555, y = 490, width = 90, height = 100 },
         { x = 950, y = 490, width = 100, height = 100 },

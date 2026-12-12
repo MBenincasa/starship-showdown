@@ -8,6 +8,8 @@ return {
         { x = 900, y = 890 },
         { x = 1240, y = 450 },
     },
+    -- Pit zone: west of the leg to checkpoint 2, near it
+    pit = { x = 560, y = 770, width = 220, height = 90 },
     obstacles = {
         { x = 920, y = 340, width = 100, height = 120 },
         { x = 740, y = 570, width = 120, height = 100 },

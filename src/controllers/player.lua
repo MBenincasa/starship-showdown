@@ -1,6 +1,7 @@
 -- Translates keyboard input into commands for a ship.
 -- The ship itself knows nothing about the keyboard: it only receives commands (see commands.lua).
 local Commands = require("src.controllers.commands")
+local Rockets = require("src.data.rockets")
 
 local KEYS = {
     left = { "left", "a" },
@@ -9,7 +10,12 @@ local KEYS = {
     brake = { "down", "s" },
     respawn = { "r" },
     boost = { "space" },
+    pitFuel = { "f" },
+    pitRocket = { "e" },
 }
+
+-- Levels the player can choose to fill the tank up to at the pits
+local FUEL_LEVELS = { 1, 0.75, 0.5, 0.25 }
 
 -- Returns true if at least one of the given keys is currently pressed.
 local function isDown(keys)
@@ -28,6 +34,10 @@ function PlayerController.new()
     local self = setmetatable({}, PlayerController)
     self.wasRespawnDown = false -- Respawn triggers once per key press, not on every frame
     self.wasBoostDown = false -- And so does the boost
+    self.fuelLevel = 1 -- Position in FUEL_LEVELS of the fuel to take at the pits
+    self.rocketChoice = 0 -- 0 keeps the rocket, 1 and above are positions in the list of rockets
+    self.wasPitFuelDown = false
+    self.wasPitRocketDown = false
     self.commands = Commands.new()
     return self
 end
@@ -55,6 +65,22 @@ function PlayerController:decide(situation)
     local isBoostDown = isDown(KEYS.boost)
     commands.boost = isBoostDown and not self.wasBoostDown
     self.wasBoostDown = isBoostDown
+
+    -- The plan for the pits: one key chooses how much to fill the tank, the other the rocket to fit
+    local isPitFuelDown = isDown(KEYS.pitFuel)
+    if isPitFuelDown and not self.wasPitFuelDown then
+        self.fuelLevel = self.fuelLevel % #FUEL_LEVELS + 1
+    end
+    self.wasPitFuelDown = isPitFuelDown
+
+    local isPitRocketDown = isDown(KEYS.pitRocket)
+    if isPitRocketDown and not self.wasPitRocketDown then
+        self.rocketChoice = (self.rocketChoice + 1) % (#Rockets + 1)
+    end
+    self.wasPitRocketDown = isPitRocketDown
+
+    commands.pitFuel = FUEL_LEVELS[self.fuelLevel]
+    commands.pitRocket = self.rocketChoice > 0 and Rockets[self.rocketChoice].id or nil
 
     return commands
 end

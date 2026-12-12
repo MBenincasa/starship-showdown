@@ -1,5 +1,6 @@
 local Race = require("src.config.race")
 local Arena = require("src.config.arena")
+local PitStop = require("src.sim.pit_stop")
 
 -- A racer is anyone taking part in the race: a ship, its progress on the track and
 -- whoever drives it (the player's keyboard or an AI). The game treats all racers the same way.
@@ -15,6 +16,8 @@ function Racer.new(name, color, ship, progress, controller)
     self.controller = controller -- Decides the commands for the ship (see src/controllers/commands.lua)
     self.situation = { ship = ship, progress = progress } -- What the controller sees, refreshed on every update
     self.lap = progress.lap -- The lap the racer was on at the last update, to notice when a new one starts
+    self.pitStop = PitStop.new() -- The racer's stops in the pits
+    self.commands = nil -- What the driver decided at the last update
     return self
 end
 
@@ -36,7 +39,7 @@ local function applyCommands(ship, commands)
 end
 
 -- Update method for the Racer class.
--- race is what can be seen of the race: { checkpoints, obstacles, racers }.
+-- race is what can be seen of the race: { checkpoints, obstacles, racers, pit }.
 function Racer:update(dt, race)
     self.ship:updateEffects(dt) -- Visual effects go on even after the racer has finished
 
@@ -49,8 +52,18 @@ function Racer:update(dt, race)
     situation.checkpoints = race.checkpoints
     situation.obstacles = race.obstacles
     situation.racers = race.racers
+    situation.pit = race.pit
     situation.dt = dt
-    applyCommands(self.ship, self.controller:decide(situation))
+    local commands = self.controller:decide(situation)
+    self.commands = commands
+
+    -- Stopped in the pits: the ship is held still while it is serviced, and the race clock goes on
+    if self.pitStop:update(self.ship, dt) then
+        self.progress:addTime(dt)
+        return
+    end
+
+    applyCommands(self.ship, commands)
 
     self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
     self.ship:keepInside(0, 0, Arena.WIDTH, Arena.HEIGHT) -- Ships bounce off the edges of the arena
@@ -68,6 +81,8 @@ function Racer:update(dt, race)
         self.progress:addTime(Race.RESPAWN_PENALTY_SECONDS)
         self.ship.isRespawned = false
     end
+
+    self.pitStop:tryStart(race.pit, self.ship, commands) -- Almost stopped inside the pit zone: the stop starts
 end
 
 return Racer -- Return the Racer table to make the class available for import and use in other files.

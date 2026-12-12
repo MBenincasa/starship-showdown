@@ -130,6 +130,21 @@ return {
                 RaceView.draw(game) -- ...and with a small one
             end
             game.player.ship:setRocket(Rockets.find("balanced"))
+
+            -- A stop in the pits with a plan: refuel and change rocket
+            local racer = game.player
+            racer.ship.x = game.pit.x + game.pit.width / 2
+            racer.ship.y = game.pit.y + game.pit.height / 2
+            racer.ship.velocity.x, racer.ship.velocity.y = 0, 0
+            racer.ship.fuel = 20
+            local plan = require("src.controllers.commands").new()
+            plan.pitFuel, plan.pitRocket = 0.75, "cruiser"
+            racer.commands = plan
+            RaceView.draw(game) -- The plan for the pits on the gauges
+            Helpers.truthy(racer.pitStop:tryStart(game.pit, racer.ship, plan))
+            RaceView.draw(game) -- The stop going on
+            racer.pitStop.active = false
+            racer.pitStop.newRocket = nil
             for _ = 1, 6000 do
                 game:update(1 / 60)
             end
