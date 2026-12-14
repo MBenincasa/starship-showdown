@@ -3,6 +3,7 @@
 return {
     name = "Zigzag",
     laps = 2,
+    officialLaps = 7, -- Laps of the official race (provisional)
     start = { x = 300, y = 700, rotation = 0.197 }, -- Front row of the grid, facing the first checkpoint
     checkpoints = {
         { x = 400, y = 200 },

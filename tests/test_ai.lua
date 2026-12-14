@@ -82,4 +82,117 @@ return {
             Helpers.truthy(second.steer > 0.9)
         end,
     },
+    {
+        name = "with the fuel to finish the race it never goes to the pits",
+        run = function()
+            local seen = situation(500, 800, { { 500, 100 } })
+            seen.pit = { x = 100, y = 800, width = 200, height = 100 }
+            seen.progress.maxLaps = 1 -- A short race: the tank is more than enough
+            local driver = AIController.new(1)
+            local commands = driver:decide(seen)
+            Helpers.near(commands.steer, 0, 1e-6, "straight to the checkpoint")
+            Helpers.equal(commands.pitFuel, 0, "it asks for nothing at the pits")
+        end,
+    },
+    {
+        name = "low on fuel and close to the pits it goes there and asks to be filled up",
+        run = function()
+            local seen = situation(500, 800, { { 500, 100 } })
+            seen.pit = { x = 100, y = 800, width = 200, height = 100 }
+            seen.progress.maxLaps = 15
+            seen.ship.fuel = 15
+            local driver = AIController.new(1)
+            driver.fuelPerLap = 30
+            local commands = driver:decide(seen)
+            Helpers.truthy(commands.steer < -0.5, "it turns toward the pits, on the left (" .. commands.steer .. ")")
+            Helpers.truthy(commands.pitFuel > 0.3, "and asks for fuel (" .. commands.pitFuel .. ")")
+        end,
+    },
+    {
+        name = "very low on fuel it goes to the pits even if they are far",
+        run = function()
+            local seen = situation(1500, 200, { { 1500, 100 } })
+            seen.pit = { x = 100, y = 800, width = 200, height = 100 }
+            seen.progress.maxLaps = 15
+            seen.ship.fuel = 4
+            local driver = AIController.new(1)
+            driver.fuelPerLap = 30
+            local commands = driver:decide(seen)
+            Helpers.truthy(commands.pitFuel > 0.3 and driver.goingToPit)
+        end,
+    },
+    {
+        name = "inside the pit zone it brakes to stop",
+        run = function()
+            local seen = situation(200, 850, { { 500, 100 } })
+            seen.pit = { x = 100, y = 800, width = 200, height = 100 }
+            seen.progress.maxLaps = 15
+            seen.ship.fuel = 10
+            seen.ship.velocity.y = -100
+            local driver = AIController.new(1)
+            driver.fuelPerLap = 30
+            local commands = driver:decide(seen)
+            Helpers.equal(commands.brake, 1)
+            Helpers.equal(commands.throttle, 0)
+        end,
+    },
+    {
+        name = "after being serviced it goes on with the race and does not ask for more",
+        run = function()
+            local seen = situation(200, 850, { { 500, 100 } })
+            seen.pit = { x = 100, y = 800, width = 200, height = 100 }
+            seen.progress.maxLaps = 15
+            seen.ship.fuel = 10
+            local driver = AIController.new(1)
+            driver.fuelPerLap = 30
+            driver:decide(seen) -- It decides to stop here
+            Helpers.truthy(driver.goingToPit)
+
+            for _ = 1, 30 do -- The tank fills up
+                seen.ship.fuel = seen.ship.fuel + 2
+                driver:decide(seen)
+            end
+            local commands = driver:decide(seen) -- The fuel is not going up any more
+            Helpers.falsy(driver.goingToPit, "the stop is over")
+            Helpers.equal(commands.pitFuel, 0)
+        end,
+    },
+    {
+        name = "stopped in the pit zone with nothing to take, it gives up after a while",
+        run = function()
+            local seen = situation(200, 850, { { 500, 100 } })
+            seen.pit = { x = 100, y = 800, width = 200, height = 100 }
+            seen.progress.maxLaps = 15
+            seen.ship.fuel = 10
+            local driver = AIController.new(1)
+            driver.fuelPerLap = 30
+            driver:decide(seen)
+            for _ = 1, 180 do
+                driver:decide(seen) -- The ship stays still, nobody services it
+            end
+            Helpers.falsy(driver.goingToPit)
+        end,
+    },
+    {
+        name = "it measures the fuel of a lap from the second lap on, and not on a lap with a stop",
+        run = function()
+            local seen = situation(500, 800, { { 500, 100 } })
+            local driver = AIController.new(1)
+            driver:decide(seen) -- Lap 1 starts: full tank
+            seen.ship.fuel = 60
+            seen.progress.lap = 2
+            driver:decide(seen)
+            Helpers.equal(driver.fuelPerLap, nil, "the first lap is not measured")
+            seen.ship.fuel = 40
+            seen.progress.lap = 3
+            driver:decide(seen)
+            Helpers.near(driver.fuelPerLap, 20, 1e-9, "second lap: 60 -> 40")
+            seen.ship.fuel = 90 -- A stop in the pits during lap 3
+            driver:decide(seen)
+            seen.ship.fuel = 80
+            seen.progress.lap = 4
+            driver:decide(seen)
+            Helpers.near(driver.fuelPerLap, 20, 1e-9, "a lap with a stop does not count")
+        end,
+    },
 }

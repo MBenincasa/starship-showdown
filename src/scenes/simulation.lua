@@ -63,7 +63,7 @@ function SimulationScene.draw()
     local lineHeight = font:getHeight() + ROW_SPACING
     local y = 50 + headingFont:getHeight() + 20
     love.graphics.setColor(DIM_COLOR)
-    love.graphics.printf("Every driver races alone on every track: best lap after the first one, and hits against obstacles.", 0, y, Screen.WIDTH, "center")
+    love.graphics.printf("Every driver races alone on every track: best lap after the first one, and hits against obstacles (the report has the official races too).", 0, y, Screen.WIDTH, "center")
     y = y + lineHeight * 2
 
     local columnWidth = (Screen.WIDTH - MARGIN_X * 2 - NAME_WIDTH) / #Tracks
@@ -75,7 +75,9 @@ function SimulationScene.draw()
 
     local cells = {}
     for _, result in ipairs(results) do
-        cells[result.job.driverIndex .. ":" .. result.job.trackIndex] = result
+        if not result.job.official then
+            cells[result.job.driverIndex .. ":" .. result.job.trackIndex] = result
+        end
     end
 
     for driverIndex, driver in ipairs(Drivers) do

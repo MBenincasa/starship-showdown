@@ -7,6 +7,7 @@ return {
 
     CHECKPOINT_RADIUS = 30, -- Radius of a checkpoint circle.
     DEFAULT_RIVALS = 3, -- Rivals in a race, unless the player changes it in the race setup.
+    LAP_CHOICES = { "official", 3, 5, 8, 10, 15, 20 }, -- Numbers of laps offered in the race setup ("official" is the number of laps of the track)
 
     -- Starting grid: ships line up in two columns behind the start point.
     GRID = {

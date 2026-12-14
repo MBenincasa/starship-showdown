@@ -2,6 +2,7 @@
 return {
     name = "Orbit",
     laps = 3,
+    officialLaps = 9, -- Laps of the official race (provisional)
     start = { x = 960, y = 760, rotation = 0 }, -- Front row of the grid; rotation 0 faces up
     checkpoints = {
         { x = 960, y = 200 },

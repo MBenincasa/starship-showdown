@@ -1,4 +1,4 @@
--- Race setup scene: explains the goal and the controls and lets the player choose the track, the rivals and the rocket.
+-- Race setup scene: explains the goal and the controls and lets the player choose the track, the laps, the rivals and the rocket.
 local Race = require("src.config.race")
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
@@ -19,9 +19,10 @@ local LINE_SPACING = 6
 local WHITE = { 1, 1, 1 }
 local SELECTED_COLOR = { 1, 0.9, 0.3 } -- Color of the option being edited
 local OPTION_TRACK = 1
-local OPTION_RIVALS = 2
-local OPTION_ROCKET = 3
-local OPTION_COUNT = 3
+local OPTION_LAPS = 2
+local OPTION_RIVALS = 3
+local OPTION_ROCKET = 4
+local OPTION_COUNT = 4
 local DIM_COLOR = { 0.6, 0.63, 0.72 }
 local PREVIEW_SCALE = 2.2 -- Size of the ship that shows the look of the rocket
 local PREVIEW_OFFSET_X = 330 -- Where it is, to the right of the middle of the screen
@@ -61,10 +62,20 @@ local function drawRocketPreview(rocket, x, y)
     love.graphics.pop()
 end
 
+-- Returns the text for the laps option: a number of laps, or the official race of the track.
+local function lapsText()
+    local track = Tracks[Settings.trackIndex]
+    if Race.LAP_CHOICES[Settings.lapsIndex] == "official" then
+        return "Official, " .. track.officialLaps
+    end
+    return tostring(Race.LAP_CHOICES[Settings.lapsIndex])
+end
+
 -- Builds the lines of the race setup, in the same order as the OPTION_ constants.
 local function optionLines()
     return {
         "Track: < " .. Tracks[Settings.trackIndex].name .. " >",
+        "Laps: < " .. lapsText() .. " >",
         "Rivals: < " .. Settings.rivalCount .. " >",
         "Rocket: < " .. Rockets[Settings.rocketIndex].name .. " >",
     }
@@ -88,7 +99,7 @@ function SetupScene.draw()
     local font = Fonts.get(TEXT_FONT_SIZE)
     local lineHeight = font:getHeight() + LINE_SPACING
     love.graphics.setFont(font)
-    love.graphics.printf("Cross the numbered checkpoints in order and finish " .. Tracks[Settings.trackIndex].laps .. " laps before your rivals.", 0, y, width, "center")
+    love.graphics.printf("Cross the numbered checkpoints in order and finish " .. Settings.getLaps(Tracks[Settings.trackIndex]) .. " laps before your rivals.", 0, y, width, "center")
     y = y + lineHeight
     love.graphics.printf("Accelerating burns fuel: with an empty tank your thrust drops a lot.", 0, y, width, "center")
     y = y + lineHeight * 2
@@ -113,6 +124,10 @@ function SetupScene.draw()
     love.graphics.setColor(DIM_COLOR)
     love.graphics.printf(string.format("Thrust %d%%, fuel use %d%%", math.floor(rocket.thrust * 100 + 0.5), math.floor(rocket.fuelUse * 100 + 0.5)), 0, y, width, "center")
     y = y + lineHeight
+    if Race.LAP_CHOICES[Settings.lapsIndex] == "official" then
+        love.graphics.printf("The official race is long: plan your pit stops and the fuel you take", 0, y, width, "center")
+        y = y + lineHeight
+    end
     drawRocketPreview(rocket, width / 2 + PREVIEW_OFFSET_X, rocketRowY + lineHeight / 2)
 
     love.graphics.setColor(WHITE)
@@ -137,6 +152,8 @@ function SetupScene.keypressed(key)
         local step = key == "left" and -1 or 1
         if selectedOption == OPTION_TRACK then
             Settings.trackIndex = (Settings.trackIndex - 1 + step) % #Tracks + 1
+        elseif selectedOption == OPTION_LAPS then
+            Settings.lapsIndex = (Settings.lapsIndex - 1 + step) % #Race.LAP_CHOICES + 1
         elseif selectedOption == OPTION_RIVALS then
             Settings.rivalCount = math.max(0, math.min(#Drivers, Settings.rivalCount + step))
         elseif selectedOption == OPTION_ROCKET then

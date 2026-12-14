@@ -181,4 +181,20 @@ return {
             Helpers.falsy(ok, "an unknown rocket is an error")
         end,
     },
+    {
+        name = "an official race with rivals: everybody finishes with 2 or 3 stops and nobody runs dry",
+        run = function()
+            for trackIndex, track in ipairs(Tracks) do
+                local game = Game.new({ track = track, laps = track.officialLaps, rivalCount = 7, playerController = AIController.new(0.9) })
+                runUntilAllFinished(game, 900)
+                for _, racer in ipairs(game.racers) do
+                    local label = track.name .. ": " .. racer.name
+                    Helpers.truthy(racer.progress.isFinished, label .. " finished")
+                    Helpers.equal(#racer.progress.lapTimes, track.officialLaps, label .. " laps")
+                    Helpers.truthy(racer.pitStop.stops >= 2 and racer.pitStop.stops <= 3, label .. " stopped " .. racer.pitStop.stops .. " times")
+                    Helpers.falsy(racer.ship.hasRunDry, label .. " ran out of fuel")
+                end
+            end
+        end,
+    },
 }

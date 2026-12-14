@@ -39,10 +39,11 @@ Goal: an official race with 2 or 3 pit stops, where several strategies can win.
 - [x] **Rockets**: three types as data (Sprint, Balanced, Cruiser) with different thrust and fuel use. Every type is easy to recognize: a different flame (color, shape, size), a different nozzle on the ship, and a flame that grows and flickers with the throttle. The type in use is shown in the HUD and the one to start the race with is chosen in the race setup.
 - [x] Changing the rocket at the pits.
 - [x] **Pit stop**: a pit zone on every track (a simple rectangle: the real pit lane comes with the circuits of 0.7.0). You stop in it and the ship is held still while the tank fills up over time (the more fuel you take, the longer you stay). If you want, you also change the rocket, which costs extra time. The player chooses the plan with `F` (how much to fill up to) and `E` (rocket to fit); the AI does not stop yet.
-- [ ] **Official race**: the race setup has the number of laps and an official mode, with the laps chosen for every track so that a race needs 2 or 3 stops.
+- [x] **Official race**: the race setup has the number of laps (official, 3, 5, 8, 10, 15 or 20) and the official race has the laps chosen for every track so that a race needs 2 or 3 stops: 15 on Classic, 9 on Orbit and 7 on Zigzag (provisional). With the AI they last from about 2:35 to 3:20.
 - [ ] **Strategy simulation**: the simulation tool can run a race with a given strategy (number of stops, fuel taken at each stop, rockets, boost use) and compare the total times.
 - [ ] **Balance**: tank, fuel use, pit times and rocket types tuned so that the best 2-stop and 3-stop strategies finish within about 2% of each other.
-- [ ] The AI uses the boost and the pits with a simple strategy, and doesn't run dry.
+- [x] The AI goes to the pits when the fuel is not enough to finish the race and it is close to them (or about to run out), fills up what it needs and doesn't run dry.
+- [ ] The AI uses the boost.
 
 ### Strategy model (proposal, to validate)
 - **Fuel**: burnt every second in proportion to the throttle, plus a fixed amount for every boost. The speed doesn't matter.

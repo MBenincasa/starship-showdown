@@ -1,6 +1,7 @@
 local AI = require("src.config.ai") -- Base tuning values of the AI driving (for skill 1)
 local Arena = require("src.config.arena")
 local Commands = require("src.controllers.commands")
+local PitStop = require("src.sim.pit_stop")
 local TWO_PI = 2 * math.pi
 local QUARTER_TURN = math.rad(90) -- Ship rotation 0 points up, while atan2 angle 0 points right
 local ARENA_MARGIN = 30 -- Detour points closer than this to the edge of the arena are not used
@@ -89,7 +90,102 @@ function AIController.new(skill)
     self.skill = skill or 1
     self.waypoint = nil -- Detour point around an obstacle: { x, y, targetIndex }
     self.commands = Commands.new()
+    self.fuelPerLap = nil -- Fuel burnt in a lap, the average of the laps it has measured (nil until it has measured one)
+    self.measuredLaps = 0 -- How many laps it has measured
+    self.lastLap = nil -- The lap it was on at the last decision
+    self.fuelAtLapStart = nil
+    self.lastFuel = nil
+    self.pittedThisLap = false -- Whether it filled the tank during this lap, which makes the measure useless
+    self.pitFuel = 1 -- Level it wants to fill the tank up to at the pits
+    self.goingToPit = false -- Whether it has decided to go to the pits and has not been serviced yet
+    self.wasRefuelling = false -- Whether the tank was filling up at the last decision
+    self.serviceDone = false -- Whether the tank has been filled since it decided to go to the pits
+    self.waitedInPit = 0 -- Seconds it has been stopped in the pit zone without being serviced
+    self.pitCooldown = 0 -- Seconds left before it can try to go to the pits again after giving up
     return self
+end
+
+-- Keeps the measure of the fuel it burns in a lap, to know when it has to go to the pits.
+function AIController:measureFuel(ship, progress)
+    -- The fuel going up means a stop in the pits: it is being refuelled, until the fuel stops going up
+    local isGoingUp = self.lastFuel ~= nil and ship.fuel > self.lastFuel + 0.01
+    if isGoingUp then
+        self.pittedThisLap = true
+    end
+    if self.wasRefuelling and not isGoingUp then
+        self.serviceDone = true -- The fuel stopped going up: the stop is over
+    end
+    self.wasRefuelling = isGoingUp
+    self.lastFuel = ship.fuel
+
+    if progress.lap ~= self.lastLap then
+        -- The first lap is not measured (it starts from the grid) and neither is a lap with a stop in it
+        if self.lastLap and self.lastLap > 1 and not self.pittedThisLap then
+            local used = self.fuelAtLapStart - ship.fuel
+            if used > 0 then
+                self.fuelPerLap = ((self.fuelPerLap or 0) * self.measuredLaps + used) / (self.measuredLaps + 1)
+                self.measuredLaps = self.measuredLaps + 1
+            end
+        end
+        self.lastLap = progress.lap
+        self.fuelAtLapStart = ship.fuel
+        self.pittedThisLap = false
+    end
+end
+
+-- Decides if it has to go to the pits now. It never goes if it has the fuel to finish the race. Otherwise it goes
+-- when the fuel is getting low and it happens to be close to the pits, or when it is just enough to get there with
+-- a reserve. Once it has decided it keeps going until the tank has been filled. It also decides how much to fill
+-- up: what it needs to finish the race.
+function AIController:needsPit(situation)
+    local zone, ship, progress = situation.pit, situation.ship, situation.progress
+    if not zone then
+        return false
+    end
+
+    self.pitCooldown = math.max(0, self.pitCooldown - situation.dt)
+
+    local perLap = self.fuelPerLap or AI.DEFAULT_FUEL_PER_LAP * ship.tank
+    local count = #situation.checkpoints
+    local lapsLeft = (progress.maxLaps - progress.lap) + (count - (progress.currentCheckpointIndex - 1)) / count
+    local needed = lapsLeft * perLap * AI.FINISH_MARGIN
+
+    if self.goingToPit then
+        -- Stopped in the pit zone and nobody is doing anything to the ship: it gives up (it has nothing to take)
+        if PitStop.isInside(zone, ship) and ship:getSpeed() < 5 and not self.wasRefuelling then
+            self.waitedInPit = self.waitedInPit + situation.dt
+        else
+            self.waitedInPit = 0
+        end
+
+        if not self.serviceDone and self.waitedInPit < AI.PIT_PATIENCE then
+            return true -- It is on its way, or being serviced
+        end
+        if not self.serviceDone then
+            self.pitCooldown = AI.PIT_COOLDOWN -- It gave up: it will not try again at once
+        end
+        self.goingToPit, self.serviceDone, self.waitedInPit = false, false, 0 -- It is done
+    end
+
+    if self.pitCooldown > 0 then
+        return false
+    end
+
+    if ship.fuel >= needed then
+        return false -- Enough to finish
+    end
+
+    local toPit = distanceBetween(ship.x, ship.y, zone.x + zone.width / 2, zone.y + zone.height / 2)
+    local tripFuel = toPit / AI.PIT_TRIP_SPEED * ship.fuelUse * ship.rocket.fuelUse
+    local mustGo = ship.fuel <= tripFuel + AI.PIT_RESERVE + perLap * AI.PIT_LAP_MARGIN
+    local takesTheChance = toPit < AI.PIT_NEAR_DISTANCE and ship.fuel < perLap * AI.PIT_OPPORTUNITY + AI.PIT_RESERVE
+    if not (mustGo or takesTheChance) then
+        return false -- It is not time yet
+    end
+
+    self.goingToPit = true
+    self.pitFuel = math.min(1, math.max(0.3, (needed + 10) / ship.tank)) -- A little extra, so there is always something to take
+    return true
 end
 
 -- Returns the point to aim at (x, y) and whether it is a detour point around an obstacle.
@@ -154,13 +250,21 @@ function AIController:decide(situation)
     local checkpointIndex = situation.progress.currentCheckpointIndex
     local checkpoint = checkpoints[checkpointIndex]
 
-    if distanceBetween(ship.x, ship.y, checkpoint.x, checkpoint.y) < AI.SWITCH_DISTANCE then
+    self:measureFuel(ship, situation.progress)
+    local goesToPit = self:needsPit(situation)
+    local zone = situation.pit
+    local target, targetKey = checkpoint, checkpointIndex
+    if goesToPit then
+        -- The aim is the middle of the pit zone, instead of the checkpoint
+        target = { x = zone.x + zone.width / 2, y = zone.y + zone.height / 2 }
+        targetKey = "pit"
+    elseif distanceBetween(ship.x, ship.y, checkpoint.x, checkpoint.y) < AI.SWITCH_DISTANCE then
         -- Almost on the checkpoint: start aiming at the next one
         checkpointIndex = checkpointIndex % #checkpoints + 1
-        checkpoint = checkpoints[checkpointIndex]
+        target, targetKey = checkpoints[checkpointIndex], checkpointIndex
     end
 
-    local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, checkpoint, checkpointIndex)
+    local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, target, targetKey)
     local distance = distanceBetween(ship.x, ship.y, aimX, aimY)
     local aimAngle = math.atan2(aimY - ship.y, aimX - ship.x) + QUARTER_TURN
 
@@ -169,6 +273,7 @@ function AIController:decide(situation)
     -- Steer proportionally to the angle error: gentle when nearly aligned, full lock when far off
     local angleError = wrapAngle(aimAngle - ship.rotation)
     commands.steer = math.max(-1, math.min(1, angleError / AI.STEER_FULL_ANGLE))
+    local mustTurnAround = not isDetour and distance < AI.TURN_AROUND_RANGE and math.abs(angleError) > AI.TURN_AROUND_ANGLE
 
     -- Brake only if the ship is too fast to slow down to the corner speed before the aim point,
     -- accelerate while below the cruise speed, otherwise just coast
@@ -176,6 +281,21 @@ function AIController:decide(situation)
     local cornerSpeed = (isDetour and AI.WAYPOINT_SPEED or AI.CORNER_SPEED) * self.skill
     local cruiseSpeed = ship.maxSpeed * self.skill
     local allowedSpeed = math.sqrt(cornerSpeed^2 + 2 * AI.BRAKE_DECEL * distance)
+    if mustTurnAround then
+        allowedSpeed = math.min(allowedSpeed, AI.TURN_AROUND_SPEED * self.skill)
+    end
+
+    -- It asks for fuel at the pits only when it has gone there for it: otherwise it would be filled up
+    -- again after a stop
+    commands.pitFuel = goesToPit and self.pitFuel or 0
+    if goesToPit then
+        if PitStop.isInside(zone, ship) then
+            commands.brake = 1 -- Inside the pit zone: stop, and the stop starts by itself
+            return commands
+        end
+        allowedSpeed = math.sqrt(AI.PIT_SPEED^2 + 2 * AI.PIT_DECEL * distance)
+    end
+
     if speed > allowedSpeed then
         commands.brake = 1
     elseif speed < cruiseSpeed then

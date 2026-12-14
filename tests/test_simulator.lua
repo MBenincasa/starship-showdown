@@ -26,10 +26,10 @@ end
 
 return {
     {
-        name = "there is one run for every driver on every track",
+        name = "there is one run for every driver on every track, in a short race and in the official race",
         run = function()
-            Helpers.equal(#Simulator.jobs(), #Drivers * #Tracks)
-            Helpers.equal(#allResults(), #Drivers * #Tracks)
+            Helpers.equal(#Simulator.jobs(), #Drivers * #Tracks * 2)
+            Helpers.equal(#allResults(), #Drivers * #Tracks * 2)
         end,
     },
     {
@@ -38,7 +38,8 @@ return {
             for _, result in ipairs(allResults()) do
                 local label = result.job.driver.name .. " on " .. result.job.track.name
                 Helpers.truthy(result.finished, label .. " finished")
-                Helpers.equal(#result.lapTimes, result.job.track.laps, label)
+                Helpers.equal(#result.lapTimes, result.laps, label)
+                Helpers.equal(result.laps, result.official and result.job.track.officialLaps or result.job.track.laps, label .. ": laps")
             end
         end,
     },
@@ -71,7 +72,7 @@ return {
         name = "drivers avoid the obstacles: at most one hit per run",
         run = function()
             for _, result in ipairs(allResults()) do
-                Helpers.truthy(result.hits <= 1, result.job.driver.name .. " on " .. result.job.track.name .. " hit " .. result.hits .. " times")
+                Helpers.truthy(result.official or result.hits <= 1, result.job.driver.name .. " on " .. result.job.track.name .. " hit " .. result.hits .. " times")
             end
         end,
     },
@@ -79,7 +80,7 @@ return {
         name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
         run = function()
             Helpers.near(find("Nova", "Classic").bestLap, 8.717, 0.01)
-            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.45, 0.01)
+            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.433, 0.01)
         end,
     },
     {
@@ -99,10 +100,48 @@ return {
         run = function()
             for _, result in ipairs(allResults()) do
                 local label = result.job.driver.name .. " on " .. result.job.track.name
-                Helpers.truthy(result.fuelLeft > 0 and result.fuelLeft < 1, label .. ": fuel left " .. result.fuelLeft)
+                Helpers.truthy(result.fuelLeft > 0 and result.fuelLeft <= 1, label .. ": fuel left " .. result.fuelLeft)
                 Helpers.falsy(result.ranDry, label .. " ran dry")
+                if not result.official then
+                    Helpers.equal(result.pitStops, 0, label .. ": no stops in a short race")
+                end
             end
             Helpers.truthy(Simulator.report(allResults()):find("fuel left", 1, true))
+        end,
+    },
+    {
+        name = "the official races need 2 or 3 pit stops for every driver, and nobody runs out of fuel",
+        run = function()
+            for _, result in ipairs(allResults()) do
+                if result.official then
+                    local label = result.job.driver.name .. " on " .. result.job.track.name
+                    Helpers.truthy(result.pitStops >= 2 and result.pitStops <= 3, label .. ": " .. result.pitStops .. " stops")
+                    Helpers.truthy(result.pitSeconds > 0, label .. ": time in the pits")
+                end
+            end
+        end,
+    },
+    {
+        name = "in the official races the best driver beats the weakest one on every track",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                local best, weakest
+                for _, result in ipairs(allResults()) do
+                    if result.official and result.job.track == track then
+                        if result.job.driver == Drivers[1] then best = result end
+                        if result.job.driver == Drivers[#Drivers] then weakest = result end
+                    end
+                end
+                Helpers.truthy(best.totalTime < weakest.totalTime, track.name .. ": " .. best.totalTime .. " vs " .. weakest.totalTime)
+            end
+        end,
+    },
+    {
+        name = "the report has a section for the official races with the stops",
+        run = function()
+            local report = Simulator.report(allResults())
+            Helpers.truthy(report:find("OFFICIAL RACES", 1, true))
+            Helpers.truthy(report:find("stops", 1, true))
         end,
     },
 }

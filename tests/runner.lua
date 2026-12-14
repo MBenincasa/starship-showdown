@@ -14,6 +14,7 @@ local MODULES = {
     "tests.test_pit",
     "tests.test_ship",
     "tests.test_ai",
+    "tests.test_settings",
     "tests.test_race",
     "tests.test_simulator",
     "tests.test_architecture",

@@ -10,10 +10,12 @@ local RaceScene = {} -- Declaration of an empty table named "RaceScene"
 
 local game -- The race in progress
 
--- Creates a race with the track, the number of rivals and the rocket chosen in the race setup.
+-- Creates a race with the track, the laps, the number of rivals and the rocket chosen in the race setup.
 local function newGame()
+    local track = Tracks[Settings.trackIndex]
     return Game.new({
-        track = Tracks[Settings.trackIndex],
+        track = track,
+        laps = Settings.getLaps(track),
         rivalCount = Settings.rivalCount,
         playerRocket = Rockets[Settings.rocketIndex].id,
     })

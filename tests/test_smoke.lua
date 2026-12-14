@@ -35,9 +35,11 @@ return {
 
                     press("return") -- Race setup
                     frames(3)
-                    press("down", "right", "left", "up", "right", "left") -- Change track and rivals
+                    press("down", "right", "left", "up", "right", "left") -- Change track and laps
                     Helpers.truthy(Settings.trackIndex >= 1)
-                    press("down", "down", "right", "right", "left", "up") -- Change the rocket
+                    press("down", "right", "right", "left") -- Change the laps and the rivals
+                    press("down", "right", "left", "up", "up") -- Change the rivals
+                    press("down", "down", "down", "right", "right", "left", "up") -- Change the rocket
                     Helpers.truthy(Settings.rocketIndex >= 1)
                     frames(3)
 
@@ -151,6 +153,22 @@ return {
             Helpers.equal(game.phase, "finished")
             RaceView.draw(game) -- Results
             Screen.finish()
+        end,
+    },
+    {
+        name = "an official race can be raced from the setup scene",
+        run = function()
+            local Settings = require("src.settings")
+            local Scenes = require("src.scenes.manager")
+            Helpers.withKeys(function(keys)
+                App.setup()
+                Settings.trackIndex = 1
+                Settings.lapsIndex = 1 -- Official
+                Settings.rivalCount = 3
+                Scenes.switch("race")
+                frames(60 * 60) -- A minute of race: the first stops are about to happen
+                Settings.lapsIndex = 2
+            end)
         end,
     },
 }

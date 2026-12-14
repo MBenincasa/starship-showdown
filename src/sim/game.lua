@@ -37,12 +37,14 @@ local function gridPosition(start, slot)
 end
 
 -- Constructor for creating a new Game instance.
--- options: { track = the track to race on, rivalCount = number of AI rivals,
+-- options: { track = the track to race on, laps = number of laps (optional, the laps of the track if omitted),
+--            rivalCount = number of AI rivals,
 --            playerShip = id of the player's ship (optional), playerRocket = id of its rocket (optional),
 --            playerController = who drives the player's ship (optional, the keyboard if omitted) }
 function Game.new(options)
     local self = setmetatable({}, Game) -- Create a new instance of the Game class
     local track = options.track
+    local laps = options.laps or track.laps
     self.track = track
     self.obstacles = track.obstacles or {} -- Rectangles that ships must avoid
     self.checkpoints = {} -- Initialize the list of checkpoints
@@ -56,7 +58,7 @@ function Game.new(options)
     -- The player
     local playerX, playerY = gridPosition(track.start, playerSlot)
     local playerShip = Ship.new(playerX, playerY, track.start.rotation, shipStats(options.playerShip or "standard"), rocketById(options.playerRocket or "balanced"))
-    local playerProgress = Progress.new(self.checkpoints, track.laps)
+    local playerProgress = Progress.new(self.checkpoints, laps)
     local playerController = options.playerController or PlayerController.new() -- By default, the keyboard
     self.player = Racer.new("You", { 1, 1, 1 }, playerShip, playerProgress, playerController)
     self.racers = { self.player }
@@ -74,7 +76,7 @@ function Game.new(options)
         local driver = Drivers[rivalIndex]
         local x, y = gridPosition(track.start, slot)
         local ship = Ship.new(x, y, track.start.rotation, shipStats(driver.ship), rocketById(driver.rocket))
-        local progress = Progress.new(self.checkpoints, track.laps)
+        local progress = Progress.new(self.checkpoints, laps)
         local controller = AIController.new(driver.skill)
         table.insert(self.racers, Racer.new(driver.name, driver.color, ship, progress, controller))
         slot = slot + 1

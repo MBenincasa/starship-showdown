@@ -13,14 +13,19 @@ local formatTime = require("src.util.time")
 local Simulator = {} -- Declaration of an empty table named "Simulator"
 
 local DT = 1 / 60 -- Fixed time step, in seconds
-local MAX_SECONDS = 300 -- A run that lasts longer than this is given up (the driver did not finish)
+local MAX_SECONDS = 600 -- A run that lasts longer than this is given up (the driver did not finish)
 
--- Returns the list of runs to do: one for every driver on every track.
+-- Returns the list of runs to do: one for every driver on every track, first in a short race (the laps of the
+-- track) and then in the official race (the official laps of the track, which needs pit stops).
 function Simulator.jobs()
     local jobs = {}
-    for driverIndex, driver in ipairs(Drivers) do
-        for trackIndex, track in ipairs(Tracks) do
-            jobs[#jobs + 1] = { driverIndex = driverIndex, trackIndex = trackIndex, driver = driver, track = track }
+    for _, official in ipairs({ false, true }) do
+        for driverIndex, driver in ipairs(Drivers) do
+            for trackIndex, track in ipairs(Tracks) do
+                jobs[#jobs + 1] = {
+                    driverIndex = driverIndex, trackIndex = trackIndex, driver = driver, track = track, official = official,
+                }
+            end
         end
     end
     return jobs
@@ -39,10 +44,12 @@ end
 
 -- Does one run (an element of Simulator.jobs()) and returns its measurements:
 -- finished, lapTimes (one per completed lap), totalTime, bestLap (best lap after the first, nil if no lap was
--- completed), hits, fuelLeft (fraction of the tank), ranDry and the job itself.
+-- completed), hits, fuelLeft (fraction of the tank), ranDry, laps, pitStops, pitSeconds, official and the job itself.
 function Simulator.run(job)
+    local laps = job.official and job.track.officialLaps or job.track.laps
     local game = Game.new({
         track = job.track,
+        laps = laps,
         rivalCount = 0,
         playerShip = job.driver.ship,
         playerRocket = job.driver.rocket,
@@ -74,57 +81,86 @@ function Simulator.run(job)
         hits = game.player.ship.hitCount,
         fuelLeft = game.player.ship:getFuelRatio(), -- Fraction of the tank left at the end
         ranDry = game.player.ship.hasRunDry, -- Whether the tank was ever empty
+        laps = laps,
+        official = job.official,
+        pitStops = game.player.pitStop.stops, -- Stops in the pits
+        pitSeconds = game.player.pitStop.totalSeconds, -- Seconds spent in the pits
     }
 end
 
--- Returns the text of the report for a list of results (a summary table, then the details of every run).
+-- Returns the text of the report for a list of results: for the short races a summary table and the details of
+-- every run, and for the official races a summary table and the details.
 function Simulator.report(results)
     local lines = {}
     local function add(text)
         lines[#lines + 1] = text
     end
 
+    -- Results by kind of race, and by driver and track
+    local cells = { [false] = {}, [true] = {} }
+    for _, result in ipairs(results) do
+        cells[result.job.official][result.job.driverIndex .. ":" .. result.job.trackIndex] = result
+    end
+
+    -- A table with a row for every driver and a column for every track; describe(result) gives the text of a cell
+    local function addTable(official, describe)
+        local header = string.format("%-40s", "Driver (ship, rocket, skill)")
+        for _, track in ipairs(Tracks) do
+            header = header .. string.format("%-28s", track.name .. (official and " (" .. track.officialLaps .. " laps)" or ""))
+        end
+        add(header)
+
+        for driverIndex, driver in ipairs(Drivers) do
+            local row = string.format("%-40s", string.format("%s (%s, %s, %.2f)", driver.name, driver.ship, driver.rocket, driver.skill))
+            for trackIndex = 1, #Tracks do
+                local result = cells[official][driverIndex .. ":" .. trackIndex]
+                row = row .. string.format("%-28s", result and describe(result) or "-")
+            end
+            add(row)
+        end
+    end
+
+    -- The details of every run of a kind of race
+    local function addDetails(official)
+        for _, result in ipairs(results) do
+            if result.job.official == official then
+                local laps = {}
+                for _, lapTime in ipairs(result.lapTimes) do
+                    laps[#laps + 1] = formatTime(lapTime)
+                end
+                add(string.format("%s on %s: %s | total %s | %d hits | %d stops (%.1f s) | fuel left %d%%%s%s",
+                    result.job.driver.name, result.job.track.name, table.concat(laps, " "),
+                    formatTime(result.totalTime), result.hits, result.pitStops, result.pitSeconds,
+                    math.floor(result.fuelLeft * 100 + 0.5),
+                    result.ranDry and " (ran dry)" or "", result.finished and "" or " | DID NOT FINISH"))
+            end
+        end
+    end
+
     add("Starship Showdown - simulation report")
     add(string.format("Every driver races alone on every track, fixed step of 1/%d s.", math.floor(1 / DT + 0.5)))
-    add("The table shows the best lap after the first one (which starts from the grid) and the hits against obstacles.")
     add("")
-
-    local cells = {}
-    for _, result in ipairs(results) do
-        cells[result.job.driverIndex .. ":" .. result.job.trackIndex] = result
-    end
-
-    local header = string.format("%-40s", "Driver (ship, rocket, skill)")
-    for _, track in ipairs(Tracks) do
-        header = header .. string.format("%-26s", track.name)
-    end
-    add(header)
-
-    for driverIndex, driver in ipairs(Drivers) do
-        local row = string.format("%-40s", string.format("%s (%s, %s, %.2f)", driver.name, driver.ship, driver.rocket, driver.skill))
-        for trackIndex = 1, #Tracks do
-            local result = cells[driverIndex .. ":" .. trackIndex]
-            local cell = "-"
-            if result then
-                cell = result.finished and string.format("%s (%d hits)", formatTime(result.bestLap), result.hits) or "DNF"
-            end
-            row = row .. string.format("%-26s", cell)
-        end
-        add(row)
-    end
-
+    add("SHORT RACES (the laps of the track)")
+    add("The table shows the best lap after the first one (which starts from the grid) and the hits against obstacles.")
+    addTable(false, function(result)
+        return result.finished and string.format("%s (%d hits)", formatTime(result.bestLap), result.hits) or "DNF"
+    end)
     add("")
     add("Details: lap times, total time and hits of every run (the first lap starts from the grid)")
-    for _, result in ipairs(results) do
-        local laps = {}
-        for _, lapTime in ipairs(result.lapTimes) do
-            laps[#laps + 1] = formatTime(lapTime)
+    addDetails(false)
+
+    add("")
+    add("OFFICIAL RACES (they need pit stops)")
+    add("The table shows the total time and the number of stops, and a note if the tank ran dry.")
+    addTable(true, function(result)
+        if not result.finished then
+            return "DNF"
         end
-        add(string.format("%s on %s: %s | total %s | %d hits | fuel left %d%%%s%s",
-            result.job.driver.name, result.job.track.name, table.concat(laps, " "),
-            formatTime(result.totalTime), result.hits, math.floor(result.fuelLeft * 100 + 0.5),
-            result.ranDry and " (ran dry)" or "", result.finished and "" or " | DID NOT FINISH"))
-    end
+        return string.format("%s (%d stops)%s", formatTime(result.totalTime), result.pitStops, result.ranDry and " DRY" or "")
+    end)
+    add("")
+    add("Details: lap times, total time, hits, stops and fuel of every official race")
+    addDetails(true)
 
     return table.concat(lines, "\n")
 end
