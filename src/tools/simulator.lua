@@ -9,6 +9,7 @@ local AIController = require("src.controllers.ai")
 local Drivers = require("src.data.drivers")
 local Tracks = require("src.data.tracks")
 local formatTime = require("src.util.time")
+local Version = require("src.version")
 
 local Simulator = {} -- Declaration of an empty table named "Simulator"
 
@@ -137,7 +138,7 @@ function Simulator.report(results)
         end
     end
 
-    add("Starship Showdown - simulation report")
+    add("Starship Showdown v" .. Version .. " - simulation report")
     add(string.format("Every driver races alone on every track, fixed step of 1/%d s.", math.floor(1 / DT + 0.5)))
     add("")
     add("SHORT RACES (the laps of the track)")

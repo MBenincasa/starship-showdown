@@ -2,6 +2,7 @@
 local Fonts = require("src.fonts")
 local Race = require("src.config.race")
 local Screen = require("src.screen")
+local Version = require("src.version")
 
 -- Create a table named "Settings" to hold settings-related functions and values.
 local Settings = {}
@@ -138,6 +139,10 @@ function Settings:drawSettingsMenu()
     love.graphics.setFont(hintFont)
     love.graphics.setColor(DIM_COLOR)
     love.graphics.printf("Up / Down to move, Enter to select", panelX, y, PANEL_WIDTH, "center")
+
+    -- The version of the game, under the panel
+    love.graphics.setColor(DIM_COLOR)
+    love.graphics.printf("Starship Showdown v" .. Version, panelX, panelY + panelHeight + 12, PANEL_WIDTH, "center")
 
     love.graphics.setColor(1, 1, 1)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game

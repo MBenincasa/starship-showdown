@@ -6,6 +6,7 @@ local Runner = {} -- Declaration of an empty table named "Runner"
 
 local MODULES = {
     "tests.test_util",
+    "tests.test_version",
     "tests.test_commands",
     "tests.test_player",
     "tests.test_progress",

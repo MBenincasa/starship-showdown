@@ -3,6 +3,7 @@ local Ship = require("src.sim.ship")
 local Ships = require("src.data.ships")
 local Effects = require("src.config.effects")
 local Rockets = require("src.data.rockets")
+local Race = require("src.config.race")
 
 local DT = 1 / 60
 local stats = Ships.standard
@@ -12,7 +13,7 @@ local function drive(ship, seconds, throttle, steer, brake, dt)
     dt = dt or DT
     for _ = 1, math.floor(seconds / dt + 0.5) do
         if steer then ship:steer(steer) end
-        if throttle then ship:accelerate(throttle) end
+        if throttle then ship:accelerate(throttle * Race.FULL_THROTTLE) end -- throttle is a fraction here
         if brake then ship:brake(brake) end
         ship:update(dt)
     end
@@ -450,14 +451,14 @@ return {
             Helpers.equal(ship.flame, 0)
             for _ = 1, 30 do
                 ship:updateEffects(DT)
-                ship:accelerate(1)
+                ship:accelerate(100)
                 ship:update(DT)
             end
             Helpers.truthy(ship.flame > 0.9, "full flame at full throttle (" .. ship.flame .. ")")
 
             for _ = 1, 30 do
                 ship:updateEffects(DT)
-                ship:accelerate(0.4)
+                ship:accelerate(40)
                 ship:update(DT)
             end
             Helpers.near(ship.flame, 0.4, 0.05, "smaller with less throttle")
@@ -478,6 +479,33 @@ return {
                 ship:update(DT)
             end
             Helpers.truthy(ship.flame > 0.9)
+        end,
+    },
+    {
+        name = "the throttle goes from 0 to 100 and is limited to that range",
+        run = function()
+            Helpers.equal(Race.FULL_THROTTLE, 100)
+            local ship = Ship.new(0, 0, 0)
+            ship:accelerate()
+            Helpers.equal(ship.throttleInput, 100, "full throttle by default")
+            ship:accelerate(250)
+            Helpers.equal(ship.throttleInput, 100, "never above 100")
+            ship:accelerate(-20)
+            Helpers.equal(ship.throttleInput, 0, "never below 0")
+            ship:accelerate(35)
+            Helpers.equal(ship.throttleInput, 35)
+        end,
+    },
+    {
+        name = "the thrust and the fuel use follow the throttle in proportion",
+        run = function()
+            local half, full = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
+            half:accelerate(50)
+            full:accelerate(100)
+            half:update(DT)
+            full:update(DT)
+            Helpers.near(half:getSpeed(), full:getSpeed() / 2, 1e-9, "half the thrust")
+            Helpers.near(stats.tank - half.fuel, (stats.tank - full.fuel) / 2, 1e-9, "half the fuel")
         end,
     },
 }

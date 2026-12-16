@@ -2,6 +2,7 @@
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Scenes = require("src.scenes.manager")
+local Version = require("src.version")
 
 local TitleScene = {} -- Declaration of an empty table named "TitleScene"
 
@@ -43,6 +44,7 @@ function TitleScene.draw()
     love.graphics.setColor(DIM_COLOR)
     love.graphics.printf("Up / Down to select, Enter to confirm", 0, Screen.HEIGHT - 60, Screen.WIDTH, "center")
     love.graphics.printf("F9 - simulation tool", 0, Screen.HEIGHT - 60, Screen.WIDTH - 30, "right")
+    love.graphics.printf("v" .. Version, 30, Screen.HEIGHT - 60, 400, "left")
 
     love.graphics.setColor(WHITE)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game

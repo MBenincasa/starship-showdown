@@ -2,6 +2,7 @@
 -- The ship itself knows nothing about the keyboard: it only receives commands (see commands.lua).
 local Commands = require("src.controllers.commands")
 local Rockets = require("src.data.rockets")
+local Race = require("src.config.race")
 
 local KEYS = {
     left = { "left", "a" },
@@ -53,7 +54,7 @@ function PlayerController:decide(situation)
     end
 
     if isDown(KEYS.accelerate) then
-        commands.throttle = 1
+        commands.throttle = Race.FULL_THROTTLE -- With the keyboard the throttle is all or nothing
     elseif isDown(KEYS.brake) then
         commands.brake = 1
     end

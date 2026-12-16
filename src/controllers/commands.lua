@@ -14,7 +14,7 @@
 --
 -- commands has:
 --   steer       from -1 (full left) to 1 (full right)
---   throttle    from 0 (off) to 1 (full thrust)
+--   throttle    from 0 (off) to 100 (full thrust): the percentage of the thrust that is asked for
 --   brake       from 0 (off) to 1 (full braking)
 --   respawn     true to put the ship back at its starting point
 --   boost       true to use a boost, if the ship has one left

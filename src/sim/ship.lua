@@ -1,6 +1,7 @@
 local Ships = require("src.data.ships")
 local Effects = require("src.config.effects")
 local Rockets = require("src.data.rockets")
+local Race = require("src.config.race")
 
 -- Returns value limited to the range [min, max]
 local function clamp(value, min, max)
@@ -48,7 +49,7 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.rotation = self.spawnRotation -- Rotation angle of the ship in radians
     self.angularVelocity = 0 -- Current turn rate in radians per second
     self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
-    self.throttleInput = 0 -- Throttle command for the next update, from 0 to 1
+    self.throttleInput = 0 -- Throttle command for the next update, from 0 to Race.FULL_THROTTLE (100)
     self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
     self.clock = 0 -- The ship's own time, in seconds: it drives the visual effects and stops when the ship is not updated
     self.rocket = rocket or Rockets.find("balanced") -- The rocket fitted to the ship: it changes thrust, fuel use and looks
@@ -169,9 +170,9 @@ function Ship:steer(amount)
     self.steerInput = clamp(amount, -1, 1)
 end
 
--- Throttle command for the next update: 0 is off, 1 is full thrust
+-- Throttle command for the next update, from 0 (off) to 100 (full thrust)
 function Ship:accelerate(amount)
-    self.throttleInput = clamp(amount or 1, 0, 1)
+    self.throttleInput = clamp(amount or Race.FULL_THROTTLE, 0, Race.FULL_THROTTLE)
 end
 
 -- Brake command for the next update: 0 is off, 1 is full braking
@@ -211,14 +212,15 @@ function Ship:update(dt)
 
     -- Thrust along the heading: it burns fuel, and with an empty tank only a fraction of it is left
     if self.throttleInput > 0 then
-        local thrust = self.acceleration * self.rocket.thrust * self.throttleInput
+        local throttle = self.throttleInput / Race.FULL_THROTTLE -- From 0 to 1
+        local thrust = self.acceleration * self.rocket.thrust * throttle
         if self.fuel <= 0 then
             thrust = thrust * self.emptyThrust
         end
         self.velocity.x = self.velocity.x + forwardX * thrust * dt
         self.velocity.y = self.velocity.y + forwardY * thrust * dt
 
-        self.fuel = math.max(0, self.fuel - self.fuelUse * self.rocket.fuelUse * self.throttleInput * dt)
+        self.fuel = math.max(0, self.fuel - self.fuelUse * self.rocket.fuelUse * throttle * dt)
         if self.fuel <= 0 then
             self.hasRunDry = true
         end
@@ -260,7 +262,7 @@ function Ship:update(dt)
     self.boostTimeLeft = math.max(0, self.boostTimeLeft - dt)
 
     -- Exhaust trail and flame: only while thrusting or boosting
-    self.flameTarget = self.boostTimeLeft > 0 and 1 or self.throttleInput
+    self.flameTarget = self.boostTimeLeft > 0 and 1 or self.throttleInput / Race.FULL_THROTTLE
     if self.throttleInput > 0 or self.boostTimeLeft > 0 then
         table.insert(self.trail, { x = self.x, y = self.y, born = self.clock })
     end

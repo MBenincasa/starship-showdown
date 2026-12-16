@@ -44,7 +44,7 @@ local function throttleDriver()
         commands = Commands.new(),
         decide = function(self)
             local commands = Commands.clear(self.commands)
-            commands.throttle = 1
+            commands.throttle = 100
             return commands
         end,
     }

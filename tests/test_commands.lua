@@ -16,7 +16,7 @@ return {
         name = "clear switches everything off and reuses the same table",
         run = function()
             local commands = Commands.new()
-            commands.steer, commands.throttle, commands.brake, commands.respawn = 1, 1, 1, true
+            commands.steer, commands.throttle, commands.brake, commands.respawn = 1, 100, 1, true
             Helpers.equal(Commands.clear(commands), commands)
             Helpers.equal(commands.steer, 0)
             Helpers.equal(commands.throttle, 0)

@@ -1,5 +1,6 @@
 local AI = require("src.config.ai") -- Base tuning values of the AI driving (for skill 1)
 local Arena = require("src.config.arena")
+local Race = require("src.config.race")
 local Commands = require("src.controllers.commands")
 local PitStop = require("src.sim.pit_stop")
 local TWO_PI = 2 * math.pi
@@ -299,7 +300,7 @@ function AIController:decide(situation)
     if speed > allowedSpeed then
         commands.brake = 1
     elseif speed < cruiseSpeed then
-        commands.throttle = self.skill
+        commands.throttle = self.skill * Race.FULL_THROTTLE
     end
 
     return commands

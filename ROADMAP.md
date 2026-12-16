@@ -43,8 +43,8 @@ First versions already done (some will be replaced):
 - [x] Laps in the race setup and a first official race (15, 9 and 7 laps), with the AI refuelling at the pits. The race becomes 10 laps in 0.7.0.
 
 To do:
-- [ ] **Version number in the game**: shown on the title screen (and later in the options and the pause menu) and written in the simulation report. There is a single place where it is defined (`src/version.lua`) and a test checks that it matches `config.lua`.
-- [ ] **Throttle from 0 to 100**: the throttle becomes a number from 0 to 100 (today it is 0 to 1). Fuel, heat and the HUD use it. With the keyboard it is 0 or 100; with a gamepad (0.12.0) it follows the pressure of the trigger or of the stick.
+- [x] **Version number in the game**: shown on the title screen (and later in the options and the pause menu) and written in the simulation report. There is a single place where it is defined (`src/version.lua`) and a test checks that it matches `config.lua`.
+- [x] **Throttle from 0 to 100**: the throttle becomes a number from 0 to 100 (today it is 0 to 1). Fuel, heat and the HUD use it. With the keyboard it is 0 or 100; with a gamepad (0.12.0) it follows the pressure of the trigger or of the stick.
 - [ ] **Boost as a bar**, replacing the charges: holding the boost key drains an energy bar and makes the fuel burn faster, instead of a fixed cost. The bar recharges by itself while the boost is not used, and a lot during a pit stop.
 - [ ] Boost bar in the HUD.
 - [ ] **Engine heat**, see the design below. Heat gauge in the HUD.

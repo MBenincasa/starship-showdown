@@ -171,4 +171,38 @@ return {
             end)
         end,
     },
+    {
+        name = "the version number is drawn on the title screen and under the pause menu",
+        run = function()
+            local printed = {}
+            local realPrintf = love.graphics.printf
+            love.graphics.printf = function(text, ...)
+                printed[#printed + 1] = tostring(text)
+                return realPrintf(text, ...)
+            end
+            local ok, err = pcall(function()
+                local Version = require("src.version")
+                local Settings = require("src.settings")
+                App.setup()
+                frames(2)
+                local onTitle = false
+                for _, text in ipairs(printed) do
+                    if text == "v" .. Version then onTitle = true end
+                end
+                Helpers.truthy(onTitle, "on the title screen")
+
+                printed = {}
+                Settings.isMenuOpen = true
+                Settings:drawSettingsMenu()
+                Settings.isMenuOpen = false
+                local underMenu = false
+                for _, text in ipairs(printed) do
+                    if text:find(Version, 1, true) then underMenu = true end
+                end
+                Helpers.truthy(underMenu, "under the pause menu")
+            end)
+            love.graphics.printf = realPrintf
+            if not ok then error(err, 0) end
+        end,
+    },
 }

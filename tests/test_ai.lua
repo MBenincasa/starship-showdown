@@ -27,7 +27,7 @@ return {
         run = function()
             local commands = AIController.new(1):decide(situation(500, 800, { { 500, 100 } }))
             Helpers.near(commands.steer, 0, 1e-6)
-            Helpers.equal(commands.throttle, 1)
+            Helpers.equal(commands.throttle, 100)
             Helpers.equal(commands.brake, 0)
         end,
     },
@@ -54,7 +54,7 @@ return {
         name = "a less skilled driver uses less throttle and cruises slower",
         run = function()
             local slow = AIController.new(0.5):decide(situation(500, 800, { { 500, 100 } }))
-            Helpers.equal(slow.throttle, 0.5)
+            Helpers.equal(slow.throttle, 50)
 
             local seen = situation(500, 800, { { 500, 100 } })
             seen.ship.velocity.y = -200 -- Above half of the top speed: it just coasts
