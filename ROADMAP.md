@@ -13,7 +13,7 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 - Fuel and heat depend on how hard the throttle is pressed, never on how fast the ship goes.
 - With the keyboard the throttle is 0 or 100, and the analog input comes with the gamepad.
 - The official race is 10 laps and can be won with 1, 2 or 3 stops, and there is no limit to the stops or to the changes of rocket. The 2-stop and 3-stop strategies are the standard ones, the 1-stop is a bold gamble.
-- There are no time penalties in the game. What the player loses comes from the physics and from the position.
+- There are no time penalties in the game, except the 3 seconds of the respawn. What the player loses comes from the physics and from the position.
 - The game is competitive, against the AI or against other players: skill and strategy both matter.
 - Everything on the screen must be easy to understand at a glance, also for a player who is competing hard.
 - The simulation is deterministic: the same commands always give the same race, and the tests check it. This also prepares saved races, replays, ghosts and online play.
@@ -52,7 +52,7 @@ First versions already done (some will be replaced):
 - [x] **Throttle from 0 to 100**: fuel, heat and the HUD use it.
 
 To do:
-- [ ] **Respawn without a time penalty**: the ship comes back near the last checkpoint it reached, stopped and facing the next one. The 5 seconds go away, and the texts that mention them. The penalty is not a time one, see the design below.
+- [x] **Respawn at the last checkpoint**: the ship comes back at the last checkpoint it reached, stopped and facing the next one (at the start before the first one), with a penalty of 3 seconds, which is the only time penalty of the game.
 - [ ] **Boost as a bar**, replacing the charges: holding the boost key drains an energy bar and makes the fuel burn faster, instead of a fixed cost. The bar recharges by itself while the boost is not used, and a lot during a pit stop. Boost bar in the HUD.
 - [ ] **Engine heat**, see the design below. Heat gauge in the HUD.
 - [ ] **Weight of the fuel**: the more fuel in the tank, the less the ship accelerates and the lower its top speed.
@@ -66,7 +66,7 @@ To do:
 - **Weight of the fuel**: a full tank slows the ship down, an almost empty one makes it lighter and faster. It is the reason why a lighter tank can be worth a stop.
 - **Boost**: an energy bar. While the key is held it adds thrust and raises the speed limit, and it multiplies the fuel use. When it is not used the bar fills up slowly, and the pit stop fills it a lot. How much boost is available depends on the rocket.
 - **Engine heat**: it works like the wear of the tyres in Formula 1. It rises when the throttle is above a threshold (provisionally 50, so from about 51 to 100) and falls when it is below it. The curve is not linear: it rises faster the closer to 100 the throttle is, and falls faster the closer to 0. The boost heats much more. The hotter the engine, the less thrust it gives. In the pits it goes down in a short time. Every rocket has its own way of heating up and cooling down, its own threshold and a different heat that it can stand.
-- **Respawn**: the ship comes back near the last checkpoint it reached, stopped and facing the next one. The penalty is not time: provisionally the boost bar is emptied and a part of the fuel is lost. It is tuned with the simulation so that using it on purpose never pays, and so that a real mistake is not punished hard.
+- **Respawn**: the ship comes back at the last checkpoint it reached, stopped and facing the next one. The penalty is 3 seconds, enough to keep it from being a way to gain time (the ship is also back at a standstill) but not enough to punish a real mistake hard.
 - **Pit area**: it is only an area where ships can stop. There is no lane, no entry or exit and no speed limit. A ship can stop with any orientation and in any point of the area, as long as there is space (ships that are already stopped take space, which matters once ships collide).
 - **Pit stop**: the player enters the pit area and slows down under a limit that is low but not zero (provisionally 60 px/s, about a fifth of the top speed), and presses the pit key to start. The services go one after the other:
   1. **Cooling**, or the **change of engine** if one was planned (with `E`). Cooling takes a short time that does not weigh much; the change of engine takes a little longer. In both cases the ship waits and cannot leave, so changing the engine or not is never decided by the length of the stop but by the rockets. The times can differ from one rocket to another.
@@ -133,7 +133,7 @@ Racing against others changes with contact between ships.
 - [ ] **Collisions between ships**: they bump and push each other, with an effect on speed. A ship that is stopped in the pit area takes space.
 - [ ] **Slipstream**: following another ship closely gives a bonus, which makes overtaking a tactical choice.
 - [ ] The simulation tool also measures races with several drivers, because with contact the lap times of a driver alone are no longer enough.
-- No rules based on time penalties: gates cannot be skipped, and the pit area has no speed limit.
+- No rules based on time penalties: gates cannot be skipped, and the pit area has no speed limit. The respawn is the only penalty.
 
 ## 0.12.0 - Driving styles and AI
 - [ ] **Drivers with personality**: braking courage, preferred line, how they use the sliding, consistency and small mistakes, how they use the boost and the heat, how much they risk.

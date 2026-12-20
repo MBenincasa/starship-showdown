@@ -2,7 +2,7 @@
 return {
     COUNTDOWN_SECONDS = 3, -- Seconds of "3-2-1" before the race starts.
     GO_BANNER_SECONDS = 1, -- Seconds the "GO!" text stays on screen.
-    RESPAWN_PENALTY_SECONDS = 5, -- Seconds added to the current split time each time the player respawns.
+    RESPAWN_PENALTY_SECONDS = 3, -- Seconds added to the race time each time a racer respawns: the only time penalty of the game.
     MAX_FRAME_TIME = 1 / 30, -- Longest frame time (seconds) the simulation accepts: a lag spike can't make ships skip checkpoints.
 
     FULL_THROTTLE = 100, -- The throttle goes from 0 to this value: it is the percentage of the thrust that is asked for.

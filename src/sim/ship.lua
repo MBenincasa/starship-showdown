@@ -104,11 +104,12 @@ function Ship:getFuelRatio()
     return self.fuel / self.tank
 end
 
--- Puts the ship back at its starting point, stopped and facing the starting direction
-function Ship:respawn()
-    self.x = self.spawnX
-    self.y = self.spawnY
-    self.rotation = self.spawnRotation
+-- Puts the ship back, stopped, at the given place and rotation. Without them it is its starting point, facing the
+-- starting direction.
+function Ship:respawn(x, y, rotation)
+    self.x = x or self.spawnX
+    self.y = y or self.spawnY
+    self.rotation = rotation or self.spawnRotation
     self.angularVelocity = 0
     self.velocity = { x = 0, y = 0 }
     self.trail = {}

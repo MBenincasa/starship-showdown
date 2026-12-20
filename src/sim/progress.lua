@@ -122,6 +122,26 @@ function Progress:getCompletion(ship)
     return passed + fraction
 end
 
+-- Returns where a racer comes back after a respawn: the last checkpoint it reached, facing the next one
+-- (x, y, rotation). Before the first checkpoint of the race there is none, and it returns nil: the racer
+-- goes back to its starting place.
+function Progress:getRespawnPoint()
+    local count = #self.checkpoints
+    local lastIndex
+    if self.currentCheckpointIndex > 1 then
+        lastIndex = self.currentCheckpointIndex - 1
+    elseif self.lap > 1 then
+        lastIndex = count -- The last one of the lap before
+    end
+    if not lastIndex then
+        return nil
+    end
+
+    local last = self.checkpoints[lastIndex]
+    local following = self.checkpoints[self.currentCheckpointIndex]
+    return last.x, last.y, math.atan2(following.x - last.x, -(following.y - last.y)) -- Rotation 0 faces up
+end
+
 -- Returns the total time of the completed laps (penalties included).
 function Progress:getTotalTime()
     local total = 0

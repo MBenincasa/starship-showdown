@@ -508,4 +508,18 @@ return {
             Helpers.near(stats.tank - half.fuel, (stats.tank - full.fuel) / 2, 1e-9, "half the fuel")
         end,
     },
+    {
+        name = "a respawn can put the ship at any place and rotation, stopped",
+        run = function()
+            local ship = Ship.new(100, 100, 0)
+            drive(ship, 1, 1, 1)
+            ship:respawn(700, 400, 1.5)
+            Helpers.equal(ship.x, 700)
+            Helpers.equal(ship.y, 400)
+            Helpers.equal(ship.rotation, 1.5)
+            Helpers.equal(ship:getSpeed(), 0)
+            Helpers.equal(ship.angularVelocity, 0)
+            Helpers.truthy(ship.isRespawned)
+        end,
+    },
 }

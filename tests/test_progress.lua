@@ -152,4 +152,37 @@ return {
             Helpers.truthy(progress:getCompletion({ x = 150, y = 100 }) > progress:getCompletion({ x = 100, y = 100 }), "halfway to the second")
         end,
     },
+    {
+        name = "before the first checkpoint there is no respawn point: the racer goes back to the start",
+        run = function()
+            local progress = newProgress()
+            Helpers.equal(progress:getRespawnPoint(), nil)
+        end,
+    },
+    {
+        name = "after a checkpoint the respawn point is that checkpoint, facing the next one",
+        run = function()
+            local progress, checkpoints = newProgress()
+            progress:update(at(checkpoints[1]))
+            local x, y, rotation = progress:getRespawnPoint()
+            Helpers.equal(x, checkpoints[1].x)
+            Helpers.equal(y, checkpoints[1].y)
+            Helpers.near(rotation, math.pi / 2, 1e-9, "the next checkpoint is on the right, and rotation 0 faces up")
+
+            progress:update(at(checkpoints[2]))
+            x, y = progress:getRespawnPoint()
+            Helpers.equal(x, checkpoints[2].x)
+        end,
+    },
+    {
+        name = "at the start of a new lap the respawn point is the last checkpoint of the lap before",
+        run = function()
+            local progress, checkpoints = newProgress(3)
+            driveLap(progress, checkpoints, { 1, 1, 1 })
+            Helpers.equal(progress.currentCheckpointIndex, 1)
+            local x, y, rotation = progress:getRespawnPoint()
+            Helpers.equal(x, checkpoints[3].x)
+            Helpers.near(rotation, -math.pi / 2, 1e-9, "the first checkpoint is on the left")
+        end,
+    },
 }

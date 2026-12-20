@@ -1,6 +1,7 @@
 local Helpers = require("tests.helpers")
 local Game = require("src.sim.game")
 local AIController = require("src.controllers.ai")
+local Commands = require("src.controllers.commands")
 local Tracks = require("src.data.tracks")
 local Race = require("src.config.race")
 local Arena = require("src.config.arena")
@@ -193,6 +194,70 @@ return {
                     Helpers.equal(#racer.progress.lapTimes, track.officialLaps, label .. " laps")
                     Helpers.truthy(racer.pitStop.stops >= 2 and racer.pitStop.stops <= 3, label .. " stopped " .. racer.pitStop.stops .. " times")
                     Helpers.falsy(racer.ship.hasRunDry, label .. " ran out of fuel")
+                end
+            end
+        end,
+    },
+    {
+        name = "the respawn puts the ship at the last checkpoint reached, facing the next one, with the penalty of 3 seconds",
+        run = function()
+            local track = Tracks[1]
+            local controller = { commands = Commands.new(), respawn = false }
+            function controller:decide()
+                local commands = Commands.clear(self.commands)
+                commands.respawn = self.respawn
+                self.respawn = false
+                return commands
+            end
+            local game = Game.new({ track = track, rivalCount = 0, playerController = controller })
+            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
+                game:update(DT)
+            end
+            local racer = game.player
+            local ship, progress = racer.ship, racer.progress
+
+            -- Before the first checkpoint: back to the grid
+            ship.x, ship.y = 1500, 900
+            ship.velocity.x = 200
+            controller.respawn = true
+            game:update(DT)
+            Helpers.equal(ship.x, ship.spawnX)
+            Helpers.equal(ship.y, ship.spawnY)
+
+            -- After the first checkpoint: back to it, facing the second
+            progress.currentCheckpointIndex = 2
+            ship.x, ship.y = 1500, 900
+            ship.velocity.x = 200
+            local before = progress:getElapsedTime()
+            controller.respawn = true
+            game:update(DT)
+            local first, second = track.checkpoints[1], track.checkpoints[2]
+            Helpers.equal(ship.x, first.x)
+            Helpers.equal(ship.y, first.y)
+            Helpers.near(ship.rotation, math.atan2(second.x - first.x, -(second.y - first.y)), 1e-9)
+            Helpers.equal(ship:getSpeed(), 0)
+            Helpers.near(progress:getElapsedTime() - before, DT + Race.RESPAWN_PENALTY_SECONDS, 1e-6)
+            Helpers.equal(Race.RESPAWN_PENALTY_SECONDS, 3)
+        end,
+    },
+    {
+        name = "using the respawn on purpose never pays: the penalty costs more than the distance it can save",
+        run = function()
+            -- The most that a respawn can save is to skip going back to the target from far away. In the arena the
+            -- farthest point from a checkpoint is its diagonal: even there, flying it takes less than the penalty plus
+            -- the start from standstill.
+            local Arena = require("src.config.arena")
+            local diagonal = math.sqrt(Arena.WIDTH ^ 2 + Arena.HEIGHT ^ 2)
+            local ship = require("src.sim.ship").new(0, 0, 0)
+            local cruise = ship.maxSpeed * 0.9
+            local flyingTime = diagonal / cruise
+            Helpers.truthy(flyingTime > Race.RESPAWN_PENALTY_SECONDS, "the longest flight takes " .. flyingTime .. " s")
+            -- On a leg of the tracks (the normal case) the respawn always loses time
+            for _, track in ipairs(Tracks) do
+                for index, checkpoint in ipairs(track.checkpoints) do
+                    local following = track.checkpoints[index % #track.checkpoints + 1]
+                    local leg = math.sqrt((following.x - checkpoint.x) ^ 2 + (following.y - checkpoint.y) ^ 2)
+                    Helpers.truthy(leg / cruise < flyingTime, track.name .. ": a leg is shorter than the arena")
                 end
             end
         end,

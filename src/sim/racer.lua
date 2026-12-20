@@ -21,8 +21,8 @@ function Racer.new(name, color, ship, progress, controller)
     return self
 end
 
--- Sends the commands decided by a driver to the ship.
-local function applyCommands(ship, commands)
+-- Sends the commands decided by a driver to the ship. progress tells where a respawn puts the ship back.
+local function applyCommands(ship, commands, progress)
     ship:steer(commands.steer)
     if commands.throttle > 0 then
         ship:accelerate(commands.throttle)
@@ -31,7 +31,7 @@ local function applyCommands(ship, commands)
         ship:brake(commands.brake)
     end
     if commands.respawn then
-        ship:respawn()
+        ship:respawn(progress:getRespawnPoint()) -- The last checkpoint reached, or the start if there is none
     end
     if commands.boost then
         ship:boost()
@@ -63,7 +63,7 @@ function Racer:update(dt, race)
         return
     end
 
-    applyCommands(self.ship, commands)
+    applyCommands(self.ship, commands, self.progress)
 
     self.ship:update(dt) -- Update the ship's physics based on the delta time (dt)
     self.ship:keepInside(0, 0, Arena.WIDTH, Arena.HEIGHT) -- Ships bounce off the edges of the arena
