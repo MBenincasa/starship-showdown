@@ -148,27 +148,6 @@ return {
         end,
     },
     {
-        name = "racers start with all their boosts and get them back at the start of every lap",
-        run = function()
-            local game = newGame(1, 0)
-            local ship = game.player.ship
-            Helpers.equal(ship.boostsLeft, ship.boostCharges)
-
-            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
-                game:update(DT)
-            end
-            ship.boostsLeft = 0 -- Pretend the boosts of the first lap have been used
-            local progress = game.player.progress
-            local guard = 0
-            while progress.lap == 1 and guard < 60 * 60 do
-                game:update(DT)
-                guard = guard + 1
-            end
-            Helpers.equal(progress.lap, 2)
-            Helpers.equal(ship.boostsLeft, ship.boostCharges, "the boosts are back")
-        end,
-    },
-    {
         name = "the chosen rocket is fitted to the player and every driver gets the rocket of its data",
         run = function()
             local game = Game.new({ track = Tracks[1], rivalCount = 3, playerRocket = "sprint", playerController = AIController.new(0.9) })
@@ -260,6 +239,22 @@ return {
                     Helpers.truthy(leg / cruise < flyingTime, track.name .. ": a leg is shorter than the arena")
                 end
             end
+        end,
+    },
+    {
+        name = "the boost bar recharges by itself during a race",
+        run = function()
+            local game = newGame(1, 0)
+            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
+                game:update(DT)
+            end
+            local ship = game.player.ship
+            Helpers.equal(ship.boostEnergy, ship.boostCapacity, "a full bar at the start")
+            ship.boostEnergy = 10
+            for _ = 1, math.floor(5 / DT) do
+                game:update(DT)
+            end
+            Helpers.near(ship.boostEnergy, 10 + 5 * ship.boostRecharge, 1)
         end,
     },
 }

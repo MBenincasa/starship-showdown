@@ -9,12 +9,13 @@ local DT = 1 / 60
 local stats = Ships.standard
 
 -- Advances a ship for the given seconds with a fixed set of commands
-local function drive(ship, seconds, throttle, steer, brake, dt)
+local function drive(ship, seconds, throttle, steer, brake, dt, boost)
     dt = dt or DT
     for _ = 1, math.floor(seconds / dt + 0.5) do
         if steer then ship:steer(steer) end
         if throttle then ship:accelerate(throttle * Race.FULL_THROTTLE) end -- throttle is a fraction here
         if brake then ship:brake(brake) end
+        if boost then ship:boost() end
         ship:update(dt)
     end
 end
@@ -292,120 +293,6 @@ return {
         end,
     },
     {
-        name = "a boost adds speed in the direction the ship faces, uses a charge and burns fuel",
-        run = function()
-            local ship = Ship.new(0, 0, 0) -- Facing up
-            Helpers.truthy(ship:boost())
-            Helpers.near(ship.velocity.y, -stats.boostImpulse, 1e-9)
-            Helpers.near(ship.velocity.x, 0, 1e-9)
-            Helpers.equal(ship.boostsLeft, stats.boostCharges - 1)
-            Helpers.equal(ship.boostCount, 1)
-            Helpers.near(ship.fuel, stats.tank - stats.boostFuel, 1e-9)
-            Helpers.truthy(ship:isBoosting())
-        end,
-    },
-    {
-        name = "a boost follows the heading when the ship faces another way",
-        run = function()
-            local ship = Ship.new(0, 0, math.pi / 2) -- Facing right
-            ship:boost()
-            Helpers.near(ship.velocity.x, stats.boostImpulse, 1e-9)
-            Helpers.near(ship.velocity.y, 0, 1e-9)
-        end,
-    },
-    {
-        name = "a boost needs a charge: when they are over, nothing happens",
-        run = function()
-            local ship = Ship.new(0, 0, 0)
-            for _ = 1, stats.boostCharges do
-                Helpers.truthy(ship:boost())
-            end
-            local speed, fuel = ship:getSpeed(), ship.fuel
-            Helpers.falsy(ship:boost())
-            Helpers.equal(ship:getSpeed(), speed)
-            Helpers.equal(ship.fuel, fuel)
-        end,
-    },
-    {
-        name = "a boost needs enough fuel",
-        run = function()
-            local ship = Ship.new(0, 0, 0)
-            ship.fuel = stats.boostFuel - 1
-            Helpers.falsy(ship:boost())
-            Helpers.equal(ship.fuel, stats.boostFuel - 1)
-            Helpers.equal(ship.boostsLeft, stats.boostCharges)
-        end,
-    },
-    {
-        name = "refillBoost gives all the boosts back, and a respawn does not",
-        run = function()
-            local ship = Ship.new(0, 0, 0)
-            ship:boost()
-            ship:respawn()
-            Helpers.equal(ship.boostsLeft, stats.boostCharges - 1)
-            ship:refillBoost()
-            Helpers.equal(ship.boostsLeft, stats.boostCharges)
-        end,
-    },
-    {
-        name = "right after a boost the speed limit is higher, then it drops back to the normal one",
-        run = function()
-            local ship = Ship.new(0, 0, 0)
-            ship.velocity.y = -stats.maxSpeed
-            ship:boost()
-            ship:accelerate()
-            ship:update(DT)
-            Helpers.truthy(ship:getSpeed() > stats.maxSpeed + 50, "faster than the normal top speed (" .. ship:getSpeed() .. ")")
-            Helpers.truthy(ship:getSpeed() <= stats.maxSpeed + stats.boostSpeedBonus + 1e-9, "but within the raised limit")
-
-            drive(ship, stats.boostDuration + 1, 1)
-            Helpers.truthy(ship:getSpeed() <= stats.maxSpeed + 1e-6, "back to the normal limit")
-            Helpers.falsy(ship:isBoosting())
-        end,
-    },
-    {
-        name = "a boost gets the ship further in the same time",
-        run = function()
-            local plain, boosted = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
-            drive(plain, 2, 1)
-            drive(boosted, 2, 1)
-            boosted:boost()
-            drive(plain, 2, 1)
-            drive(boosted, 2, 1)
-            Helpers.truthy(boosted.y < plain.y - 20, "the boosted ship is more than 20 px ahead (" .. (plain.y - boosted.y) .. ")")
-        end,
-    },
-    {
-        name = "fuel is burnt by the throttle and the boost, never by the speed",
-        run = function()
-            local slow, fast = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
-            fast.velocity.y = -250
-            drive(slow, 1, 1)
-            drive(fast, 1, 1)
-            Helpers.near(slow.fuel, fast.fuel, 1e-9, "the same throttle burns the same at any speed")
-
-            local slowBoost, fastBoost = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
-            fastBoost.velocity.y = -250
-            slowBoost:boost()
-            fastBoost:boost()
-            Helpers.near(slowBoost.fuel, fastBoost.fuel, 1e-9, "the same boost costs the same at any speed")
-
-            local coasting = Ship.new(0, 0, 0)
-            coasting.velocity.y = -250
-            drive(coasting, 1)
-            Helpers.equal(coasting.fuel, stats.tank, "a ship that is fast but not accelerating burns nothing")
-        end,
-    },
-    {
-        name = "the exhaust trail goes on while a boost lasts, even without throttle",
-        run = function()
-            local ship = Ship.new(0, 0, 0)
-            ship:boost()
-            ship:update(DT)
-            Helpers.truthy(#ship.trail >= 1)
-        end,
-    },
-    {
         name = "the default rocket is the balanced one",
         run = function()
             Helpers.equal(Ship.new(0, 0, 0).rocket, Rockets.find("balanced"))
@@ -470,18 +357,6 @@ return {
         end,
     },
     {
-        name = "a boost gives a full flame even without throttle",
-        run = function()
-            local ship = Ship.new(0, 0, 0)
-            ship:boost()
-            for _ = 1, 20 do
-                ship:updateEffects(DT)
-                ship:update(DT)
-            end
-            Helpers.truthy(ship.flame > 0.9)
-        end,
-    },
-    {
         name = "the throttle goes from 0 to 100 and is limited to that range",
         run = function()
             Helpers.equal(Race.FULL_THROTTLE, 100)
@@ -520,6 +395,155 @@ return {
             Helpers.equal(ship:getSpeed(), 0)
             Helpers.equal(ship.angularVelocity, 0)
             Helpers.truthy(ship.isRespawned)
+        end,
+    },
+    {
+        name = "a boost starts with a small leap that costs a little energy",
+        run = function()
+            local ship = Ship.new(0, 0, 0) -- Facing up
+            ship:boost()
+            ship:update(DT)
+            Helpers.truthy(ship.boostActive)
+            Helpers.equal(ship.boostCount, 1)
+            Helpers.truthy(-ship.velocity.y >= stats.boostKick, "the leap: " .. -ship.velocity.y)
+            Helpers.near(ship.boostEnergy, stats.boostCapacity - stats.boostKickCost - stats.boostDrain * DT, 1e-9)
+        end,
+    },
+    {
+        name = "the boost follows the heading of the ship",
+        run = function()
+            local ship = Ship.new(0, 0, math.pi / 2) -- Facing right
+            ship:boost()
+            ship:update(DT)
+            Helpers.truthy(ship.velocity.x >= stats.boostKick)
+            Helpers.near(ship.velocity.y, 0, 1e-9)
+        end,
+    },
+    {
+        name = "holding the boost drains the bar at its own rate until it is empty, and then it stops",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, 1, nil, nil, nil, nil, true)
+            Helpers.near(ship.boostEnergy, stats.boostCapacity - stats.boostKickCost - stats.boostDrain, 1, "after a second")
+            drive(ship, 2, nil, nil, nil, nil, true)
+            Helpers.falsy(ship.boostActive, "no more boost")
+            Helpers.truthy(ship.boostLocked)
+            Helpers.truthy(ship.boostEnergy < stats.boostMinEnergy)
+        end,
+    },
+    {
+        name = "after the bar goes empty the boost stays locked until it has recharged a little",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.boostEnergy = 0
+            ship:boost()
+            ship:update(DT)
+            Helpers.falsy(ship.boostActive, "locked")
+            drive(ship, stats.boostMinEnergy / stats.boostRecharge + 0.5)
+            ship:boost()
+            ship:update(DT)
+            Helpers.truthy(ship.boostActive, "it can boost again")
+        end,
+    },
+    {
+        name = "the bar recharges by itself when the boost is not used, and never above its size",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.boostEnergy = 0
+            drive(ship, 5)
+            Helpers.near(ship.boostEnergy, 5 * stats.boostRecharge, 0.5)
+            drive(ship, 30)
+            Helpers.equal(ship.boostEnergy, stats.boostCapacity)
+        end,
+    },
+    {
+        name = "a boost gives more thrust, and the engine runs at full throttle even if the throttle is off",
+        run = function()
+            local plain, boosted, withoutThrottle = Ship.new(0, 0, 0), Ship.new(0, 0, 0), Ship.new(0, 0, 0)
+            drive(plain, 1.5, 1)
+            drive(boosted, 1.5, 1, nil, nil, nil, true)
+            drive(withoutThrottle, 1.5, nil, nil, nil, nil, true)
+            Helpers.truthy(boosted:getSpeed() > plain:getSpeed() + 30, "faster with the boost")
+            Helpers.near(withoutThrottle:getSpeed(), boosted:getSpeed(), 1e-6, "the boost does not need the throttle")
+        end,
+    },
+    {
+        name = "while boosting the speed limit is higher, and it drops back to the normal one after the boost",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.velocity.y = -stats.maxSpeed
+            drive(ship, 1, 1, nil, nil, nil, true)
+            Helpers.truthy(ship:getSpeed() > stats.maxSpeed + 40, "above the normal limit (" .. ship:getSpeed() .. ")")
+            Helpers.truthy(ship:getSpeed() <= stats.maxSpeed + stats.boostSpeedBonus + 1e-9, "within the raised limit")
+            drive(ship, stats.boostDecay + 1, 1)
+            Helpers.truthy(ship:getSpeed() <= stats.maxSpeed + 1e-6, "back to the normal limit")
+        end,
+    },
+    {
+        name = "the boost burns the fuel faster, always by the same factor and at any speed",
+        run = function()
+            local plain, boosted, fast = Ship.new(0, 0, 0), Ship.new(0, 0, 0), Ship.new(0, 0, 0)
+            fast.velocity.y = -250
+            drive(plain, 1, 1)
+            drive(boosted, 1, 1, nil, nil, nil, true)
+            drive(fast, 1, 1, nil, nil, nil, true)
+            Helpers.near(stats.tank - boosted.fuel, (stats.tank - plain.fuel) * stats.boostFuelFactor, 1e-6)
+            Helpers.near(boosted.fuel, fast.fuel, 1e-9, "the speed does not matter")
+        end,
+    },
+    {
+        name = "without fuel there is no boost",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.fuel = 0
+            ship:boost()
+            ship:update(DT)
+            Helpers.falsy(ship.boostActive)
+        end,
+    },
+    {
+        name = "a respawn does not refill the boost bar",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.boostEnergy = 30
+            ship:respawn()
+            Helpers.equal(ship.boostEnergy, 30)
+        end,
+    },
+    {
+        name = "a boost gets the ship further in the same time",
+        run = function()
+            local plain, boosted = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
+            drive(plain, 4, 1)
+            drive(boosted, 2, 1, nil, nil, nil, true)
+            drive(boosted, 2, 1)
+            Helpers.truthy(boosted.y < plain.y - 20, "the boosted ship is more than 20 px ahead (" .. (plain.y - boosted.y) .. ")")
+        end,
+    },
+    {
+        name = "tapping the boost key gives a leap every time and costs the energy of the leap",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            for _ = 1, 3 do
+                ship:boost()
+                ship:update(DT)
+                ship:update(DT) -- A frame without boost between two taps
+            end
+            Helpers.equal(ship.boostCount, 3)
+            Helpers.near(ship.boostEnergy, stats.boostCapacity - 3 * stats.boostKickCost, 2)
+        end,
+    },
+    {
+        name = "the exhaust trail and the flame go on while boosting, even without throttle",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            for _ = 1, 20 do
+                ship:updateEffects(DT)
+                ship:boost()
+                ship:update(DT)
+            end
+            Helpers.truthy(#ship.trail >= 1)
+            Helpers.truthy(ship.flame > 0.9)
         end,
     },
 }

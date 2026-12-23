@@ -5,4 +5,5 @@ return {
     REFUEL_RATE = 20,            -- Fuel put in the tank per second
     ROCKET_CHANGE_SECONDS = 3,   -- Extra seconds to fit another rocket
     MIN_FUEL = 0.5,              -- Less fuel than this to take is not worth a stop
+    BOOST_RECHARGE_RATE = 50,    -- Boost energy put back in the bar per second while the ship is stopped in the pits
 }

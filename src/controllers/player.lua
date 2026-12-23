@@ -34,7 +34,6 @@ PlayerController.__index = PlayerController
 function PlayerController.new()
     local self = setmetatable({}, PlayerController)
     self.wasRespawnDown = false -- Respawn triggers once per key press, not on every frame
-    self.wasBoostDown = false -- And so does the boost
     self.fuelLevel = 1 -- Position in FUEL_LEVELS of the fuel to take at the pits
     self.rocketChoice = 0 -- 0 keeps the rocket, 1 and above are positions in the list of rockets
     self.wasPitFuelDown = false
@@ -63,9 +62,7 @@ function PlayerController:decide(situation)
     commands.respawn = isRespawnDown and not self.wasRespawnDown
     self.wasRespawnDown = isRespawnDown
 
-    local isBoostDown = isDown(KEYS.boost)
-    commands.boost = isBoostDown and not self.wasBoostDown
-    self.wasBoostDown = isBoostDown
+    commands.boost = isDown(KEYS.boost) -- The boost lasts as long as the key is held
 
     -- The plan for the pits: one key chooses how much to fill the tank, the other the rocket to fit
     local isPitFuelDown = isDown(KEYS.pitFuel)

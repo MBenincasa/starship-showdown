@@ -233,4 +233,17 @@ return {
             end
         end,
     },
+    {
+        name = "a stop in the pits fills the boost bar quickly",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(20)
+            ship.boostEnergy = 0
+            stop:tryStart(zone, ship, plan(1))
+            stop:update(ship, 1)
+            Helpers.near(ship.boostEnergy, Pit.BOOST_RECHARGE_RATE * 1, 1e-9)
+            stop:update(ship, 100)
+            Helpers.equal(ship.boostEnergy, ship.boostCapacity)
+        end,
+    },
 }

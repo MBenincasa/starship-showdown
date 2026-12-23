@@ -44,7 +44,7 @@ Goal: the systems that make a stint a mix of fuel, boost, engine heat and change
 First versions already done (some will be replaced):
 - [x] **Fuel tank**: consumption depends on how much you accelerate. With an empty tank the thrust drops a lot, but you can still reach the pits.
 - [x] Fuel gauge in the HUD.
-- [x] **Boost**, first version: 2 charges per lap, with a fixed fuel cost. It is replaced by the boost bar.
+- [x] **Boost**, first version: 2 charges per lap, with a fixed fuel cost. It was replaced by the boost bar.
 - [x] **Rockets**: three types (Sprint, Balanced, Cruiser) with different thrust and fuel use, easy to recognize (nozzles and flame), shown in the HUD and chosen in the race setup. They get all their stats in 0.7.0.
 - [x] **Pit stop**, first version: a pit zone on every track where a stopped ship is serviced automatically. It is replaced by the interactive stop.
 - [x] Laps in the race setup and a first official race (15, 9 and 7 laps), with the AI refuelling at the pits. The race becomes 10 laps in 0.8.0.
@@ -53,7 +53,7 @@ First versions already done (some will be replaced):
 
 To do:
 - [x] **Respawn at the last checkpoint**: the ship comes back at the last checkpoint it reached, stopped and facing the next one (at the start before the first one), with a penalty of 3 seconds, which is the only time penalty of the game.
-- [ ] **Boost as a bar**, replacing the charges: holding the boost key drains an energy bar and makes the fuel burn faster, instead of a fixed cost. The bar recharges by itself while the boost is not used, and a lot during a pit stop. Boost bar in the HUD.
+- [x] **Boost as a bar**, replacing the charges: holding the boost key drains an energy bar and makes the fuel burn faster, instead of a fixed cost. The bar recharges by itself while the boost is not used, and a lot during a pit stop. Boost bar in the HUD.
 - [ ] **Engine heat**, see the design below. Heat gauge in the HUD.
 - [ ] **Weight of the fuel**: the more fuel in the tank, the less the ship accelerates and the lower its top speed.
 - [ ] **Speed bar and acceleration bar** in the HUD: the speed against the top speed, and the acceleration the ship gives now against the one it could give, which falls when the engine is hot or the tank is full.
@@ -64,7 +64,7 @@ To do:
 ### Design of the energy systems (decided)
 - **Fuel**: burnt in proportion to the throttle. The boost burns it faster while it is on. The tank is the same for all the ships.
 - **Weight of the fuel**: a full tank slows the ship down, an almost empty one makes it lighter and faster. It is the reason why a lighter tank can be worth a stop.
-- **Boost**: an energy bar. While the key is held it adds thrust and raises the speed limit, and it multiplies the fuel use. When it is not used the bar fills up slowly, and the pit stop fills it a lot. How much boost is available depends on the rocket.
+- **Boost**: an energy bar. It starts with a small leap, and while the key is held the engine runs at full throttle with more thrust, the speed limit is higher and the fuel burns twice as fast (the values are provisional). When the bar goes empty the boost stays locked until it has recharged a little. When it is not used the bar fills up slowly, and the pit stop fills it a lot. How much boost is available depends on the rocket.
 - **Engine heat**: it works like the wear of the tyres in Formula 1. It rises when the throttle is above a threshold (provisionally 50, so from about 51 to 100) and falls when it is below it. The curve is not linear: it rises faster the closer to 100 the throttle is, and falls faster the closer to 0. The boost heats much more. The hotter the engine, the less thrust it gives. In the pits it goes down in a short time. Every rocket has its own way of heating up and cooling down, its own threshold and a different heat that it can stand.
 - **Respawn**: the ship comes back at the last checkpoint it reached, stopped and facing the next one. The penalty is 3 seconds, enough to keep it from being a way to gain time (the ship is also back at a standstill) but not enough to punish a real mistake hard.
 - **Pit area**: it is only an area where ships can stop. There is no lane, no entry or exit and no speed limit. A ship can stop with any orientation and in any point of the area, as long as there is space (ships that are already stopped take space, which matters once ships collide).

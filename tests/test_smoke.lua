@@ -119,11 +119,18 @@ return {
             game.player.ship.fuel = 0
             RaceView.draw(game) -- Empty tank
             game.player.ship.fuel = game.player.ship.tank
-            game.player.ship:boost()
-            RaceView.draw(game) -- Boosting, one boost used
-            game.player.ship.fuel = 1
-            RaceView.draw(game) -- Boost left but not enough fuel for it
+            game.player.ship.boostActive = true
+            game.player.ship.boostEnergy = 60
+            RaceView.draw(game) -- Boosting
+            game.player.ship.boostActive = false
+            game.player.ship.boostLocked = true
+            game.player.ship.boostEnergy = 5
+            RaceView.draw(game) -- The bar went empty and is locked
+            game.player.ship.boostLocked = false
+            game.player.ship.fuel = 0
+            RaceView.draw(game) -- Boost energy left but no fuel
             game.player.ship.fuel = game.player.ship.tank
+            game.player.ship.boostEnergy = game.player.ship.boostCapacity
             for _, rocket in ipairs(Rockets) do
                 game.player.ship:setRocket(rocket)
                 game.player.ship.flame = 1

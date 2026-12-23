@@ -3,7 +3,6 @@ local Race = require("src.config.race")
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Settings = require("src.settings")
-local Ships = require("src.data.ships")
 local Rockets = require("src.data.rockets")
 local Ship = require("src.sim.ship")
 local ShipView = require("src.views.ship_view")
@@ -36,7 +35,7 @@ local function controlLines()
         "Down / S - brake",
         "Left / A and Right / D - steer",
         "R - respawn at the last checkpoint (+" .. Race.RESPAWN_PENALTY_SECONDS .. " seconds)",
-        "Space - boost (" .. Ships.standard.boostCharges .. " per lap, burns fuel)",
+        "Space (hold) - boost: drains the boost bar and burns more fuel",
         "Stop inside the PIT area to refuel and change rocket",
         "F - fuel to take at the pits, E - rocket to fit at the pits",
         "Esc - pause menu",

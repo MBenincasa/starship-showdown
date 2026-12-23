@@ -11,7 +11,7 @@ local BOOST_INNER = { 0.9, 0.95, 1 }
 -- Draws the flame of every nozzle of the rocket. Its length follows the throttle and flickers; during a boost it is
 -- longer and bluer.
 local function drawFlames(ship)
-    local isBoosting = ship.boostTimeLeft > 0
+    local isBoosting = ship.boostActive
     if not isBoosting and ship.flame < 0.03 then
         return -- The engine is off
     end

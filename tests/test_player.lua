@@ -48,27 +48,6 @@ return {
         end,
     },
     {
-        name = "respawn and boost happen once per key press, not on every frame",
-        run = function()
-            Helpers.withKeys(function(keys)
-                local controller = PlayerController.new()
-                press(keys, "r", "space")
-                local first = controller:decide({})
-                Helpers.equal(first.respawn, true)
-                Helpers.equal(first.boost, true)
-
-                local held = controller:decide({})
-                Helpers.equal(held.respawn, false, "still held")
-                Helpers.equal(held.boost, false, "still held")
-
-                press(keys)
-                controller:decide({})
-                press(keys, "space")
-                Helpers.equal(controller:decide({}).boost, true, "pressed again")
-            end)
-        end,
-    },
-    {
         name = "the fake keyboard is removed when the test is over",
         run = function()
             local before = love.keyboard.isDown
@@ -101,6 +80,35 @@ return {
                     press(keys)
                     controller:decide({})
                 end
+            end)
+        end,
+    },
+    {
+        name = "the respawn happens once per key press, not on every frame",
+        run = function()
+            Helpers.withKeys(function(keys)
+                local controller = PlayerController.new()
+                press(keys, "r")
+                Helpers.equal(controller:decide({}).respawn, true)
+                Helpers.equal(controller:decide({}).respawn, false, "still held")
+                press(keys)
+                controller:decide({})
+                press(keys, "r")
+                Helpers.equal(controller:decide({}).respawn, true, "pressed again")
+            end)
+        end,
+    },
+    {
+        name = "the boost lasts as long as the key is held",
+        run = function()
+            Helpers.withKeys(function(keys)
+                local controller = PlayerController.new()
+                Helpers.equal(controller:decide({}).boost, false)
+                press(keys, "space")
+                Helpers.equal(controller:decide({}).boost, true)
+                Helpers.equal(controller:decide({}).boost, true, "still held")
+                press(keys)
+                Helpers.equal(controller:decide({}).boost, false, "released")
             end)
         end,
     },

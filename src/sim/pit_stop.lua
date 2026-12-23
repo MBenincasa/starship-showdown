@@ -70,6 +70,7 @@ function PitStop:update(ship, dt)
     ship.velocity.x, ship.velocity.y = 0, 0
     self.elapsed = math.min(self.elapsed + dt, self.duration)
     ship.fuel = math.min(ship.tank, self.startFuel + self.fuelToAdd * (self.elapsed / self.duration))
+    ship.boostEnergy = math.min(ship.boostCapacity, ship.boostEnergy + Pit.BOOST_RECHARGE_RATE * dt) -- The boost bar fills up too
 
     if self.elapsed >= self.duration then
         if self.newRocket then

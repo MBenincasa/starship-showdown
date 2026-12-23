@@ -17,10 +17,15 @@ return {
         tank = 100,           -- fuel capacity
         fuelUse = 1.8,        -- fuel burnt per second at full throttle (less throttle burns proportionally less)
         emptyThrust = 0.25,   -- fraction of the thrust left when the tank is empty
-        boostCharges = 2,     -- boosts available in every lap
-        boostFuel = 6,        -- fuel burnt by one boost
-        boostImpulse = 160,   -- speed added in the direction the ship faces, at once
-        boostSpeedBonus = 120, -- how much the speed limit is raised right after a boost (it drops back during boostDuration)
-        boostDuration = 1.5,  -- seconds the raised speed limit takes to drop back to normal
+        boostCapacity = 100,  -- size of the boost bar
+        boostDrain = 35,      -- boost energy used per second while boosting
+        boostRecharge = 8,    -- boost energy that comes back per second when the boost is not used
+        boostMinEnergy = 15,  -- energy the bar needs to boost again after it went empty
+        boostThrust = 0.6,    -- extra thrust while boosting, as a fraction of the normal one
+        boostSpeedBonus = 100, -- how much the speed limit is raised while boosting
+        boostDecay = 1.2,     -- seconds the raised speed limit takes to drop back to normal after the boost
+        boostFuelFactor = 2,  -- how many times faster the fuel burns while boosting
+        boostKick = 50,       -- speed added at once in the direction the ship faces when a boost starts
+        boostKickCost = 8,    -- boost energy used by that leap
     },
 }
