@@ -212,7 +212,7 @@ return {
         name = "every ship of the data has all the stats the game needs",
         run = function()
             local required = { "acceleration", "maxSpeed", "drag", "grip", "brake", "turnSpeed", "turnSpeedLoss", "turnResponse",
-                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust" }
+                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust", "heatRise", "heatFall", "boostHeat", "heatPenaltyMax" }
             for id, shipStats in pairs(Ships) do
                 for _, key in ipairs(required) do
                     Helpers.equal(type(shipStats[key]), "number", id .. "." .. key)
@@ -544,6 +544,115 @@ return {
             end
             Helpers.truthy(#ship.trail >= 1)
             Helpers.truthy(ship.flame > 0.9)
+        end,
+    },
+    {
+        name = "the engine starts cold",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            Helpers.equal(ship.heat, 0)
+            Helpers.equal(ship:getHeatRatio(), 0)
+            Helpers.equal(ship:getHeatFactor(), 1)
+        end,
+    },
+    {
+        name = "the engine heats up at full throttle at the rate of the ship and of the rocket",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, 1, 1)
+            Helpers.near(ship.heat, stats.heatRise * Rockets.find("balanced").heatRate, 0.05)
+        end,
+    },
+    {
+        name = "the heat rises faster the closer the throttle is to 100",
+        run = function()
+            local function heatAfter(throttle)
+                local ship = Ship.new(0, 0, 0)
+                drive(ship, 5, throttle)
+                return ship.heat
+            end
+            local h60, h80, h100 = heatAfter(0.6), heatAfter(0.8), heatAfter(1)
+            Helpers.truthy(h60 > 0 and h80 > h60 and h100 > h80, h60 .. " < " .. h80 .. " < " .. h100)
+            Helpers.truthy(h100 - h80 > h80 - h60, "the curve is not linear: it gets steeper")
+        end,
+    },
+    {
+        name = "at the threshold of the rocket the heat does not change, below it falls, and faster the closer to 0",
+        run = function()
+            local threshold = Rockets.find("balanced").heatThreshold
+            local function heatAfter(throttle)
+                local ship = Ship.new(0, 0, 0)
+                ship.heat = 50
+                drive(ship, 2, throttle)
+                return ship.heat
+            end
+            Helpers.near(heatAfter(threshold), 50, 1e-9, "no change")
+            local slight, medium, off = heatAfter(threshold * 0.8), heatAfter(threshold * 0.4), heatAfter(0)
+            Helpers.truthy(slight < 50 and medium < slight and off < medium, slight .. ", " .. medium .. ", " .. off)
+            Helpers.truthy(50 - off > 3 * (50 - medium) * 0.5, "falls much more with the throttle off")
+        end,
+    },
+    {
+        name = "the boost heats the engine much more",
+        run = function()
+            local plain, boosted = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
+            drive(plain, 1, 1)
+            drive(boosted, 1, 1, nil, nil, nil, true)
+            Helpers.near(boosted.heat - plain.heat, stats.boostHeat * Rockets.find("balanced").heatRate, 0.2)
+        end,
+    },
+    {
+        name = "the heat stays between 0 and 100 and the ship remembers the most it got",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, 200, 1, nil, nil, nil, true)
+            Helpers.equal(ship.heat, Ship.MAX_HEAT)
+            Helpers.equal(ship.maxHeat, Ship.MAX_HEAT)
+            ship.fuel = ship.tank
+            drive(ship, 100, 0)
+            Helpers.equal(ship.heat, 0)
+            Helpers.equal(ship.maxHeat, Ship.MAX_HEAT, "the record stays")
+        end,
+    },
+    {
+        name = "a hot engine gives less thrust: nothing up to what the rocket stands, then less and less down to 1 - the maximum loss",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            local tolerance = ship.rocket.heatTolerance
+            ship.heat = tolerance
+            Helpers.equal(ship:getHeatFactor(), 1)
+            ship.heat = tolerance + (Ship.MAX_HEAT - tolerance) / 2
+            Helpers.near(ship:getHeatFactor(), 1 - stats.heatPenaltyMax / 2, 1e-9)
+            ship.heat = Ship.MAX_HEAT
+            Helpers.near(ship:getHeatFactor(), 1 - stats.heatPenaltyMax, 1e-9)
+
+            local cold, hot = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
+            hot.heat = Ship.MAX_HEAT
+            cold:accelerate(100)
+            hot:accelerate(100)
+            cold:update(DT)
+            hot:update(DT)
+            Helpers.near(hot:getSpeed() / cold:getSpeed(), 1 - stats.heatPenaltyMax, 0.01)
+        end,
+    },
+    {
+        name = "the rockets heat up at different speeds: Sprint the fastest, Cruiser the slowest",
+        run = function()
+            local function heatAfter(id)
+                local ship = Ship.new(0, 0, 0, nil, Rockets.find(id))
+                drive(ship, 10, 1)
+                return ship.heat
+            end
+            Helpers.truthy(heatAfter("sprint") > heatAfter("balanced") and heatAfter("balanced") > heatAfter("cruiser"))
+        end,
+    },
+    {
+        name = "a respawn does not cool the engine",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.heat = 70
+            ship:respawn()
+            Helpers.equal(ship.heat, 70)
         end,
     },
 }

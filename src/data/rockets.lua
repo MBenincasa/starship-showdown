@@ -2,6 +2,10 @@
 -- and they must be easy to tell apart on the track: different nozzles at the back of the ship and a different flame.
 --   thrust     multiplies the thrust of the ship
 --   fuelUse    multiplies the fuel burnt at a given throttle
+--   heatRate   multiplies how fast the engine heats up when the throttle is above heatThreshold
+--   coolRate   multiplies how fast it cools down when the throttle is below it
+--   heatThreshold  the throttle (from 0 to 1) above which the engine heats up and below which it cools down
+--   heatTolerance  the heat (from 0 to 100) up to which the engine gives all its thrust; above it the thrust falls
 --   color      color of the nozzles and of the name of the rocket in the HUD
 --   look       nozzles: x position of every nozzle, in px from the center of the ship; nozzleWidth: width of a nozzle;
 --              flameWidth: width of the flame at every nozzle; flameLength: length at full throttle;
@@ -13,6 +17,10 @@ local Rockets = {
         name = "Sprint",
         thrust = 1.2,
         fuelUse = 1.4,
+        heatRate = 1.4,
+        coolRate = 0.9,
+        heatThreshold = 0.45,
+        heatTolerance = 35,
         color = { 1, 0.35, 0.3 },
         look = {
             nozzles = { -8, 8 },
@@ -29,6 +37,10 @@ local Rockets = {
         name = "Balanced",
         thrust = 1,
         fuelUse = 1,
+        heatRate = 1,
+        coolRate = 1,
+        heatThreshold = 0.5,
+        heatTolerance = 40,
         color = { 0.85, 0.85, 0.9 },
         look = {
             nozzles = { 0 },
@@ -45,6 +57,10 @@ local Rockets = {
         name = "Cruiser",
         thrust = 0.85,
         fuelUse = 0.7,
+        heatRate = 0.7,
+        coolRate = 1.2,
+        heatThreshold = 0.55,
+        heatTolerance = 50,
         color = { 0.3, 0.9, 0.85 },
         look = {
             nozzles = { 0 },

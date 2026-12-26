@@ -82,6 +82,7 @@ function Simulator.run(job)
         hits = game.player.ship.hitCount,
         fuelLeft = game.player.ship:getFuelRatio(), -- Fraction of the tank left at the end
         ranDry = game.player.ship.hasRunDry, -- Whether the tank was ever empty
+        maxHeat = game.player.ship.maxHeat, -- The most the engine was heated, from 0 to 100
         laps = laps,
         official = job.official,
         pitStops = game.player.pitStop.stops, -- Stops in the pits
@@ -129,10 +130,10 @@ function Simulator.report(results)
                 for _, lapTime in ipairs(result.lapTimes) do
                     laps[#laps + 1] = formatTime(lapTime)
                 end
-                add(string.format("%s on %s: %s | total %s | %d hits | %d stops (%.1f s) | fuel left %d%%%s%s",
+                add(string.format("%s on %s: %s | total %s | %d hits | %d stops (%.1f s) | fuel left %d%% | max heat %d%%%s%s",
                     result.job.driver.name, result.job.track.name, table.concat(laps, " "),
                     formatTime(result.totalTime), result.hits, result.pitStops, result.pitSeconds,
-                    math.floor(result.fuelLeft * 100 + 0.5),
+                    math.floor(result.fuelLeft * 100 + 0.5), math.floor(result.maxHeat + 0.5),
                     result.ranDry and " (ran dry)" or "", result.finished and "" or " | DID NOT FINISH"))
             end
         end

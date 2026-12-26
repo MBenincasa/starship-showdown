@@ -27,5 +27,9 @@ return {
         boostFuelFactor = 2,  -- how many times faster the fuel burns while boosting
         boostKick = 50,       -- speed added at once in the direction the ship faces when a boost starts
         boostKickCost = 8,    -- boost energy used by that leap
+        heatRise = 2,         -- heat that builds up per second at full throttle (the rocket changes it)
+        heatFall = 3,         -- heat that goes away per second with the throttle off (the rocket changes it)
+        boostHeat = 6,        -- extra heat per second while boosting
+        heatPenaltyMax = 0.35, -- fraction of the thrust that is lost when the engine is at the maximum heat
     },
 }

@@ -16,9 +16,11 @@ local RESULTS_FONT_SIZE = 28 -- Size of the results text
 local RESULTS_PADDING = 30 -- Space between the results text and the edge of its panel
 local TIMING_WIDTH = 300
 local STANDINGS_WIDTH = 340
-local GAUGES_WIDTH = 300
+local GAUGES_WIDTH = 360
+local GAUGE_LABEL_WIDTH = 78 -- Space for the name of a gauge, on the left of its bar
+local GAUGE_VALUE_WIDTH = 66 -- Space for its value, on the right
 local GAUGE_BAR_HEIGHT = 12
-local GAUGE_SPACING = 12 -- Space between the rows of the gauges panel
+local GAUGE_SPACING = 8 -- Space between the rows of the gauges panel
 local MINIMAP_WIDTH = 256 -- The minimap keeps the proportions of the arena
 local RIVAL_DOT_RADIUS = 22 -- In arena units, inside the minimap
 local PLAYER_DOT_RADIUS = 30
@@ -104,21 +106,26 @@ local function drawStandings(standings, player, font)
     end
 end
 
--- Draws a gauge: a label on the left and a value on the right of the same line, and a bar under them
--- that is filled up to a fraction (from 0 to 1).
+-- Draws a gauge in one row: the label on the left, a bar in the middle that is filled up to a fraction (from 0
+-- to 1) and the value on the right. The marker, if there is one, is a tick on the bar at a fraction of it.
 local function drawGauge(label, value, fraction, barColor, valueColor, x, y, width, lineHeight, marker)
-    drawRow(label, value, x, y, width, valueColor)
-    local barY = y + lineHeight + 8
+    love.graphics.setColor(LABEL_COLOR)
+    love.graphics.printf(label, x, y, GAUGE_LABEL_WIDTH, "left")
+    love.graphics.setColor(valueColor or WHITE)
+    love.graphics.printf(value, x + width - GAUGE_VALUE_WIDTH, y, GAUGE_VALUE_WIDTH, "right")
+
+    local barX = x + GAUGE_LABEL_WIDTH
+    local barWidth = width - GAUGE_LABEL_WIDTH - GAUGE_VALUE_WIDTH - 8
+    local barY = y + (lineHeight - GAUGE_BAR_HEIGHT) / 2
     love.graphics.setColor(1, 1, 1, 0.15)
-    love.graphics.rectangle("fill", x, barY, width, GAUGE_BAR_HEIGHT, 4, 4)
+    love.graphics.rectangle("fill", barX, barY, barWidth, GAUGE_BAR_HEIGHT, 4, 4)
     love.graphics.setColor(barColor)
-    love.graphics.rectangle("fill", x, barY, width * math.max(0, math.min(fraction, 1)), GAUGE_BAR_HEIGHT, 4, 4)
+    love.graphics.rectangle("fill", barX, barY, barWidth * math.max(0, math.min(fraction, 1)), GAUGE_BAR_HEIGHT, 4, 4)
 
     if marker then
-        -- A tick on the bar: the level the player plans to fill the tank up to at the pits
         love.graphics.setColor(WHITE)
         love.graphics.setLineWidth(2)
-        love.graphics.line(x + width * marker, barY - 3, x + width * marker, barY + GAUGE_BAR_HEIGHT + 3)
+        love.graphics.line(barX + barWidth * marker, barY - 3, barX + barWidth * marker, barY + GAUGE_BAR_HEIGHT + 3)
         love.graphics.setLineWidth(1)
     end
 end
@@ -133,6 +140,16 @@ local function fuelColor(ratio)
     return FUEL_CRITICAL_COLOR
 end
 
+-- Returns the color of the heat gauge: green while the engine is cool, yellow when it is getting hot, red when it is hot.
+local function heatColor(ratio)
+    if ratio < 0.4 then
+        return FUEL_OK_COLOR
+    elseif ratio < 0.7 then
+        return FUEL_LOW_COLOR
+    end
+    return FUEL_CRITICAL_COLOR
+end
+
 -- The boost bar: the energy left, bright while boosting and grey when it cannot be used (the bar went empty and is
 -- locked, or there is no fuel).
 local function drawBoostGauge(ship, x, y, width, lineHeight)
@@ -142,36 +159,45 @@ local function drawBoostGauge(ship, x, y, width, lineHeight)
     drawGauge("BOOST", math.floor(ratio * 100 + 0.5) .. "%", ratio, color, color, x, y, width, lineHeight)
 end
 
--- Bottom-left panel: the speed, the fuel and the boost of the player, each as a number and a bar, and the rocket.
+-- Bottom-left panel: the speed, the fuel, the heat and the boost of the player, each as a bar with its number, and
+-- the rocket. The tick on the fuel bar is the level the player plans to fill up to at the pits, the one on the heat
+-- bar is the heat above which the engine starts to lose thrust.
 local function drawGauges(player, font)
     local ship = player.ship
     local plan = player.commands -- What the player decided at the last update, including the plan for the pits
     local lineHeight = font:getHeight()
-    local gaugeHeight = lineHeight + 8 + GAUGE_BAR_HEIGHT
-    local height = PANEL_PADDING * 2 + gaugeHeight * 3 + lineHeight + GAUGE_SPACING * 3
+    local rows = 5
+    local height = PANEL_PADDING * 2 + lineHeight * rows + GAUGE_SPACING * (rows - 1)
     local x, y = MARGIN, Screen.HEIGHT - MARGIN - height
+    local rowX = x + PANEL_PADDING
     local innerWidth = GAUGES_WIDTH - PANEL_PADDING * 2
+    local function rowY(index)
+        return y + PANEL_PADDING + (index - 1) * (lineHeight + GAUGE_SPACING)
+    end
     drawPanel(x, y, GAUGES_WIDTH, height)
 
     local speed = ship:getSpeed()
     drawGauge("SPEED", tostring(math.floor(speed + 0.5)), speed / ship.maxSpeed, SPEED_BAR_COLOR, WHITE,
-        x + PANEL_PADDING, y + PANEL_PADDING, innerWidth, lineHeight)
+        rowX, rowY(1), innerWidth, lineHeight)
 
     local fuelRatio = ship:getFuelRatio()
-    local color = fuelColor(fuelRatio)
-    local text = ship.fuel > 0 and (math.floor(fuelRatio * 100 + 0.5) .. "%") or "EMPTY"
-    drawGauge("FUEL", text, fuelRatio, color, color,
-        x + PANEL_PADDING, y + PANEL_PADDING + gaugeHeight + GAUGE_SPACING, innerWidth, lineHeight, plan and plan.pitFuel or nil)
+    local fuelTint = fuelColor(fuelRatio)
+    local fuelText = ship.fuel > 0 and (math.floor(fuelRatio * 100 + 0.5) .. "%") or "EMPTY"
+    drawGauge("FUEL", fuelText, fuelRatio, fuelTint, fuelTint, rowX, rowY(2), innerWidth, lineHeight, plan and plan.pitFuel or nil)
 
-    local rocketY = y + PANEL_PADDING + (gaugeHeight + GAUGE_SPACING) * 2
+    local heatRatio = ship:getHeatRatio()
+    local heatTint = heatColor(heatRatio)
+    drawGauge("HEAT", math.floor(heatRatio * 100 + 0.5) .. "%", heatRatio, heatTint, heatTint,
+        rowX, rowY(3), innerWidth, lineHeight, ship.rocket.heatTolerance / ship.MAX_HEAT)
+
+    drawBoostGauge(ship, rowX, rowY(4), innerWidth, lineHeight)
+
     local plannedRocket = plan and plan.pitRocket and Rockets.find(plan.pitRocket)
     if plannedRocket and plannedRocket ~= ship.rocket then
-        drawRow("ROCKET", ship.rocket.name .. " > " .. plannedRocket.name, x + PANEL_PADDING, rocketY, innerWidth, plannedRocket.color)
+        drawRow("ROCKET", ship.rocket.name .. " > " .. plannedRocket.name, rowX, rowY(5), innerWidth, plannedRocket.color)
     else
-        drawRow("ROCKET", ship.rocket.name, x + PANEL_PADDING, rocketY, innerWidth, ship.rocket.color)
+        drawRow("ROCKET", ship.rocket.name, rowX, rowY(5), innerWidth, ship.rocket.color)
     end
-
-    drawBoostGauge(ship, x + PANEL_PADDING, rocketY + lineHeight + GAUGE_SPACING, innerWidth, lineHeight)
 end
 
 -- Bottom-right panel: the arena in miniature, with obstacles, checkpoints and a dot for every racer.
@@ -262,6 +288,9 @@ function Hud.drawPitStop(racer)
     love.graphics.setFont(font)
 
     local lines = { "PIT STOP" }
+    if stop.startHeat > 0.5 then
+        table.insert(lines, string.format("Heat %d%% > 0%%", math.floor(stop.startHeat + 0.5)))
+    end
     if stop.fuelToAdd > 0 then
         table.insert(lines, string.format("Fuel %d%% > %d%%", math.floor(stop.startFuel / ship.tank * 100 + 0.5),
             math.floor((stop.startFuel + stop.fuelToAdd) / ship.tank * 100 + 0.5)))

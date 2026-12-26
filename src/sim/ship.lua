@@ -11,6 +11,8 @@ end
 local Ship = {} -- Declaration of an empty table named "Ship"
 Ship.__index = Ship
 
+Ship.MAX_HEAT = 100 -- The heat of the engine goes from 0 to this value
+
 -- stats is one of the entries of src/data/ships.lua (the standard ship if omitted) and rocket one of src/data/rockets.lua
 -- (the balanced one if omitted)
 function Ship.new(x, y, rotation, stats, rocket)
@@ -38,6 +40,12 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.emptyThrust = handling.emptyThrust -- Fraction of the thrust left when the tank is empty
     self.fuel = self.tank -- Fuel left: the tank starts full
     self.hasRunDry = false -- Whether the tank has ever been empty
+    self.heatRise = handling.heatRise -- Heat that builds up per second at full throttle
+    self.heatFall = handling.heatFall -- Heat that goes away per second with the throttle off
+    self.boostHeat = handling.boostHeat -- Extra heat per second while boosting
+    self.heatPenaltyMax = handling.heatPenaltyMax -- Fraction of the thrust lost at the maximum heat
+    self.heat = 0 -- Heat of the engine, from 0 to Ship.MAX_HEAT
+    self.maxHeat = 0 -- The most the engine has been heated
     self.boostCapacity = handling.boostCapacity -- Size of the boost bar
     self.boostDrain = handling.boostDrain -- Boost energy used per second while boosting
     self.boostRecharge = handling.boostRecharge -- Boost energy that comes back per second when it is not used
@@ -87,6 +95,19 @@ end
 -- Returns true while the ship is boosting.
 function Ship:isBoosting()
     return self.boostActive
+end
+
+-- Returns how much of its thrust the engine gives with the heat it has, from 1 (all of it) down to
+-- 1 - heatPenaltyMax: the thrust starts to fall above the heat that the rocket stands.
+function Ship:getHeatFactor()
+    local tolerance = self.rocket.heatTolerance
+    local over = math.max(0, math.min((self.heat - tolerance) / (Ship.MAX_HEAT - tolerance), 1))
+    return 1 - self.heatPenaltyMax * over
+end
+
+-- Returns the heat of the engine as a fraction of the maximum, from 0 to 1.
+function Ship:getHeatRatio()
+    return self.heat / Ship.MAX_HEAT
 end
 
 -- Returns the energy left in the boost bar as a fraction of the bar, from 0 to 1.
@@ -234,7 +255,7 @@ function Ship:update(dt)
         fuelFactor = self.boostFuelFactor
     end
     if throttle > 0 then
-        local thrust = self.acceleration * self.rocket.thrust * thrustFactor * throttle
+        local thrust = self.acceleration * self.rocket.thrust * thrustFactor * throttle * self:getHeatFactor()
         if self.fuel <= 0 then
             thrust = thrust * self.emptyThrust
         end
@@ -246,6 +267,24 @@ function Ship:update(dt)
             self.hasRunDry = true
         end
     end
+
+    -- The heat of the engine, like the wear of a tyre: it rises when the throttle is above the threshold of the rocket
+    -- and falls when it is below, along a curve that is not linear (the further from the threshold, the faster).
+    -- The boost heats much more.
+    local rocket = self.rocket
+    local heatChange
+    if throttle > rocket.heatThreshold then
+        local excess = (throttle - rocket.heatThreshold) / (1 - rocket.heatThreshold)
+        heatChange = self.heatRise * rocket.heatRate * excess * excess
+    else
+        local deficit = (rocket.heatThreshold - throttle) / rocket.heatThreshold
+        heatChange = -self.heatFall * rocket.coolRate * deficit * deficit
+    end
+    if self.boostActive then
+        heatChange = heatChange + self.boostHeat * rocket.heatRate
+    end
+    self.heat = math.max(0, math.min(Ship.MAX_HEAT, self.heat + heatChange * dt))
+    self.maxHeat = math.max(self.maxHeat, self.heat)
 
     -- The bar drains while boosting and recharges by itself when the boost is not used
     if self.boostActive then

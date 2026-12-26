@@ -167,7 +167,7 @@ return {
             local driver = AIController.new(1)
             driver.fuelPerLap = 30
             driver:decide(seen)
-            for _ = 1, 180 do
+            for _ = 1, 60 * 8 do
                 driver:decide(seen) -- The ship stays still, nobody services it
             end
             Helpers.falsy(driver.goingToPit)

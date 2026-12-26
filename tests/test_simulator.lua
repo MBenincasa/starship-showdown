@@ -144,4 +144,14 @@ return {
             Helpers.truthy(report:find("stops", 1, true))
         end,
     },
+    {
+        name = "every run reports how much the engine was heated, and it is never lost in the official races",
+        run = function()
+            for _, result in ipairs(allResults()) do
+                local label = result.job.driver.name .. " on " .. result.job.track.name
+                Helpers.truthy(result.maxHeat >= 0 and result.maxHeat <= 100, label .. ": max heat " .. result.maxHeat)
+            end
+            Helpers.truthy(Simulator.report(allResults()):find("max heat", 1, true))
+        end,
+    },
 }

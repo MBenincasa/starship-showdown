@@ -119,6 +119,11 @@ return {
             game.player.ship.fuel = 0
             RaceView.draw(game) -- Empty tank
             game.player.ship.fuel = game.player.ship.tank
+            for _, heat in ipairs({ 0, 30, 60, 100 }) do
+                game.player.ship.heat = heat
+                RaceView.draw(game) -- The heat gauge: cool, warming up, hot, at the maximum
+            end
+            game.player.ship.heat = 80
             game.player.ship.boostActive = true
             game.player.ship.boostEnergy = 60
             RaceView.draw(game) -- Boosting
@@ -146,6 +151,7 @@ return {
             racer.ship.y = game.pit.y + game.pit.height / 2
             racer.ship.velocity.x, racer.ship.velocity.y = 0, 0
             racer.ship.fuel = 20
+            racer.ship.heat = 90
             local plan = require("src.controllers.commands").new()
             plan.pitFuel, plan.pitRocket = 0.75, "cruiser"
             racer.commands = plan
