@@ -55,7 +55,7 @@ To do:
 - [x] **Respawn at the last checkpoint**: the ship comes back at the last checkpoint it reached, stopped and facing the next one (at the start before the first one), with a penalty of 3 seconds, which is the only time penalty of the game.
 - [x] **Boost as a bar**, replacing the charges: holding the boost key drains an energy bar and makes the fuel burn faster, instead of a fixed cost. The bar recharges by itself while the boost is not used, and a lot during a pit stop. Boost bar in the HUD.
 - [x] **Engine heat**, see the design below. Heat gauge in the HUD, and the cooling in the pit stop (the pit stop goes through cooling or change of rocket first, then refuelling).
-- [ ] **Weight of the fuel**: the more fuel in the tank, the less the ship accelerates and the lower its top speed.
+- [x] **Weight of the fuel**: the more fuel in the tank, the less the ship accelerates and the lower its top speed.
 - [ ] **Speed bar and acceleration bar** in the HUD: the speed against the top speed, and the acceleration the ship gives now against the one it could give, which falls when the engine is hot or the tank is full.
 - [ ] **Interactive pit stop**, see the design below: a key starts and stops it, it is not only for refuelling, and it cools the engine.
 - [ ] **Longer pit areas**, and a review of the three circuits and of their checkpoints so that the pit is on a natural path.
@@ -63,7 +63,7 @@ To do:
 
 ### Design of the energy systems (decided)
 - **Fuel**: burnt in proportion to the throttle. The boost burns it faster while it is on. The tank is the same for all the ships.
-- **Weight of the fuel**: a full tank slows the ship down, an almost empty one makes it lighter and faster. It is the reason why a lighter tank can be worth a stop.
+- **Weight of the fuel** (done, numbers provisional): a full tank slows the ship down, an almost empty one makes it lighter and faster. A full tank weighs 15% of the ship, so it takes about 13% of the acceleration away, and 5% of the top speed. It is the reason why a lighter tank can be worth a stop, and why refuelling more than needed costs something.
 - **Boost**: an energy bar. It starts with a small leap, and while the key is held the engine runs at full throttle with more thrust, the speed limit is higher and the fuel burns twice as fast (the values are provisional). When the bar goes empty the boost stays locked until it has recharged a little. When it is not used the bar fills up slowly, and the pit stop fills it a lot. How much boost is available depends on the rocket.
 - **Engine heat** (done, numbers provisional): it works like the wear of the tyres in Formula 1. It goes from 0 to 100. It rises when the throttle is above a threshold (50 for the balanced rocket) and falls when it is below it. The curve is not linear: it rises faster the closer to 100 the throttle is, and falls faster the closer to 0. The boost heats much more. Up to the heat that the rocket stands the engine gives all its thrust, above it the thrust falls down to 35% less at the maximum. In the pits it goes down in a short time. Every rocket has its own way of heating up and cooling down, its own threshold and a different heat that it can stand.
 - **Respawn**: the ship comes back at the last checkpoint it reached, stopped and facing the next one. The penalty is 3 seconds, enough to keep it from being a way to gain time (the ship is also back at a standstill) but not enough to punish a real mistake hard.

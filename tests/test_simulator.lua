@@ -79,8 +79,8 @@ return {
     {
         name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
         run = function()
-            Helpers.near(find("Nova", "Classic").bestLap, 8.717, 0.01)
-            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.433, 0.01)
+            Helpers.near(find("Nova", "Classic").bestLap, 9.0, 0.01)
+            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.983, 0.01)
         end,
     },
     {

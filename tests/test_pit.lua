@@ -299,4 +299,16 @@ return {
             Helpers.equal(otherShip.rocket.id, "cruiser")
         end,
     },
+    {
+        name = "refuelling makes the ship heavier again",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(10)
+            local light = ship:getWeightFactor()
+            stop:tryStart(zone, ship, plan(1))
+            stop:update(ship, 100)
+            Helpers.truthy(ship:getWeightFactor() < light)
+            Helpers.near(ship:getWeightFactor(), 1 / (1 + ship.fuelMass), 1e-9)
+        end,
+    },
 }

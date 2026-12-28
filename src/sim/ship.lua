@@ -44,6 +44,8 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.heatFall = handling.heatFall -- Heat that goes away per second with the throttle off
     self.boostHeat = handling.boostHeat -- Extra heat per second while boosting
     self.heatPenaltyMax = handling.heatPenaltyMax -- Fraction of the thrust lost at the maximum heat
+    self.fuelMass = handling.fuelMass -- Weight of a full tank, as a fraction of the weight of the ship
+    self.weightSpeedLoss = handling.weightSpeedLoss -- Fraction of the top speed that a full tank takes away
     self.heat = 0 -- Heat of the engine, from 0 to Ship.MAX_HEAT
     self.maxHeat = 0 -- The most the engine has been heated
     self.boostCapacity = handling.boostCapacity -- Size of the boost bar
@@ -103,6 +105,26 @@ function Ship:getHeatFactor()
     local tolerance = self.rocket.heatTolerance
     local over = math.max(0, math.min((self.heat - tolerance) / (Ship.MAX_HEAT - tolerance), 1))
     return 1 - self.heatPenaltyMax * over
+end
+
+-- Returns how the weight of the fuel changes the acceleration: 1 with an empty tank, less and less as the tank
+-- fills up (the same thrust moves a heavier ship).
+function Ship:getWeightFactor()
+    return 1 / (1 + self.fuelMass * self:getFuelRatio())
+end
+
+-- Returns how the weight of the fuel changes the top speed: 1 with an empty tank, down to 1 - weightSpeedLoss with a full one.
+function Ship:getWeightSpeedFactor()
+    return 1 - self.weightSpeedLoss * self:getFuelRatio()
+end
+
+-- Returns how much of its thrust the ship gives now, from 0 to 1: it falls with the heat of the engine and with the
+-- weight of the fuel, and with an empty tank only a fraction is left.
+function Ship:getThrustFactor()
+    if self.fuel <= 0 then
+        return self.emptyThrust
+    end
+    return self:getHeatFactor() * self:getWeightFactor()
 end
 
 -- Returns the heat of the engine as a fraction of the maximum, from 0 to 1.
@@ -255,10 +277,7 @@ function Ship:update(dt)
         fuelFactor = self.boostFuelFactor
     end
     if throttle > 0 then
-        local thrust = self.acceleration * self.rocket.thrust * thrustFactor * throttle * self:getHeatFactor()
-        if self.fuel <= 0 then
-            thrust = thrust * self.emptyThrust
-        end
+        local thrust = self.acceleration * self.rocket.thrust * thrustFactor * throttle * self:getThrustFactor()
         self.velocity.x = self.velocity.x + forwardX * thrust * dt
         self.velocity.y = self.velocity.y + forwardY * thrust * dt
 
@@ -316,7 +335,7 @@ function Ship:update(dt)
 
     -- If the speed is higher than the maximum speed allowed, it reduces the speed to the maximum.
     -- While boosting the limit is higher, and it drops back to the normal one after the boost.
-    local speedLimit = self.maxSpeed + self.speedBonus
+    local speedLimit = self.maxSpeed * self:getWeightSpeedFactor() + self.speedBonus
     local speed = self:getSpeed()
     if speed > speedLimit then
         local scaleFactor = speedLimit / speed

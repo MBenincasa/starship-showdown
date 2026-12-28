@@ -212,7 +212,7 @@ return {
         name = "every ship of the data has all the stats the game needs",
         run = function()
             local required = { "acceleration", "maxSpeed", "drag", "grip", "brake", "turnSpeed", "turnSpeedLoss", "turnResponse",
-                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust", "heatRise", "heatFall", "boostHeat", "heatPenaltyMax" }
+                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust", "heatRise", "heatFall", "boostHeat", "heatPenaltyMax", "fuelMass", "weightSpeedLoss" }
             for id, shipStats in pairs(Ships) do
                 for _, key in ipairs(required) do
                     Helpers.equal(type(shipStats[key]), "number", id .. "." .. key)
@@ -653,6 +653,76 @@ return {
             ship.heat = 70
             ship:respawn()
             Helpers.equal(ship.heat, 70)
+        end,
+    },
+    {
+        name = "the weight of the fuel: nothing with an empty tank, less and less acceleration as the tank fills up",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.fuel = 0
+            Helpers.equal(ship:getWeightFactor(), 1)
+            ship.fuel = stats.tank
+            Helpers.near(ship:getWeightFactor(), 1 / (1 + stats.fuelMass), 1e-9)
+            local previous = 2
+            for ratio = 0, 1, 0.25 do
+                ship.fuel = stats.tank * ratio
+                Helpers.truthy(ship:getWeightFactor() < previous, "it keeps falling")
+                previous = ship:getWeightFactor()
+            end
+        end,
+    },
+    {
+        name = "a full tank also lowers the top speed, by the same fraction in every ship",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.fuel = 0
+            Helpers.equal(ship:getWeightSpeedFactor(), 1)
+            ship.fuel = stats.tank
+            Helpers.near(ship:getWeightSpeedFactor(), 1 - stats.weightSpeedLoss, 1e-9)
+
+            -- The limit really works: a ship that is too fast is brought down to it
+            local heavy, light = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
+            light.fuel = 0
+            heavy.velocity.y, light.velocity.y = -500, -500
+            heavy:update(DT)
+            light:update(DT)
+            Helpers.near(light:getSpeed(), stats.maxSpeed, 1e-6)
+            Helpers.near(heavy:getSpeed(), stats.maxSpeed * (1 - stats.weightSpeedLoss), 1e-6)
+        end,
+    },
+    {
+        name = "a ship with a full tank accelerates less than a light one, as much as its weight says",
+        run = function()
+            local function speedAfterHalfASecond(fuelRatio)
+                local ship = Ship.new(0, 0, 0)
+                ship.fuel = stats.tank * fuelRatio
+                drive(ship, 0.5, 1)
+                return ship:getSpeed(), ship
+            end
+            local full = speedAfterHalfASecond(1)
+            local light = speedAfterHalfASecond(0.1)
+            local expected = (1 / (1 + stats.fuelMass)) / (1 / (1 + stats.fuelMass * 0.1))
+            Helpers.truthy(full < light, "slower")
+            Helpers.near(full / light, expected, 0.03)
+        end,
+    },
+    {
+        name = "the thrust of the ship is the product of heat, weight and an empty tank",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.heat = Ship.MAX_HEAT
+            Helpers.near(ship:getThrustFactor(), (1 - stats.heatPenaltyMax) / (1 + stats.fuelMass), 1e-9)
+            ship.fuel = 0
+            Helpers.equal(ship:getThrustFactor(), stats.emptyThrust)
+        end,
+    },
+    {
+        name = "burning fuel makes the ship lighter: the same throttle gives more acceleration later",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            local start = ship:getThrustFactor()
+            ship.fuel = stats.tank * 0.3
+            Helpers.truthy(ship:getThrustFactor() > start)
         end,
     },
 }
