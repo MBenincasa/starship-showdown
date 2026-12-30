@@ -2,6 +2,8 @@ local Helpers = require("tests.helpers")
 local Simulator = require("src.tools.simulator")
 local Drivers = require("src.data.drivers")
 local Tracks = require("src.data.tracks")
+local Strategies = require("src.data.strategies")
+local Rockets = require("src.data.rockets")
 
 -- All the runs of the simulation, done once and shared by the tests of this file
 local results
@@ -113,6 +115,61 @@ return {
                 driver = { name = rigel.name, ship = rigel.ship, skill = rigel.skill, rocket = "cruiser" },
             })
             Helpers.truthy(result.finished)
+        end,
+    },
+    {
+        name = "every strategy of the data is valid: known rockets, stops in order within the race, levels of the tank",
+        run = function()
+            local names = {}
+            for _, strategy in ipairs(Strategies) do
+                Helpers.truthy(not names[strategy.name], "the name is used once: " .. strategy.name)
+                names[strategy.name] = true
+                Helpers.truthy(Rockets.find(strategy.rocket), strategy.name)
+                local previous = 0
+                for _, stop in ipairs(strategy.stops) do
+                    Helpers.truthy(stop.at > previous and stop.at < 1, strategy.name .. ": when")
+                    previous = stop.at
+                    Helpers.truthy(not stop.fuel or (stop.fuel > 0 and stop.fuel <= 1), strategy.name .. ": fuel")
+                    Helpers.truthy(not stop.rocket or Rockets.find(stop.rocket), strategy.name .. ": rocket")
+                end
+            end
+        end,
+    },
+    {
+        name = "every strategy is run on every track, with the stops on the laps of that race",
+        run = function()
+            local jobs = Simulator.strategyJobs()
+            Helpers.equal(#jobs, #Strategies * #Tracks)
+            Helpers.equal(#Simulator.allJobs(), #Simulator.jobs() + #jobs)
+            for _, job in ipairs(jobs) do
+                local previous = 1
+                for _, stop in ipairs(job.strategy.stops) do
+                    Helpers.truthy(stop.lap > previous and stop.lap <= job.track.officialLaps,
+                        job.track.name .. ", " .. job.strategy.name .. ": lap " .. stop.lap)
+                    previous = stop.lap
+                end
+            end
+        end,
+    },
+    {
+        name = "the report ranks the strategies by time, the ones that ran dry last, and compares 2 and 3 stops",
+        run = function()
+            local function fake(name, totalTime, stops, ranDry)
+                return {
+                    job = { driver = Drivers[1], track = Tracks[1], official = true, strategy = { name = name } },
+                    finished = true, lapTimes = {}, laps = 15, totalTime = totalTime, pitStops = stops, pitSeconds = 8,
+                    fuelLeft = 0.2, maxHeat = 60, hits = 0, ranDry = ranDry,
+                }
+            end
+            local report = Simulator.report({
+                fake("slow", 210, 2), fake("dry", 150, 1, true), fake("fast", 200, 2), fake("three", 202, 3),
+            })
+            local section = report:sub((report:find("STRATEGIES", 1, true))) -- From there to the end
+            local fast, three = section:find("  fast ", 1, true), section:find("  three ", 1, true)
+            local slow, dry = section:find("  slow ", 1, true), section:find("  dry ", 1, true)
+            Helpers.truthy(fast < three and three < slow and slow < dry, "the order")
+            Helpers.truthy(section:find("+10.0 s", 1, true), "the gap to the fastest")
+            Helpers.truthy(section:find("Best 3 stops against best 2 stops: +1.0%", 1, true))
         end,
     },
     {

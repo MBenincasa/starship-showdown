@@ -70,7 +70,7 @@ starship-showdown/
     ├── app.lua               # Wiring: scenes, settings, simulation tool and tests inside LÖVE
     ├── version.lua           # Version of the game, the same as in config.lua
     ├── config/               # Values to tune: arena, race rules, pit stops, AI, visual effects
-    ├── data/                 # Content: ships, rockets, drivers and tracks
+    ├── data/                 # Content: ships, rockets, drivers, race strategies and tracks
     │   └── tracks/
     ├── sim/                  # The race itself: game, racers, ships, checkpoints, progress, pit stops, standings
     ├── controllers/          # Who drives a ship: the player's keyboard and the AI

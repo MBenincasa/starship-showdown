@@ -11,7 +11,7 @@ local backgroundMusic
 -- Start it with: love . --simulate   (on Windows use lovec.exe to see the output in the console)
 local function runSimulationFromCommandLine()
     local results = {}
-    for index, job in ipairs(Simulator.jobs()) do
+    for index, job in ipairs(Simulator.allJobs()) do
         results[index] = Simulator.run(job)
     end
 

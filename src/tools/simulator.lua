@@ -2,12 +2,14 @@
 -- without playing. It runs the real game (src/game.lua) with a fixed time step, so the numbers are the
 -- ones the player would see.
 --
--- Every driver of src/data/drivers.lua races alone on every track of src/data/tracks, driving its own ship.
+-- Every driver of src/data/drivers.lua races alone on every track of src/data/tracks, driving its own ship. Then the
+-- first driver runs the official race of every track with every strategy of src/data/strategies.lua, to compare them.
 -- In the game: press F9 on the title screen. From a terminal: love . --simulate (see main.lua).
 local Game = require("src.sim.game")
 local AIController = require("src.controllers.ai")
 local Drivers = require("src.data.drivers")
 local Tracks = require("src.data.tracks")
+local Strategies = require("src.data.strategies")
 local formatTime = require("src.util.time")
 local Version = require("src.version")
 
@@ -28,6 +30,36 @@ function Simulator.jobs()
                 }
             end
         end
+    end
+    return jobs
+end
+
+-- Returns the runs that compare the strategies: the first driver does the official race of every track with each one.
+function Simulator.strategyJobs()
+    local jobs = {}
+    local driver = Drivers[1]
+    for trackIndex, track in ipairs(Tracks) do
+        for _, strategy in ipairs(Strategies) do
+            local stops = {}
+            for index, stop in ipairs(strategy.stops) do
+                -- The lap that follows that fraction of the race (the small number makes up for rounding)
+                local lap = math.floor(track.officialLaps * stop.at + 1e-9) + 1
+                stops[index] = { lap = lap, fuel = stop.fuel, rocket = stop.rocket }
+            end
+            jobs[#jobs + 1] = {
+                driver = driver, track = track, trackIndex = trackIndex, official = true,
+                strategy = { name = strategy.name, rocket = strategy.rocket, stops = stops },
+            }
+        end
+    end
+    return jobs
+end
+
+-- Returns every run of the report: the ones of Simulator.jobs() and then the ones of Simulator.strategyJobs().
+function Simulator.allJobs()
+    local jobs = Simulator.jobs()
+    for _, job in ipairs(Simulator.strategyJobs()) do
+        jobs[#jobs + 1] = job
     end
     return jobs
 end
@@ -92,17 +124,78 @@ function Simulator.run(job)
     }
 end
 
+-- Returns true if a run got to the end without ever emptying the tank: only those count as strategies that work.
+local function isClean(result)
+    return result.finished and not result.ranDry
+end
+
+-- Adds to the report the comparison of the strategies: for every track they are ranked by total time, the ones that
+-- ran dry or did not finish last. results are the runs of Simulator.strategyJobs().
+local function addStrategies(add, results)
+    add("")
+    add("STRATEGIES (official race, " .. results[1].job.driver.name .. " alone)")
+    add("Ranked by total time, with the gap to the fastest. The ones that ran dry or did not finish come last, without a gap.")
+
+    for _, track in ipairs(Tracks) do
+        local ranked = {}
+        for _, result in ipairs(results) do
+            if result.job.track == track then
+                ranked[#ranked + 1] = result
+            end
+        end
+        table.sort(ranked, function(a, b)
+            if isClean(a) ~= isClean(b) then
+                return isClean(a)
+            end
+            if a.totalTime ~= b.totalTime then
+                return a.totalTime < b.totalTime
+            end
+            return a.job.strategy.name < b.job.strategy.name
+        end)
+
+        if #ranked > 0 then
+            add("")
+            add(string.format("%s (%d laps)", track.name, ranked[1].laps))
+            local best = {} -- The fastest run that works with each number of stops
+            for _, result in ipairs(ranked) do
+                local gap = ""
+                if isClean(result) then
+                    gap = string.format("+%.1f s", result.totalTime - ranked[1].totalTime)
+                    best[result.pitStops] = best[result.pitStops] or result.totalTime
+                end
+                add(string.format("  %-30s %-10s %-9s %d %s (%.1f s) | fuel left %d%% | max heat %d%%%s",
+                    result.job.strategy.name, result.finished and formatTime(result.totalTime) or "DNF", gap,
+                    result.pitStops, result.pitStops == 1 and "stop " or "stops", result.pitSeconds,
+                    math.floor(result.fuelLeft * 100 + 0.5), math.floor(result.maxHeat + 0.5),
+                    result.ranDry and " (ran dry)" or ""))
+            end
+            if best[2] and best[3] then
+                -- The target of the balance is that these two are within about 2% of each other
+                add(string.format("  Best 3 stops against best 2 stops: %+.1f%%", (best[3] / best[2] - 1) * 100))
+            end
+        end
+    end
+end
+
 -- Returns the text of the report for a list of results: for the short races a summary table and the details of
--- every run, and for the official races a summary table and the details.
+-- every run, for the official races a summary table and the details, and the comparison of the strategies if there
+-- are runs of Simulator.strategyJobs() among them.
 function Simulator.report(results)
     local lines = {}
     local function add(text)
         lines[#lines + 1] = text
     end
 
+    -- The runs that compare strategies have their own section: the others are the races of the drivers
+    local races, strategies = {}, {}
+    for _, result in ipairs(results) do
+        local list = result.job.strategy and result.job.strategy.name and strategies or races
+        list[#list + 1] = result
+    end
+
     -- Results by kind of race, and by driver and track
     local cells = { [false] = {}, [true] = {} }
-    for _, result in ipairs(results) do
+    for _, result in ipairs(races) do
         cells[result.job.official][result.job.driverIndex .. ":" .. result.job.trackIndex] = result
     end
 
@@ -126,7 +219,7 @@ function Simulator.report(results)
 
     -- The details of every run of a kind of race
     local function addDetails(official)
-        for _, result in ipairs(results) do
+        for _, result in ipairs(races) do
             if result.job.official == official then
                 local laps = {}
                 for _, lapTime in ipairs(result.lapTimes) do
@@ -165,6 +258,10 @@ function Simulator.report(results)
     add("")
     add("Details: lap times, total time, hits, stops and fuel of every official race")
     addDetails(true)
+
+    if #strategies > 0 then
+        addStrategies(add, strategies)
+    end
 
     return table.concat(lines, "\n")
 end

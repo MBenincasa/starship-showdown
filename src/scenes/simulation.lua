@@ -24,7 +24,7 @@ local nextJob -- Index of the next run to do
 local saveMessage -- Where the report was saved, once the simulation is complete
 
 function SimulationScene.enter()
-    jobs = Simulator.jobs()
+    jobs = Simulator.allJobs()
     results = {}
     nextJob = 1
     saveMessage = nil
@@ -63,7 +63,7 @@ function SimulationScene.draw()
     local lineHeight = font:getHeight() + ROW_SPACING
     local y = 50 + headingFont:getHeight() + 20
     love.graphics.setColor(DIM_COLOR)
-    love.graphics.printf("Every driver races alone on every track: best lap after the first one, and hits against obstacles (the report has the official races too).", 0, y, Screen.WIDTH, "center")
+    love.graphics.printf("Every driver races alone on every track: best lap after the first one, and hits against obstacles (the report has the official races and the strategies too).", 0, y, Screen.WIDTH, "center")
     y = y + lineHeight * 2
 
     local columnWidth = (Screen.WIDTH - MARGIN_X * 2 - NAME_WIDTH) / #Tracks
