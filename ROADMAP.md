@@ -23,7 +23,7 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 | Version | Theme | Status |
 | --- | --- | --- |
 | 0.1.0 - 0.5.0 | Prototype, AI rival, refactoring, new game flow, foundations | Done |
-| 0.6.0 | Energy and pit stops | In progress |
+| 0.6.0 | Energy and pit stops | Done |
 | 0.7.0 | Handling and rockets | Planned |
 | 0.8.0 | Strategy and balance | Planned |
 | 0.9.0 | Menus, languages and settings | Planned |
@@ -38,7 +38,7 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 ## 0.5.0 - Foundations (done)
 Scenes, data-driven content, simulation separated from drawing, one driver interface, the simulation tool (`F9` or `love . --simulate`) and the automatic tests (`love . --test`).
 
-## 0.6.0 - Energy and pit stops
+## 0.6.0 - Energy and pit stops (done)
 Goal: the systems that make a stint a mix of fuel, boost, engine heat and change of engine, and a pit stop the player runs.
 
 First versions already done (some will be replaced):
@@ -51,7 +51,7 @@ First versions already done (some will be replaced):
 - [x] **Version number in the game**: `src/version.lua`, shown on the title screen and under the pause menu.
 - [x] **Throttle from 0 to 100**: fuel, heat and the HUD use it.
 
-To do:
+Then:
 - [x] **Respawn at the last checkpoint**: the ship comes back at the last checkpoint it reached, stopped and facing the next one (at the start before the first one), with a penalty of 3 seconds, which is the only time penalty of the game.
 - [x] **Boost as a bar**, replacing the charges: holding the boost key drains an energy bar and makes the fuel burn faster, instead of a fixed cost. The bar recharges by itself while the boost is not used, and a lot during a pit stop. Boost bar in the HUD.
 - [x] **Engine heat**, see the design below. Heat gauge in the HUD, and the cooling in the pit stop (cooling or change of rocket, and refuelling, at the same time).
@@ -59,7 +59,7 @@ To do:
 - [x] **Speed bar and acceleration bar** in the HUD: the speed against the top speed, and the acceleration the ship gives now against the one it could give, which falls when the engine is hot or the tank is full.
 - [x] **Interactive pit stop**, see the design below: a key starts and stops it, it is not only for refuelling, and it cools the engine.
 - [x] **Longer pit areas**, and a review of the three circuits and of their checkpoints so that the pit is on a natural path.
-- [ ] Close the version: README and CHANGELOG.
+- [x] Close the version: README and CHANGELOG.
 
 ### Design of the energy systems (decided)
 - **Fuel**: burnt in proportion to the throttle. The boost burns it faster while it is on. The tank is the same for all the ships.

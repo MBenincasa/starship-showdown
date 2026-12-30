@@ -19,24 +19,36 @@ Welcome to Starship Showdown, a thrilling racing game that puts you in the pilot
 - **Obstacles to Avoid:** There are no walls: fly to the checkpoints along the path you prefer, but watch out for the obstacles in the way.
 - **Up to 7 AI Rivals:** Race against rivals with different names, colors and skill levels, or go for a solo time trial with none.
 - **Clear Race Flow:** Set up the race on the title screen, start with a "3-2-1-GO!" countdown, follow the live standings and see everyone's times at the end.
-- **Informative HUD:** Live lap and total time, last and best lap, standings, speed bar and a minimap. The next two checkpoints are highlighted on the track.
+- **Energy Management:** Fuel burns with the throttle and weighs the ship down, the engine heats up when you push, and a boost bar gives you a burst when you need it.
+- **Three Rockets:** Sprint, Balanced and Cruiser differ in thrust, fuel use and heat.
+- **Pit Stops:** Refuel, cool the engine or change rocket, in official races long enough to need a strategy.
+- **Informative HUD:** Live lap and total time, last and best lap, standings, gauges for speed, acceleration, fuel, heat and boost, and a minimap. The next two checkpoints are highlighted on the track.
 - **Any Screen:** The whole arena always fits on your screen.
 - **Interactive Settings Menu:** Pause the game, toggle the background music, restart or go back to the main menu.
 - **Development Tools:** A simulation tool to measure lap times and balance without playing, and automatic tests.
 
 ## How to Play
-Cross the numbered checkpoints in order and finish all the laps of the track before your rivals. The checkpoint to reach now is the blue one; the yellow one, joined by an arrow, is the one after it, so you can prepare the next turn. Hitting an obstacle makes you bounce and lose speed, and so does hitting the edges of the screen. If you get stuck, respawn at your place on the starting grid for a fixed 5-second penalty.
+Cross the numbered checkpoints in order and finish all the laps of the track before your rivals. The checkpoint to reach now is the blue one; the yellow one, joined by an arrow, is the one after it, so you can prepare the next turn. Hitting an obstacle makes you bounce and lose speed, and so does hitting the edges of the screen. If you get stuck, respawn at the last checkpoint you reached for a 3-second penalty.
+
+### Energy and pit stops
+- **Fuel** burns according to the throttle. A full tank makes the ship heavier; an empty one leaves a quarter of the thrust.
+- **Heat** rises at high throttle and falls when you lift off. Past the mark on its gauge the engine loses thrust.
+- **Boost** raises thrust and top speed, but burns twice the fuel and heats the engine. Its bar recharges by itself.
+- **Pit stop:** enter the PIT area, slow down below 60 and press "Q". Refuelling and cooling go on at the same time, and "Q" lets you leave whenever you want. A change of rocket takes longer and you have to wait for it, but the new engine is cold.
 
 ## Controls
 **Title screen and race setup**
 - Press "Up" / "Down" to select an option and "Enter" or "Space" to confirm. "Esc" quits on the title screen and goes back on the other screens.
-- In the race setup, press "Left" / "Right" to change the track or the number of rivals.
+- In the race setup, press "Left" / "Right" to change the track, the laps, the number of rivals or the rocket.
 
 **During the race**
 - Press the "Up" arrow or "W" to accelerate the ship.
 - Press the "Down" arrow or "S" to brake the ship.
 - Press the "Left" / "Right" arrows or "A" / "D" to rotate the ship.
-- Press the "R" key to respawn at your starting point. Each respawn adds a fixed 5-second penalty to your current split time.
+- Hold "Space" to use the boost.
+- Press "Q" to start a pit stop, and again to leave it.
+- Press "F" to choose how much fuel to take at the pits and "E" to choose the rocket to fit.
+- Press the "R" key to respawn at the last checkpoint reached. Each respawn adds 3 seconds to your time.
 - Press the "Esc" key to open or close the settings menu.
 - When you finish, press "Enter" to race again.
 
@@ -52,10 +64,12 @@ starship-showdown/
 ├── resources/                # Assets (background music)
 ├── tests/                    # Automatic tests
 └── src/
-    ├── config/               # Values to tune: arena, race rules, AI, visual effects
-    ├── data/                 # Content: ships, drivers and tracks
+    ├── app.lua               # Wiring: scenes, settings, simulation tool and tests inside LÖVE
+    ├── version.lua           # Version of the game, the same as in config.lua
+    ├── config/               # Values to tune: arena, race rules, pit stops, AI, visual effects
+    ├── data/                 # Content: ships, rockets, drivers and tracks
     │   └── tracks/
-    ├── sim/                  # The race itself: game, racers, ships, checkpoints, progress, standings
+    ├── sim/                  # The race itself: game, racers, ships, checkpoints, progress, pit stops, standings
     ├── controllers/          # Who drives a ship: the player's keyboard and the AI
     ├── views/                # Drawing only: race, ships, checkpoints, obstacles, HUD
     ├── scenes/               # Screens: title, race setup, race, simulation and the scene manager
@@ -77,8 +91,8 @@ starship-showdown/
   - Commits follow the Conventional Commits style (`feat:`, `fix:`, `refactor:`, `docs:`...), one small change at a time.
 
 ## Customizing
-- **Gameplay values**: the countdown, the respawn penalty, the starting grid, the arena and the AI behaviour are in `src/config/`. The stats of the ships are in `src/data/ships.lua` and the roster of the rivals, with their skill, is in `src/data/drivers.lua`.
-- **New tracks**: create a file in `src/data/tracks/` with a `name`, the number of `laps`, a `start` (`x`, `y`, `rotation`), the `checkpoints` and, optionally, the `obstacles` (`x`, `y`, `width`, `height`), then add it to `src/data/tracks/init.lua`. Coordinates refer to the 1920x1080 arena; keep obstacles away from checkpoints and from the starting grid so rivals can always find a way around. Then run the simulation tool to check that every driver can complete the track.
+- **Gameplay values**: the countdown, the respawn penalty, the starting grid, the pit stops, the arena and the AI behaviour are in `src/config/`. The stats of the ships are in `src/data/ships.lua`, the ones of the rockets in `src/data/rockets.lua` and the roster of the rivals, with their skill, is in `src/data/drivers.lua`.
+- **New tracks**: create a file in `src/data/tracks/` with a `name`, the number of `laps` and of `officialLaps`, a `start` (`x`, `y`, `rotation`), the `checkpoints`, the `pit` area (`x`, `y`, `width`, `height`, on the racing line) and, optionally, the `obstacles` (`x`, `y`, `width`, `height`), then add it to `src/data/tracks/init.lua`. Coordinates refer to the 1920x1080 arena; keep obstacles away from checkpoints and from the starting grid so rivals can always find a way around. Then run the simulation tool to check that every driver can complete the track.
 
 ## Credits
 - Game developed by Mirko Benincasa

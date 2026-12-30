@@ -1,5 +1,30 @@
 # Changelog
 
+## Version 0.6.0
+
+### Features
+- **Fuel**: the engine burns fuel according to the throttle. With an empty tank the thrust drops to a quarter, enough to reach the pits.
+- **Weight of the fuel**: the fuller the tank, the less the ship accelerates and the lower its top speed.
+- **Engine heat**: the engine heats up when you push and cools down when you lift off, and a hot engine loses thrust.
+- **Boost**: hold "Space" for a leap forward, more thrust and a higher speed limit. It drains a bar that recharges by itself and in the pits, and it burns more fuel and heats the engine.
+- **Rockets**: Sprint, Balanced and Cruiser, with different thrust, fuel use and heat, each with its own look. Choose one in the race setup.
+- **Pit stops**: slow down inside the PIT area and press "Q". Refuelling and cooling go on together, and "Q" lets you leave early. A change of rocket takes longer and cannot be interrupted. "F" chooses how much fuel to take and "E" which rocket to fit, also during the stop.
+- **Official races** of 15, 9 and 7 laps that need pit stops, and a choice of the number of laps in the race setup. The AI refuels at the pits.
+- **HUD**: gauges for speed, acceleration, fuel, heat and boost, the rocket fitted and planned, and the panel of the pit stop.
+- The version of the game is shown on the title screen, under the pause menu and in the simulation report.
+
+### Gameplay changes
+- The respawn puts the ship back at the last checkpoint reached, stopped and facing the next one, instead of its place on the grid. The penalty is now 3 seconds instead of 5.
+- The throttle goes from 0 to 100. With the keyboard it is still all or nothing.
+
+### Improvements
+- The simulation tool also runs the official races and reports pit stops, fuel left and engine heat.
+
+### Known issues
+- On Classic the AI sometimes makes an extra pit stop near the end of the race for a little fuel.
+- The AI does not use the boost and does not manage the heat of its engine.
+- All the values of fuel, heat, boost and pit stops are provisional and will be balanced in a later version.
+
 ## Version 0.5.0
 
 ### Features
