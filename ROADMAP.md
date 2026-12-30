@@ -25,7 +25,7 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 | 0.1.0 - 0.5.0 | Prototype, AI rival, refactoring, new game flow, foundations | Done |
 | 0.6.0 | Energy and pit stops | Done |
 | 0.7.0 | Handling and rockets | Done |
-| 0.8.0 | Strategy and balance | Planned |
+| 0.8.0 | Strategy and balance | In progress |
 | 0.9.0 | Menus, languages and settings | Planned |
 | 0.10.0 | Circuits | Planned |
 | 0.11.0 | Contact and competition | Planned |
@@ -104,8 +104,11 @@ Goal: a race of 10 laps where several strategies can win, and where it is the wa
 - [ ] **The AI drives every rocket well** (now it is slow with the Sprint on Classic and stops far too often) and follows strategies that include a change of rocket.
 - [ ] **Is the change of rocket too penalising?** The author suspects so: review its time (now 8.5 s) with the strategy simulation.
 - [ ] **Strategy simulation**: the simulation tool runs a race with a given strategy (number of stops, what is done in each, rockets, boost use, how hard the engine is pushed) and compares the total times.
+  - [x] The AI can follow a strategy fixed in advance (lap, fuel and rocket of every stop), and a simulation run can use one.
+  - [ ] The simulation tool compares a set of strategies on every track and writes them in the report.
+  - [ ] Boost use and how hard the engine is pushed as part of a strategy.
 - [ ] **Balance of the three rockets on all their parameters**, and of the boost, the heat, the weight of the fuel and the pit times, with the strategy simulation: the best 2-stop and 3-stop strategies finish within about 2% of each other, the 1-stop is a real gamble that can win or lose, and every rocket suits a different circuit and a different way of driving.
-- [ ] The **AI** uses the boost, manages the heat and the fuel and follows a strategy, and doesn't run dry or overheat. Known since the longer pit areas of 0.6.0: on Classic the AI sometimes adds a third stop for a splash of fuel, because it fills with too little margin.
+- [ ] The **AI** uses the boost, manages the heat and the fuel and follows a strategy, and doesn't run dry or overheat. Known since the longer pit areas of 0.6.0: on Classic the AI sometimes adds a third stop for a splash of fuel, because it fills with too little margin. With an empty tank it can also get stuck going round between three detour points (seen on Classic with a strategy that runs dry).
 - [ ] Close the version: README and CHANGELOG.
 
 ## 0.9.0 - Menus, languages and settings

@@ -86,9 +86,16 @@ AIController.__index = AIController
 
 -- Constructor for creating a new AIController instance.
 -- skill goes from 0 to 1 and scales the pace: its top speed and the speed it takes through checkpoints.
-function AIController.new(skill)
+-- strategy (optional) fixes the pit stops in advance, instead of deciding them from the fuel left:
+--   { stops = { { lap = 5, fuel = 1, rocket = "sprint" }, ... } }, in order of lap. fuel is the level to fill up to
+--   (a fraction of the tank, full if omitted) and rocket the one to fit (none to keep the current one).
+function AIController.new(skill, strategy)
     local self = setmetatable({}, AIController)
     self.skill = skill or 1
+    self.strategy = strategy
+    self.nextStop = 1 -- The stop of the strategy that comes next
+    self.wasBeingServiced = false -- Whether the ship was held in the pits at the last decision
+    self.pitRocket = nil -- Rocket it asks for at the pits (nil to keep the current one)
     self.waypoint = nil -- Detour point around an obstacle: { x, y, targetIndex }
     self.previousWaypoint = nil -- The detour point it left for the current one
     self.commands = Commands.new()
@@ -190,6 +197,58 @@ function AIController:needsPit(situation)
     return true
 end
 
+-- Returns the leg of the track that the pit zone is on, as the number of the checkpoint it leads to: the one where
+-- going through the pits adds the least distance.
+local function pitLeg(zone, checkpoints)
+    local x, y = zone.x + zone.width / 2, zone.y + zone.height / 2
+    local bestIndex, bestDetour
+    for index, checkpoint in ipairs(checkpoints) do
+        local previous = checkpoints[(index - 2) % #checkpoints + 1]
+        local detour = distanceBetween(previous.x, previous.y, x, y) + distanceBetween(x, y, checkpoint.x, checkpoint.y)
+            - distanceBetween(previous.x, previous.y, checkpoint.x, checkpoint.y)
+        if not bestDetour or detour < bestDetour then
+            bestIndex, bestDetour = index, detour
+        end
+    end
+    return bestIndex
+end
+
+-- Decides if it has to go to the pits now, following the strategy: it goes on the lap of the next stop, when it gets
+-- to the leg that the pit zone is on. A stop is over when the ship has been serviced, or when it gives up.
+function AIController:followsStrategy(situation)
+    local zone, ship, progress = situation.pit, situation.ship, situation.progress
+    local serviced = self.wasBeingServiced and not situation.isBeingServiced
+    self.wasBeingServiced = situation.isBeingServiced
+    if serviced then
+        self.nextStop, self.goingToPit, self.waitedInPit = self.nextStop + 1, false, 0
+    end
+
+    local stop = self.strategy.stops[self.nextStop]
+    if not zone or not stop then
+        return false
+    end
+
+    if not self.goingToPit then
+        -- A lap later than planned still counts: a missed stop is made as soon as possible
+        if progress.lap < stop.lap or progress.currentCheckpointIndex ~= pitLeg(zone, situation.checkpoints) then
+            return false
+        end
+        self.goingToPit = true
+    end
+
+    -- Stopped in the pit zone and nobody is doing anything to the ship: there is nothing to do in this stop
+    if not situation.isBeingServiced and PitStop.isInside(zone, ship) and ship:getSpeed() < 5 then
+        self.waitedInPit = self.waitedInPit + situation.dt
+        if self.waitedInPit >= AI.PIT_PATIENCE then
+            self.nextStop, self.goingToPit, self.waitedInPit = self.nextStop + 1, false, 0
+            return false
+        end
+    end
+
+    self.pitFuel, self.pitRocket = stop.fuel or 1, stop.rocket
+    return true
+end
+
 -- Returns the point to aim at (x, y) and whether it is a detour point around an obstacle.
 -- If the way to the target is free it aims straight at it; otherwise it aims at the corner of an
 -- obstacle that gives the shortest way around, and keeps that choice until it is no longer useful.
@@ -264,7 +323,12 @@ function AIController:decide(situation)
     local checkpoint = checkpoints[checkpointIndex]
 
     self:measureFuel(ship, situation.progress)
-    local goesToPit = self:needsPit(situation)
+    local goesToPit
+    if self.strategy then
+        goesToPit = self:followsStrategy(situation)
+    else
+        goesToPit = self:needsPit(situation)
+    end
     local zone = situation.pit
     local target, targetKey = checkpoint, checkpointIndex
     if goesToPit then
@@ -309,6 +373,7 @@ function AIController:decide(situation)
     -- It asks for fuel at the pits only when it has gone there for it: otherwise it would be filled up
     -- again after a stop
     commands.pitFuel = goesToPit and self.pitFuel or 0
+    commands.pitRocket = goesToPit and self.pitRocket or nil
     if goesToPit then
         if PitStop.isInside(zone, ship) then
             commands.brake = 1 -- Inside the pit zone: stop

@@ -89,6 +89,31 @@ return {
         end,
     },
     {
+        name = "with a strategy it goes to the pits on the planned lap, on the leg of the pit zone, and not before",
+        run = function()
+            -- The pit zone is on the leg from the first checkpoint to the second
+            local seen = situation(500, 300, { { 500, 200 }, { 500, 900 }, { 900, 900 } })
+            seen.pit = { x = 440, y = 500, width = 140, height = 120 }
+            seen.progress.maxLaps = 15
+            seen.ship.fuel = 2 -- Without a strategy it would go at once
+            local driver = AIController.new(1, { stops = { { lap = 3, fuel = 0.6, rocket = "sprint" } } })
+            local function commandsAt(lap, checkpointIndex)
+                seen.progress.lap, seen.progress.currentCheckpointIndex = lap, checkpointIndex
+                return driver:decide(seen)
+            end
+            Helpers.equal(commandsAt(2, 2).pitFuel, 0, "too early")
+            Helpers.equal(commandsAt(3, 1).pitFuel, 0, "not on the leg of the pits")
+            local commands = commandsAt(3, 2)
+            Helpers.equal(commands.pitFuel, 0.6)
+            Helpers.equal(commands.pitRocket, "sprint")
+
+            seen.isBeingServiced = true
+            Helpers.equal(commandsAt(3, 2).pitRocket, "sprint", "it keeps asking while it is serviced")
+            seen.isBeingServiced = false
+            Helpers.equal(commandsAt(3, 2).pitFuel, 0, "done: it goes on")
+        end,
+    },
+    {
         name = "the commands table can be reused between decisions",
         run = function()
             local driver = AIController.new(1)

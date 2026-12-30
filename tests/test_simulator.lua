@@ -44,6 +44,23 @@ return {
         end,
     },
     {
+        name = "a run with a strategy makes the planned stops and ends with the planned rocket",
+        run = function()
+            local driver = Drivers[1]
+            for _, track in ipairs(Tracks) do
+                local laps = track.officialLaps
+                local result = Simulator.run({ track = track, driver = driver, official = true, strategy = {
+                    rocket = "balanced",
+                    stops = { { lap = math.floor(laps / 3) }, { lap = math.floor(laps * 2 / 3), rocket = "cruiser" } },
+                } })
+                Helpers.truthy(result.finished, track.name .. " finished")
+                Helpers.equal(result.pitStops, 2, track.name .. " stops")
+                Helpers.equal(result.rocket, "cruiser", track.name .. " rocket at the end")
+                Helpers.falsy(result.ranDry, track.name .. " ran dry")
+            end
+        end,
+    },
+    {
         name = "the best lap is the best one after the first",
         run = function()
             local result = find("Nova", "Zigzag") -- Two laps: the best one is the second

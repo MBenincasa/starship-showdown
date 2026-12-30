@@ -46,6 +46,7 @@ end
 -- Does one run (an element of Simulator.jobs()) and returns its measurements:
 -- finished, lapTimes (one per completed lap), totalTime, bestLap (best lap after the first, nil if no lap was
 -- completed), hits, fuelLeft (fraction of the tank), ranDry, laps, pitStops, pitSeconds, official and the job itself.
+-- A job can also have a strategy (see AIController.new), with the rocket to start with in strategy.rocket.
 function Simulator.run(job)
     local laps = job.official and job.track.officialLaps or job.track.laps
     local game = Game.new({
@@ -53,8 +54,8 @@ function Simulator.run(job)
         laps = laps,
         rivalCount = 0,
         playerShip = job.driver.ship,
-        playerRocket = job.driver.rocket,
-        playerController = AIController.new(job.driver.skill), -- The AI drives the "player's" ship
+        playerRocket = job.strategy and job.strategy.rocket or job.driver.rocket,
+        playerController = AIController.new(job.driver.skill, job.strategy), -- The AI drives the "player's" ship
     })
     local progress = game.player.progress
 
@@ -84,6 +85,7 @@ function Simulator.run(job)
         ranDry = game.player.ship.hasRunDry, -- Whether the tank was ever empty
         maxHeat = game.player.ship.maxHeat, -- The most the engine was heated, from 0 to 100
         laps = laps,
+        rocket = game.player.ship.rocket.id, -- The one fitted at the end
         official = job.official,
         pitStops = game.player.pitStop.stops, -- Stops in the pits
         pitSeconds = game.player.pitStop.totalSeconds, -- Seconds spent in the pits
