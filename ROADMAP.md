@@ -58,7 +58,7 @@ To do:
 - [x] **Weight of the fuel**: the more fuel in the tank, the less the ship accelerates and the lower its top speed.
 - [x] **Speed bar and acceleration bar** in the HUD: the speed against the top speed, and the acceleration the ship gives now against the one it could give, which falls when the engine is hot or the tank is full.
 - [x] **Interactive pit stop**, see the design below: a key starts and stops it, it is not only for refuelling, and it cools the engine.
-- [ ] **Longer pit areas**, and a review of the three circuits and of their checkpoints so that the pit is on a natural path.
+- [x] **Longer pit areas**, and a review of the three circuits and of their checkpoints so that the pit is on a natural path.
 - [ ] Close the version: README and CHANGELOG.
 
 ### Design of the energy systems (decided)
@@ -96,7 +96,7 @@ Goal: a race of 10 laps where several strategies can win, and where it is the wa
 - [ ] **One official race for everybody**: 10 laps on every circuit. Every circuit has a fuel factor so that 10 laps at a normal pace need 2 or 3 stops, and a 1-stop strategy is possible as a gamble.
 - [ ] **Strategy simulation**: the simulation tool runs a race with a given strategy (number of stops, what is done in each, rockets, boost use, how hard the engine is pushed) and compares the total times.
 - [ ] **Balance of the three rockets on all their parameters**, and of the boost, the heat, the weight of the fuel and the pit times, with the strategy simulation: the best 2-stop and 3-stop strategies finish within about 2% of each other, the 1-stop is a real gamble that can win or lose, and every rocket suits a different circuit and a different way of driving.
-- [ ] The **AI** uses the boost, manages the heat and the fuel and follows a strategy, and doesn't run dry or overheat.
+- [ ] The **AI** uses the boost, manages the heat and the fuel and follows a strategy, and doesn't run dry or overheat. Known since the longer pit areas of 0.6.0: on Classic the AI sometimes adds a third stop for a splash of fuel, because it fills with too little margin.
 - [ ] Close the version: README and CHANGELOG.
 
 ## 0.9.0 - Menus, languages and settings

@@ -305,7 +305,8 @@ return {
             for _, track in ipairs(Tracks) do
                 local pit = track.pit
                 Helpers.truthy(pit, track.name .. " has a pit")
-                Helpers.truthy(pit.width >= 150 and pit.height >= 60, track.name .. ": big enough to stop in")
+                Helpers.truthy(math.max(pit.width, pit.height) >= 300 and math.min(pit.width, pit.height) >= 100,
+                    track.name .. ": long enough to slow down and stop in")
                 Helpers.truthy(pit.x >= 40 and pit.y >= 40 and pit.x + pit.width <= Arena.WIDTH - 40 and pit.y + pit.height <= Arena.HEIGHT - 40,
                     track.name .. ": inside the arena")
                 for index, obstacle in ipairs(track.obstacles or {}) do
@@ -319,6 +320,27 @@ return {
                 for _, racer in ipairs(game.racers) do
                     Helpers.truthy(distanceToRect(racer.ship.x, racer.ship.y, pit) > 30, track.name .. ": " .. racer.name .. " starts on the pit")
                 end
+            end
+        end,
+    },
+    {
+        name = "the pit zone of every track is on the racing line: a ship goes through it on a flying lap",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                local game = Game.new({ track = track, rivalCount = 0, playerController = AIController.new(1) })
+                local distance, frames = {}, 0
+                while not game.player.progress.isFinished and frames < 60 * 200 do
+                    game:update(DT)
+                    frames = frames + 1
+                    local ship = game.player.ship
+                    if PitStop.isInside(track.pit, ship) then
+                        local lap = game.player.progress.lap
+                        distance[lap] = (distance[lap] or 0) + ship:getSpeed() * DT
+                    end
+                end
+                -- The second lap: the first one starts from the grid. Later the AI may take another route (on Classic it
+                -- sometimes passes on the other side of the middle obstacle)
+                Helpers.truthy((distance[2] or 0) > 200, track.name .. ": " .. (distance[2] or 0))
             end
         end,
     },

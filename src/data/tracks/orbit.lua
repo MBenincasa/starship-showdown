@@ -11,8 +11,8 @@ return {
         { x = 620, y = 880 },
         { x = 420, y = 420 },
     },
-    -- Pit zone: just under the bottom straight, east of the starting grid and after the third checkpoint
-    pit = { x = 1040, y = 950, width = 210, height = 80 },
+    -- Pit zone: along the western leg, from checkpoint 4 up to checkpoint 5
+    pit = { x = 330, y = 500, width = 120, height = 300 },
     obstacles = {
         { x = 900, y = 330, width = 120, height = 150 },
         { x = 1350, y = 600, width = 90, height = 100 },
