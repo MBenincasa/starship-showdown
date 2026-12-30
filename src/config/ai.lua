@@ -8,8 +8,9 @@ return {
     DRIFT_MIN_SPEED = 30,    -- px/s: below this speed the direction of the movement does not matter
     OBSTACLE_MARGIN = 44,       -- px: clearance it keeps from obstacles when checking if a path is free
     OBSTACLE_INNER_MARGIN = 12, -- px: smaller clearance used for the obstacle it is already hugging
-    WAYPOINT_OFFSET = 54,       -- px: how far from an obstacle corner the detour point is placed
-    WAYPOINT_RADIUS = 60,       -- px: a detour point closer than this counts as reached
+    WAYPOINT_OFFSET = 64,       -- px: how far from an obstacle corner the detour point is placed
+    WAYPOINT_RADIUS = 20,       -- px: a detour point closer than this counts as reached
+    TURN_COST = 40,             -- px of way that a radian of turn after the target is worth, to choose the way around
     WAYPOINT_SPEED = 100,       -- px/s: speed it can safely take through a detour point
     DEFAULT_FUEL_PER_LAP = 0.3, -- fraction of the tank it expects to burn in a lap, until it has measured it
     FINISH_MARGIN = 1.1,        -- it wants this much more fuel than it thinks it needs to finish the race
@@ -19,8 +20,6 @@ return {
     HEAT_START = -20,           -- it starts to ease off this far from the warning mark of the heat gauge (negative: before it)...
     HEAT_RANGE = 30,            -- ...heat over which it eases off more and more...
     HEAT_THROTTLE = 0.8,        -- ...down to this point between the throttle that does not heat the engine (0) and full throttle (1)
-    LOST_SECONDS = 15,          -- seconds after the same target after which it thinks it is going round in circles
-    LOST_WAYPOINT_RADIUS = 20,  -- px: WAYPOINT_RADIUS when it is lost
     PIT_PATIENCE = 6,           -- seconds it waits stopped in the pit zone for nobody to service it, before giving up...
     PIT_COOLDOWN = 5,           -- ...and the seconds it then waits before trying again
     PIT_RESERVE = 5,            -- fuel it wants to have left when it gets to the pits...

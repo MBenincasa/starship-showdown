@@ -89,19 +89,44 @@ return {
         end,
     },
     {
-        name = "with two obstacles in a row it does not go back and forth between two detour points",
+        -- A driver that chooses badly between detour points can go round in circles for ever. Here a point moves where
+        -- the driver aims, from all over every track, towards every checkpoint and the pits: it must always get there
+        name = "following its detour points it gets to every checkpoint and to the pits from anywhere",
         run = function()
-            -- The place on Orbit where a rival heading for the pits went round in circles until it ran dry
-            local orbit = require("src.data.tracks")[2]
-            local target = { x = orbit.pit.x + orbit.pit.width / 2, y = orbit.pit.y + orbit.pit.height / 2 }
-            local driver = AIController.new(1)
-            driver.waypoint = { x = 1074, y = 534, targetIndex = "pit" } -- Below the middle obstacle
-            -- Close to that point: it is reached, and the next one is the corner above
-            local x, y = driver:chooseAim({ x = 1066, y = 476 }, orbit.obstacles, target, "pit")
-            Helpers.truthy(x == 1086 and y == 384, "the next detour point: " .. x .. "," .. y)
-            -- Close to the corner above, it used to choose the point below again, and so on for ever
-            x, y = driver:chooseAim({ x = 1104, y = 432 }, orbit.obstacles, target, "pit")
-            Helpers.truthy(x ~= 1074 or y ~= 534, "it does not go back")
+            local step = 10 -- px moved between two choices
+            local function isInObstacle(x, y, obstacles)
+                for _, rect in ipairs(obstacles) do
+                    if x > rect.x - 30 and x < rect.x + rect.width + 30 and y > rect.y - 30 and y < rect.y + rect.height + 30 then
+                        return true
+                    end
+                end
+                return false
+            end
+            for _, track in ipairs(require("src.data.tracks")) do
+                local goals = { { x = track.pit.x + track.pit.width / 2, y = track.pit.y + track.pit.height / 2 } }
+                for _, checkpoint in ipairs(track.checkpoints) do
+                    goals[#goals + 1] = checkpoint
+                end
+                for index, goal in ipairs(goals) do
+                    local after = track.checkpoints[index % #track.checkpoints + 1]
+                    for startX = 100, 1800, 170 do
+                        for startY = 100, 1000, 150 do
+                            if not isInObstacle(startX, startY, track.obstacles) then
+                                local driver, ship, moves = AIController.new(1), { x = startX, y = startY }, 0
+                                while moves < 600 and (ship.x - goal.x)^2 + (ship.y - goal.y)^2 > 60^2 do
+                                    local x, y = driver:chooseAim(ship, track.obstacles, goal, index, after)
+                                    local length = math.max(step, math.sqrt((x - ship.x)^2 + (y - ship.y)^2))
+                                    ship.x = ship.x + (x - ship.x) / length * step
+                                    ship.y = ship.y + (y - ship.y) / length * step
+                                    moves = moves + 1
+                                end
+                                Helpers.truthy(moves < 600, string.format("%s, goal %d, from %d,%d: it ends at %d,%d",
+                                    track.name, index, startX, startY, ship.x, ship.y))
+                            end
+                        end
+                    end
+                end
+            end
         end,
     },
     {
