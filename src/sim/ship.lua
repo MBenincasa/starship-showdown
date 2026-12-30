@@ -45,7 +45,6 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.fuelMass = handling.fuelMass -- Weight of a full tank, as a fraction of the weight of the ship
     self.heat = 0 -- Heat of the engine, from 0 to Ship.MAX_HEAT
     self.maxHeat = 0 -- The most the engine has been heated
-    self.boostCapacity = handling.boostCapacity -- Size of the boost bar
     self.boostDrain = handling.boostDrain -- Boost energy used per second while boosting
     self.boostRecharge = handling.boostRecharge -- Boost energy that comes back per second when it is not used
     self.boostMinEnergy = handling.boostMinEnergy -- Energy the bar needs to boost again after it went empty
@@ -55,7 +54,6 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.boostFuelFactor = handling.boostFuelFactor -- How many times faster the fuel burns while boosting
     self.boostKick = handling.boostKick -- Speed added at once when a boost starts
     self.boostKickCost = handling.boostKickCost -- Boost energy used by that leap
-    self.boostEnergy = self.boostCapacity -- Boost energy left in the bar
     self.boostLocked = false -- True after the bar went empty, until it has recharged a little
     self.boostActive = false -- True while the ship is boosting
     self.boostInput = false -- Whether the boost is asked for at the next update
@@ -68,7 +66,8 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
     self.appliedThrottle = 0 -- Throttle the engine ran at in the last update, from 0 to 1 (the boost counts as 1)
     self.clock = 0 -- The ship's own time, in seconds: it drives the visual effects and stops when the ship is not updated
-    self:setRocket(rocket or Rockets.find("balanced")) -- The engine: thrust, handling, fuel use, heat and looks
+    self:setRocket(rocket or Rockets.find("balanced")) -- The engine: thrust, handling, fuel use, heat, boost and looks
+    self.boostEnergy = self.boostCapacity -- Boost energy left in the bar: it starts full
     self.flame = 0 -- Size of the flame, from 0 to 1: it follows the throttle smoothly
     self.flameTarget = 0 -- Where the flame is heading to (the throttle of the last update)
     self.lastHitTime = -math.huge -- When the ship last hit an obstacle (drives the flash)
@@ -94,6 +93,10 @@ function Ship:setRocket(rocket)
     self.grip = rocket.grip -- Cancels the sideways sliding
     self.turnSpeed = rocket.turnSpeed -- Maximum turn rate when slow (in degrees per second)
     self.maxSpeed = self:getTopSpeed() -- Top speed of this engine, with a cold engine and no fuel on board
+    self.boostCapacity = rocket.boostCapacity -- Size of the boost bar
+    if self.boostEnergy then
+        self.boostEnergy = math.min(self.boostEnergy, self.boostCapacity) -- A smaller bar cannot hold it all
+    end
 end
 
 -- Returns the full thrust of the engine at the given speed, in px/s² (cold engine, no weight): it goes linearly from

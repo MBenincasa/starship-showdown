@@ -10,6 +10,7 @@
 --   coolRate   multiplies how fast it cools down when the throttle is below it
 --   heatThreshold  the throttle (from 0 to 1) above which the engine heats up and below which it cools down
 --   heatTolerance  the heat (from 0 to 100) up to which the engine gives all its thrust; above it the thrust falls
+--   boostCapacity  size of the boost bar: how long a boost can last
 --   color      color of the nozzles and of the name of the rocket in the HUD
 --   look       nozzles: x position of every nozzle, in px from the center of the ship; nozzleWidth: width of a nozzle;
 --              flameWidth: width of the flame at every nozzle; flameLength: length at full throttle;
@@ -28,6 +29,7 @@ local Rockets = {
         coolRate = 0.9,
         heatThreshold = 0.45,
         heatTolerance = 35,
+        boostCapacity = 75,
         color = { 1, 0.35, 0.3 },
         look = {
             nozzles = { -8, 8 },
@@ -51,6 +53,7 @@ local Rockets = {
         coolRate = 1,
         heatThreshold = 0.5,
         heatTolerance = 40,
+        boostCapacity = 100,
         color = { 0.85, 0.85, 0.9 },
         look = {
             nozzles = { 0 },
@@ -74,6 +77,7 @@ local Rockets = {
         coolRate = 1.2,
         heatThreshold = 0.55,
         heatTolerance = 50,
+        boostCapacity = 125,
         color = { 0.3, 0.9, 0.85 },
         look = {
             nozzles = { 0 },

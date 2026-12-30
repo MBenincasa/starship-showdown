@@ -15,7 +15,6 @@ return {
         tank = 100,           -- fuel capacity
         fuelUse = 1.55,       -- fuel burnt per second at full throttle (less throttle burns proportionally less)
         emptyThrust = 0.25,   -- fraction of the thrust left when the tank is empty
-        boostCapacity = 100,  -- size of the boost bar
         boostDrain = 35,      -- boost energy used per second while boosting
         boostRecharge = 8,    -- boost energy that comes back per second when the boost is not used
         boostMinEnergy = 15,  -- energy the bar needs to boost again after it went empty

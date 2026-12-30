@@ -24,6 +24,7 @@ function PitStop.new()
     self.startHeat = 0 -- Heat of the engine when the cooling started
     self.coolingStart = 0 -- Seconds of the stop already gone when the cooling started
     self.startFuel = 0 -- Fuel in the tank when the stop started
+    self.startBoost = 0 -- Energy in the boost bar when the stop started
     self.fuelToAdd = 0 -- Fuel that will be put in the tank during the stop
     self.newRocket = nil -- Rocket that will be fitted at the end of the stop, if any
     self.stops = 0 -- Stops completed in the race
@@ -80,6 +81,7 @@ function PitStop:tryStart(zone, ship, commands)
     self.active = true
     self.elapsed = 0
     self.startFuel = ship.fuel
+    self.startBoost = ship.boostEnergy
     self.fuelToAdd = fuelToAdd
     self.newRocket = newRocket
     self.startHeat = ship.heat
@@ -156,6 +158,8 @@ function PitStop:update(ship, dt, commands)
         ship.fuel = math.min(ship.tank, self.startFuel + self.fuelToAdd)
         if self.newRocket then
             ship:setRocket(self.newRocket)
+            -- The new engine may have a bigger bar: it has been filling for the whole stop too
+            ship.boostEnergy = math.min(ship.boostCapacity, self.startBoost + self.elapsed * Pit.BOOST_RECHARGE_RATE)
         end
         self:finish()
     end

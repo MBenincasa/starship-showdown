@@ -345,6 +345,23 @@ return {
         end,
     },
     {
+        name = "after a change of rocket the boost bar is full to the size of the new engine",
+        run = function()
+            local zone = { x = 100, y = 100, width = 200, height = 200 }
+            for _, id in ipairs({ "cruiser", "sprint" }) do
+                local ship = require("src.sim.ship").new(200, 200, 0)
+                ship.boostEnergy = 0
+                local stop = PitStop.new()
+                local commands = require("src.controllers.commands").new()
+                commands.pitFuel, commands.pitRocket = 1, id
+                Helpers.truthy(stop:tryStart(zone, ship, commands))
+                stop:update(ship, 100)
+                Helpers.equal(ship.rocket.id, id)
+                Helpers.equal(ship.boostEnergy, ship.boostCapacity, id)
+            end
+        end,
+    },
+    {
         name = "a stop in the pits fills the boost bar quickly",
         run = function()
             local stop = PitStop.new()

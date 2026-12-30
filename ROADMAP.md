@@ -91,10 +91,10 @@ To do:
   - [x] Thrust curve and grip for every engine, common drag, top speed from the balance of the two.
   - [x] Turning speed for every engine, and a lower drag so that the ship glides more.
   - [x] AI adjusted (it steers against the slide, brakes earlier, no longer goes back and forth between two detour points), fuel use lowered to 1.55 per second to keep 2-3 stops in the official races, pit zone of Classic moved to the new racing line.
-  - [ ] Tune by playing (in particular how much the ship glides and how different the engines feel).
+  - [x] Tune by playing: the glide and the feel of the three engines are approved for now.
   - [ ] The AI does not know how to drive the Sprint well (on Classic it is slower with it and stops far too often in the official race).
 - [ ] **Review of the time needed to reach the top speed** with every rocket.
-- [ ] **Rockets with all their stats**: top speed, acceleration power, how fast they heat up and cool down according to the acceleration, fuel use, turning speed, how much heat they stand and how much boost is available.
+- [x] **Rockets with all their stats**: top speed, acceleration power, how fast they heat up and cool down according to the acceleration, fuel use, turning speed, how much heat they stand and how much boost is available (boost bar: Sprint 75, Balanced 100, Cruiser 125; numbers provisional).
 - [ ] The three rockets are given first values so that none of them is simply better than the others.
 - [ ] Close the version: README and CHANGELOG.
 

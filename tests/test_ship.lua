@@ -7,6 +7,7 @@ local Race = require("src.config.race")
 
 local DT = 1 / 60
 local stats = Ships.standard
+local CAPACITY = Rockets.find("balanced").boostCapacity
 local TOP_SPEED = Ship.new(0, 0, 0).maxSpeed -- Of the balanced engine, cold and with no fuel on board
 
 -- Advances a ship for the given seconds with a fixed set of commands
@@ -407,7 +408,7 @@ return {
             Helpers.truthy(ship.boostActive)
             Helpers.equal(ship.boostCount, 1)
             Helpers.truthy(-ship.velocity.y >= stats.boostKick, "the leap: " .. -ship.velocity.y)
-            Helpers.near(ship.boostEnergy, stats.boostCapacity - stats.boostKickCost - stats.boostDrain * DT, 1e-9)
+            Helpers.near(ship.boostEnergy, CAPACITY - stats.boostKickCost - stats.boostDrain * DT, 1e-9)
         end,
     },
     {
@@ -425,7 +426,7 @@ return {
         run = function()
             local ship = Ship.new(0, 0, 0)
             drive(ship, 1, nil, nil, nil, nil, true)
-            Helpers.near(ship.boostEnergy, stats.boostCapacity - stats.boostKickCost - stats.boostDrain, 1, "after a second")
+            Helpers.near(ship.boostEnergy, CAPACITY - stats.boostKickCost - stats.boostDrain, 1, "after a second")
             drive(ship, 2, nil, nil, nil, nil, true)
             Helpers.falsy(ship.boostActive, "no more boost")
             Helpers.truthy(ship.boostLocked)
@@ -454,7 +455,7 @@ return {
             drive(ship, 5)
             Helpers.near(ship.boostEnergy, 5 * stats.boostRecharge, 0.5)
             drive(ship, 30)
-            Helpers.equal(ship.boostEnergy, stats.boostCapacity)
+            Helpers.equal(ship.boostEnergy, CAPACITY)
         end,
     },
     {
@@ -531,7 +532,7 @@ return {
                 ship:update(DT) -- A frame without boost between two taps
             end
             Helpers.equal(ship.boostCount, 3)
-            Helpers.near(ship.boostEnergy, stats.boostCapacity - 3 * stats.boostKickCost, 2)
+            Helpers.near(ship.boostEnergy, CAPACITY - 3 * stats.boostKickCost, 2)
         end,
     },
     {
@@ -804,6 +805,35 @@ return {
                 Helpers.equal(ship.acceleration, rocket.launchThrust, rocket.id)
                 Helpers.equal(ship.frictionCoefficient, stats.drag, rocket.id)
             end
+        end,
+    },
+    {
+        name = "every engine has its own boost bar: the sprint the smallest, the cruiser the biggest",
+        run = function()
+            local function boostSeconds(id)
+                local ship = Ship.new(0, 0, 0, nil, Rockets.find(id))
+                Helpers.equal(ship.boostEnergy, ship.rocket.boostCapacity, id .. ": full at the start")
+                local seconds = 0
+                repeat
+                    ship:boost()
+                    ship:update(DT)
+                    seconds = seconds + DT
+                until not ship:isBoosting() or seconds > 20
+                return seconds
+            end
+            local sprint, balanced, cruiser = boostSeconds("sprint"), boostSeconds("balanced"), boostSeconds("cruiser")
+            Helpers.truthy(sprint < balanced and balanced < cruiser, sprint .. " < " .. balanced .. " < " .. cruiser)
+        end,
+    },
+    {
+        name = "fitting an engine with a smaller boost bar loses the energy that does not fit",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship:setRocket(Rockets.find("sprint"))
+            Helpers.equal(ship.boostEnergy, ship.boostCapacity)
+            ship.boostEnergy = 10
+            ship:setRocket(Rockets.find("cruiser"))
+            Helpers.equal(ship.boostEnergy, 10, "a bigger bar does not fill by itself")
         end,
     },
     {
