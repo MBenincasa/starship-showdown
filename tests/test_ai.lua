@@ -64,6 +64,21 @@ return {
         end,
     },
     {
+        name = "with a hot engine it eases off the throttle, but does not lift off",
+        run = function()
+            local function throttleWithHeat(heat)
+                local seen = situation(500, 800, { { 500, 100 } })
+                seen.ship.heat = heat
+                return AIController.new(1):decide(seen).throttle
+            end
+            local tolerance = Ship.new(0, 0, 0).rocket.heatTolerance
+            Helpers.equal(throttleWithHeat(tolerance), 100, "up to what the engine stands")
+            local warm, hot = throttleWithHeat(tolerance + 10), throttleWithHeat(Ship.MAX_HEAT)
+            Helpers.truthy(warm < 100 and hot < warm, "the hotter, the less throttle")
+            Helpers.truthy(hot > 100 * Ship.new(0, 0, 0).rocket.heatThreshold, "still pushing")
+        end,
+    },
+    {
         name = "with an obstacle in the way it aims at a point around it",
         run = function()
             local blocked = situation(500, 800, { { 500, 100 } }, { { x = 450, y = 400, width = 100, height = 100 } })

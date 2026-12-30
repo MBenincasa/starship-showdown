@@ -96,8 +96,23 @@ return {
     {
         name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
         run = function()
-            Helpers.near(find("Nova", "Classic").bestLap, 9.8, 0.01)
+            Helpers.near(find("Nova", "Classic").bestLap, 9.833, 0.01)
             Helpers.near(find("Cygnus", "Orbit").bestLap, 19.983, 0.01)
+        end,
+    },
+    {
+        -- With this rocket the driver runs dry, and used to go round between detour points for ever
+        name = "a driver that runs dry on the way to the pits finds its way there and finishes",
+        run = function()
+            local rigel
+            for _, driver in ipairs(require("src.data.drivers")) do
+                rigel = driver.name == "Rigel" and driver or rigel
+            end
+            local result = Simulator.run({
+                track = require("src.data.tracks")[1], official = true,
+                driver = { name = rigel.name, ship = rigel.ship, skill = rigel.skill, rocket = "cruiser" },
+            })
+            Helpers.truthy(result.finished)
         end,
     },
     {

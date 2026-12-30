@@ -81,6 +81,50 @@ local function isPathClear(x1, y1, x2, y2, obstacles, fromShip)
     return true
 end
 
+-- Returns the points a detour can go through (the corners of the obstacles, a bit away from them), each with toGo:
+-- the length of the shortest way from it to the target going from corner to corner (nil if there is none).
+local function detourPoints(obstacles, target)
+    local points = {}
+    local offset = AI.WAYPOINT_OFFSET
+    for _, rect in ipairs(obstacles) do
+        for _, x in ipairs({ rect.x - offset, rect.x + rect.width + offset }) do
+            for _, y in ipairs({ rect.y - offset, rect.y + rect.height + offset }) do
+                if x >= ARENA_MARGIN and x <= Arena.WIDTH - ARENA_MARGIN
+                    and y >= ARENA_MARGIN and y <= Arena.HEIGHT - ARENA_MARGIN then
+                    local point = { x = x, y = y }
+                    if isPathClear(x, y, target.x, target.y, obstacles, false) then
+                        point.toGo = distanceBetween(x, y, target.x, target.y)
+                    end
+                    points[#points + 1] = point
+                end
+            end
+        end
+    end
+
+    -- Spread the lengths from the points that see the target to the others, the shortest first (Dijkstra)
+    local done = {}
+    while true do
+        local nearest
+        for _, point in ipairs(points) do
+            if point.toGo and not done[point] and (not nearest or point.toGo < nearest.toGo) then
+                nearest = point
+            end
+        end
+        if not nearest then
+            return points
+        end
+        done[nearest] = true
+        for _, point in ipairs(points) do
+            if not done[point] and isPathClear(point.x, point.y, nearest.x, nearest.y, obstacles, false) then
+                local toGo = nearest.toGo + distanceBetween(point.x, point.y, nearest.x, nearest.y)
+                if not point.toGo or toGo < point.toGo then
+                    point.toGo = toGo
+                end
+            end
+        end
+    end
+end
+
 local AIController = {} -- Declaration of an empty table named "AIController"
 AIController.__index = AIController
 
@@ -98,6 +142,9 @@ function AIController.new(skill, strategy)
     self.pitRocket = nil -- Rocket it asks for at the pits (nil to keep the current one)
     self.waypoint = nil -- Detour point around an obstacle: { x, y, targetIndex }
     self.previousWaypoint = nil -- The detour point it left for the current one
+    self.targetKey = nil -- What it was aiming at, at the last decision...
+    self.secondsOnTarget = 0 -- ...and for how long it has been
+    self.isLost = false -- True after too long without reaching it: it then plans the whole way around the obstacles
     self.commands = Commands.new()
     self.fuelPerLap = nil -- Fuel burnt in a lap, the average of the laps it has measured (nil until it has measured one)
     self.measuredLaps = 0 -- How many laps it has measured
@@ -249,6 +296,15 @@ function AIController:followsStrategy(situation)
     return true
 end
 
+-- Returns the throttle it wants to accelerate with, from 0 to 1: the pace of the driver, eased off when the engine is
+-- hot. It does not lift off completely: the heat rises much more slowly just below full throttle than at it.
+function AIController:paceThrottle(ship)
+    local rocket = ship.rocket
+    local cool = rocket.heatThreshold + AI.HEAT_THROTTLE * (1 - rocket.heatThreshold)
+    local over = math.max(0, math.min((ship.heat - rocket.heatTolerance - AI.HEAT_START) / AI.HEAT_RANGE, 1))
+    return self.skill - math.max(0, self.skill - cool) * over
+end
+
 -- Returns the point to aim at (x, y) and whether it is a detour point around an obstacle.
 -- If the way to the target is free it aims straight at it; otherwise it aims at the corner of an
 -- obstacle that gives the shortest way around, and keeps that choice until it is no longer useful.
@@ -258,17 +314,23 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex)
         return target.x, target.y, false
     end
 
+    -- How close it has to get to a detour point to go on to the next one. A lost driver gets closer, because from
+    -- farther away it may not see the next one yet and turn back
+    local reach = self.isLost and AI.LOST_WAYPOINT_RADIUS or AI.WAYPOINT_RADIUS
+
     -- Keep going to the current detour point while it is still ahead and reachable
     local waypoint = self.waypoint
     if waypoint and waypoint.targetIndex == targetIndex
-        and distanceBetween(ship.x, ship.y, waypoint.x, waypoint.y) > AI.WAYPOINT_RADIUS
+        and distanceBetween(ship.x, ship.y, waypoint.x, waypoint.y) > reach
         and isPathClear(ship.x, ship.y, waypoint.x, waypoint.y, obstacles, true) then
         return waypoint.x, waypoint.y, true
     end
 
     -- Otherwise choose a new detour point among the corners of the obstacles. It does not go back to the one it left
     -- for this one on the way to the same target: with two obstacles in a row it would go back and forth for ever
-    local previous = self.previousWaypoint
+    -- A lost driver forgets that rule and follows the shortest way, corner by corner: it is slower to work out, and
+    -- not needed to drive well, but it cannot lead round in circles
+    local previous = not self.isLost and self.previousWaypoint or nil
     if waypoint and waypoint.targetIndex ~= targetIndex then
         waypoint = nil
     end
@@ -276,29 +338,23 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex)
         previous = nil
     end
     local bestX, bestY, bestCost
-    local offset = AI.WAYPOINT_OFFSET
-    for _, rect in ipairs(obstacles) do
-        local corners = {
-            { rect.x - offset, rect.y - offset },
-            { rect.x + rect.width + offset, rect.y - offset },
-            { rect.x - offset, rect.y + rect.height + offset },
-            { rect.x + rect.width + offset, rect.y + rect.height + offset },
-        }
-        for _, corner in ipairs(corners) do
-            local cx, cy = corner[1], corner[2]
-            local isInsideArena = cx >= ARENA_MARGIN and cx <= Arena.WIDTH - ARENA_MARGIN
-                and cy >= ARENA_MARGIN and cy <= Arena.HEIGHT - ARENA_MARGIN
-            local toCorner = distanceBetween(ship.x, ship.y, cx, cy)
-            -- Corners too close to the ship count as already reached
-            if isInsideArena and toCorner > AI.WAYPOINT_RADIUS and not (previous and previous.x == cx and previous.y == cy)
-                and isPathClear(ship.x, ship.y, cx, cy, obstacles, true) then
-                local cost = toCorner + distanceBetween(cx, cy, target.x, target.y)
+    for _, point in ipairs(detourPoints(obstacles, target)) do
+        local cx, cy = point.x, point.y
+        local toCorner = distanceBetween(ship.x, ship.y, cx, cy)
+        -- Corners too close to the ship count as already reached
+        if toCorner > reach and not (previous and previous.x == cx and previous.y == cy)
+            and isPathClear(ship.x, ship.y, cx, cy, obstacles, true) then
+            local cost
+            if self.isLost then
+                cost = point.toGo and toCorner + point.toGo
+            else
+                cost = toCorner + distanceBetween(cx, cy, target.x, target.y)
                 if not isPathClear(cx, cy, target.x, target.y, obstacles, false) then
                     cost = cost + 500 -- Another obstacle is in the way after this corner
                 end
-                if not bestCost or cost < bestCost then
-                    bestX, bestY, bestCost = cx, cy, cost
-                end
+            end
+            if cost and (not bestCost or cost < bestCost) then
+                bestX, bestY, bestCost = cx, cy, cost
             end
         end
     end
@@ -339,6 +395,13 @@ function AIController:decide(situation)
         -- Almost on the checkpoint: start aiming at the next one
         checkpointIndex = checkpointIndex % #checkpoints + 1
         target, targetKey = checkpoints[checkpointIndex], checkpointIndex
+    end
+
+    if targetKey ~= self.targetKey then
+        self.targetKey, self.secondsOnTarget, self.isLost = targetKey, 0, false
+    else
+        self.secondsOnTarget = self.secondsOnTarget + (situation.dt or 0)
+        self.isLost = self.secondsOnTarget > AI.LOST_SECONDS
     end
 
     local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, target, targetKey)
@@ -388,7 +451,7 @@ function AIController:decide(situation)
     if speed > allowedSpeed then
         commands.brake = 1
     elseif speed < cruiseSpeed then
-        commands.throttle = self.skill * Race.FULL_THROTTLE
+        commands.throttle = self:paceThrottle(ship) * Race.FULL_THROTTLE
     end
 
     return commands
