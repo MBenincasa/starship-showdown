@@ -69,6 +69,7 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.steerInput = 0 -- Steering command for the next update, from -1 (left) to 1 (right)
     self.throttleInput = 0 -- Throttle command for the next update, from 0 to Race.FULL_THROTTLE (100)
     self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
+    self.appliedThrottle = 0 -- Throttle the engine ran at in the last update, from 0 to 1 (the boost counts as 1)
     self.clock = 0 -- The ship's own time, in seconds: it drives the visual effects and stops when the ship is not updated
     self.rocket = rocket or Rockets.find("balanced") -- The rocket fitted to the ship: it changes thrust, fuel use and looks
     self.flame = 0 -- Size of the flame, from 0 to 1: it follows the throttle smoothly
@@ -125,6 +126,24 @@ function Ship:getThrustFactor()
         return self.emptyThrust
     end
     return self:getHeatFactor() * self:getWeightFactor()
+end
+
+-- Returns the most acceleration the ship can give now against the full one of its rocket (cold engine, no weight):
+-- 1 is all of it, and while boosting it can go above 1.
+function Ship:getMaxAccelerationRatio()
+    local boost = self.boostActive and 1 + self.boostThrust or 1
+    return self:getThrustFactor() * boost
+end
+
+-- Returns the acceleration the engine gave at the last update: from 0 with the throttle off up to the maximum of
+-- getMaxAccelerationRatio() at full throttle.
+function Ship:getAccelerationRatio()
+    return self.appliedThrottle * self:getMaxAccelerationRatio()
+end
+
+-- Returns the acceleration the engine gave at the last update, in px/s² (the thrust alone, without drag and brakes).
+function Ship:getAcceleration()
+    return self.acceleration * self.rocket.thrust * self:getAccelerationRatio()
 end
 
 -- Returns the heat of the engine as a fraction of the maximum, from 0 to 1.
@@ -224,6 +243,7 @@ end
 -- (the trail fades out) even when the ship no longer moves, for example after the racer has finished.
 function Ship:updateEffects(dt)
     self.clock = self.clock + dt
+    self.appliedThrottle = 0 -- The engine is off unless update() runs after this (not in the pits, nor after the finish)
 
     -- The flame grows and shrinks smoothly toward the throttle of the last update; if the ship is no longer
     -- updated (the racer has finished) the target is gone and the flame fades out
@@ -276,6 +296,7 @@ function Ship:update(dt)
         thrustFactor = 1 + self.boostThrust
         fuelFactor = self.boostFuelFactor
     end
+    self.appliedThrottle = throttle
     if throttle > 0 then
         local thrust = self.acceleration * self.rocket.thrust * thrustFactor * throttle * self:getThrustFactor()
         self.velocity.x = self.velocity.x + forwardX * thrust * dt

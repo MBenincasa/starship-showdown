@@ -725,4 +725,53 @@ return {
             Helpers.truthy(ship:getThrustFactor() > start)
         end,
     },
+    {
+        name = "the maximum acceleration falls with the weight of the fuel, the heat and an empty tank",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            local full = ship:getMaxAccelerationRatio()
+            Helpers.near(full, ship:getWeightFactor(), 1e-9, "full tank, cold engine")
+            ship.heat = Ship.MAX_HEAT
+            Helpers.truthy(ship:getMaxAccelerationRatio() < full, "a hot engine")
+            ship.heat, ship.fuel = 0, ship.tank / 2
+            Helpers.truthy(ship:getMaxAccelerationRatio() > full, "a lighter ship")
+            ship.fuel = 0
+            Helpers.near(ship:getMaxAccelerationRatio(), ship.emptyThrust, 1e-9, "empty tank")
+        end,
+    },
+    {
+        name = "the acceleration follows the throttle, from zero up to the maximum",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            Helpers.equal(ship:getAccelerationRatio(), 0, "not started")
+            drive(ship, DT, 1)
+            Helpers.near(ship:getAccelerationRatio(), ship:getMaxAccelerationRatio(), 1e-9, "full throttle")
+            drive(ship, DT, 0.5)
+            Helpers.near(ship:getAccelerationRatio(), 0.5 * ship:getMaxAccelerationRatio(), 1e-9, "half throttle")
+            drive(ship, DT)
+            Helpers.equal(ship:getAccelerationRatio(), 0, "throttle released")
+            drive(ship, DT, 1)
+            ship:updateEffects(DT) -- A frame without update(): in the pits or after the finish
+            Helpers.equal(ship:getAccelerationRatio(), 0, "engine off")
+        end,
+    },
+    {
+        name = "the acceleration shown is the speed the engine adds in a second, in px/s²",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            drive(ship, DT, 1)
+            -- One update from a standstill: the speed gained is the thrust for dt, less what drag took in that dt
+            local expected = ship:getAcceleration() * DT * math.exp(-ship.frictionCoefficient * DT)
+            Helpers.near(ship:getSpeed(), expected, 1e-3)
+        end,
+    },
+    {
+        name = "while boosting a light ship the acceleration goes above 1",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            ship.fuel = ship.tank * 0.1
+            drive(ship, DT, nil, nil, nil, DT, true)
+            Helpers.truthy(ship:getAccelerationRatio() > 1)
+        end,
+    },
 }

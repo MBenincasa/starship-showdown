@@ -56,7 +56,7 @@ To do:
 - [x] **Boost as a bar**, replacing the charges: holding the boost key drains an energy bar and makes the fuel burn faster, instead of a fixed cost. The bar recharges by itself while the boost is not used, and a lot during a pit stop. Boost bar in the HUD.
 - [x] **Engine heat**, see the design below. Heat gauge in the HUD, and the cooling in the pit stop (cooling or change of rocket, and refuelling, at the same time).
 - [x] **Weight of the fuel**: the more fuel in the tank, the less the ship accelerates and the lower its top speed.
-- [ ] **Speed bar and acceleration bar** in the HUD: the speed against the top speed, and the acceleration the ship gives now against the one it could give, which falls when the engine is hot or the tank is full.
+- [x] **Speed bar and acceleration bar** in the HUD: the speed against the top speed, and the acceleration the ship gives now against the one it could give, which falls when the engine is hot or the tank is full.
 - [ ] **Interactive pit stop**, see the design below: a key starts and stops it, it is not only for refuelling, and it cools the engine.
 - [ ] **Longer pit areas**, and a review of the three circuits and of their checkpoints so that the pit is on a natural path.
 - [ ] Close the version: README and CHANGELOG.

@@ -130,6 +130,17 @@ local function drawGauge(label, value, fraction, barColor, valueColor, x, y, wid
     end
 end
 
+-- Returns the color of the acceleration gauge: green near the full thrust, yellow when something takes part of it
+-- away, red when much of it is gone.
+local function accelerationColor(ratio)
+    if ratio >= 0.8 then
+        return FUEL_OK_COLOR
+    elseif ratio >= 0.65 then
+        return FUEL_LOW_COLOR
+    end
+    return FUEL_CRITICAL_COLOR
+end
+
 -- Returns the color of the fuel gauge: green while there is plenty, yellow when it gets low, red when it is almost gone.
 local function fuelColor(ratio)
     if ratio > 0.5 then
@@ -159,14 +170,14 @@ local function drawBoostGauge(ship, x, y, width, lineHeight)
     drawGauge("BOOST", math.floor(ratio * 100 + 0.5) .. "%", ratio, color, color, x, y, width, lineHeight)
 end
 
--- Bottom-left panel: the speed, the fuel, the heat and the boost of the player, each as a bar with its number, and
--- the rocket. The tick on the fuel bar is the level the player plans to fill up to at the pits, the one on the heat
+-- Bottom-left panel: the speed, the acceleration, the fuel, the heat and the boost of the player, each as a bar with
+-- its number, and the rocket. The tick on the acceleration bar is the most the ship can give now, the one on the fuel bar is the level the player plans to fill up to at the pits, the one on the heat
 -- bar is the heat above which the engine starts to lose thrust.
 local function drawGauges(player, font)
     local ship = player.ship
     local plan = player.commands -- What the player decided at the last update, including the plan for the pits
     local lineHeight = font:getHeight()
-    local rows = 5
+    local rows = 6
     local height = PANEL_PADDING * 2 + lineHeight * rows + GAUGE_SPACING * (rows - 1)
     local x, y = MARGIN, Screen.HEIGHT - MARGIN - height
     local rowX = x + PANEL_PADDING
@@ -180,23 +191,29 @@ local function drawGauges(player, font)
     drawGauge("SPEED", tostring(math.floor(speed + 0.5)), speed / ship.maxSpeed, SPEED_BAR_COLOR, WHITE,
         rowX, rowY(1), innerWidth, lineHeight)
 
+    local accelRatio = ship:getAccelerationRatio()
+    local maxAccelRatio = ship:getMaxAccelerationRatio() -- The tick: as far as the bar can go now
+    local accelTint = ship.boostActive and BOOST_ACTIVE_COLOR or accelerationColor(maxAccelRatio)
+    drawGauge("ACCEL", tostring(math.floor(ship:getAcceleration() + 0.5)), accelRatio, accelTint, accelTint,
+        rowX, rowY(2), innerWidth, lineHeight, math.min(maxAccelRatio, 1))
+
     local fuelRatio = ship:getFuelRatio()
     local fuelTint = fuelColor(fuelRatio)
     local fuelText = ship.fuel > 0 and (math.floor(fuelRatio * 100 + 0.5) .. "%") or "EMPTY"
-    drawGauge("FUEL", fuelText, fuelRatio, fuelTint, fuelTint, rowX, rowY(2), innerWidth, lineHeight, plan and plan.pitFuel or nil)
+    drawGauge("FUEL", fuelText, fuelRatio, fuelTint, fuelTint, rowX, rowY(3), innerWidth, lineHeight, plan and plan.pitFuel or nil)
 
     local heatRatio = ship:getHeatRatio()
     local heatTint = heatColor(heatRatio)
     drawGauge("HEAT", math.floor(heatRatio * 100 + 0.5) .. "%", heatRatio, heatTint, heatTint,
-        rowX, rowY(3), innerWidth, lineHeight, ship.rocket.heatTolerance / ship.MAX_HEAT)
+        rowX, rowY(4), innerWidth, lineHeight, ship.rocket.heatTolerance / ship.MAX_HEAT)
 
-    drawBoostGauge(ship, rowX, rowY(4), innerWidth, lineHeight)
+    drawBoostGauge(ship, rowX, rowY(5), innerWidth, lineHeight)
 
     local plannedRocket = plan and plan.pitRocket and Rockets.find(plan.pitRocket)
     if plannedRocket and plannedRocket ~= ship.rocket then
-        drawRow("ROCKET", ship.rocket.name .. " > " .. plannedRocket.name, rowX, rowY(5), innerWidth, plannedRocket.color)
+        drawRow("ROCKET", ship.rocket.name .. " > " .. plannedRocket.name, rowX, rowY(6), innerWidth, plannedRocket.color)
     else
-        drawRow("ROCKET", ship.rocket.name, rowX, rowY(5), innerWidth, ship.rocket.color)
+        drawRow("ROCKET", ship.rocket.name, rowX, rowY(6), innerWidth, ship.rocket.color)
     end
 end
 
