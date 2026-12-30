@@ -1,6 +1,10 @@
 -- The rockets (engines) a ship can fit, in the order they are offered. Every rocket has stats and a look,
 -- and they must be easy to tell apart on the track: different nozzles at the back of the ship and a different flame.
---   thrust     multiplies the thrust of the ship
+--   launchThrust   thrust at a standstill, in px/s^2
+--   topThrust      thrust at the reference speed of the ship and above, in px/s^2; in between it changes linearly.
+--                  The top speed is where this thrust and the drag of the ship balance: there is no fixed limit
+--   grip           how fast sideways sliding fades: higher = more grip, lower = more drift
+--   turnSpeed      maximum turn rate when slow, in degrees/s
 --   fuelUse    multiplies the fuel burnt at a given throttle
 --   heatRate   multiplies how fast the engine heats up when the throttle is above heatThreshold
 --   coolRate   multiplies how fast it cools down when the throttle is below it
@@ -15,7 +19,10 @@ local Rockets = {
     {
         id = "sprint",
         name = "Sprint",
-        thrust = 1.2,
+        launchThrust = 420,
+        topThrust = 222,
+        grip = 2,
+        turnSpeed = 170,
         fuelUse = 1.4,
         heatRate = 1.4,
         coolRate = 0.9,
@@ -35,7 +42,10 @@ local Rockets = {
     {
         id = "balanced",
         name = "Balanced",
-        thrust = 1,
+        launchThrust = 350,
+        topThrust = 195,
+        grip = 2.75,
+        turnSpeed = 195,
         fuelUse = 1,
         heatRate = 1,
         coolRate = 1,
@@ -55,7 +65,10 @@ local Rockets = {
     {
         id = "cruiser",
         name = "Cruiser",
-        thrust = 0.85,
+        launchThrust = 290,
+        topThrust = 170,
+        grip = 3.5,
+        turnSpeed = 220,
         fuelUse = 0.7,
         heatRate = 0.7,
         coolRate = 1.2,

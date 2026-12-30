@@ -90,6 +90,7 @@ function AIController.new(skill)
     local self = setmetatable({}, AIController)
     self.skill = skill or 1
     self.waypoint = nil -- Detour point around an obstacle: { x, y, targetIndex }
+    self.previousWaypoint = nil -- The detour point it left for the current one
     self.commands = Commands.new()
     self.fuelPerLap = nil -- Fuel burnt in a lap, the average of the laps it has measured (nil until it has measured one)
     self.measuredLaps = 0 -- How many laps it has measured
@@ -194,7 +195,7 @@ end
 -- obstacle that gives the shortest way around, and keeps that choice until it is no longer useful.
 function AIController:chooseAim(ship, obstacles, target, targetIndex)
     if isPathClear(ship.x, ship.y, target.x, target.y, obstacles, true) then
-        self.waypoint = nil
+        self.waypoint, self.previousWaypoint = nil, nil
         return target.x, target.y, false
     end
 
@@ -206,7 +207,15 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex)
         return waypoint.x, waypoint.y, true
     end
 
-    -- Otherwise choose a new detour point among the corners of the obstacles
+    -- Otherwise choose a new detour point among the corners of the obstacles. It does not go back to the one it left
+    -- for this one on the way to the same target: with two obstacles in a row it would go back and forth for ever
+    local previous = self.previousWaypoint
+    if waypoint and waypoint.targetIndex ~= targetIndex then
+        waypoint = nil
+    end
+    if previous and previous.targetIndex ~= targetIndex then
+        previous = nil
+    end
     local bestX, bestY, bestCost
     local offset = AI.WAYPOINT_OFFSET
     for _, rect in ipairs(obstacles) do
@@ -222,7 +231,7 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex)
                 and cy >= ARENA_MARGIN and cy <= Arena.HEIGHT - ARENA_MARGIN
             local toCorner = distanceBetween(ship.x, ship.y, cx, cy)
             -- Corners too close to the ship count as already reached
-            if isInsideArena and toCorner > AI.WAYPOINT_RADIUS
+            if isInsideArena and toCorner > AI.WAYPOINT_RADIUS and not (previous and previous.x == cx and previous.y == cy)
                 and isPathClear(ship.x, ship.y, cx, cy, obstacles, true) then
                 local cost = toCorner + distanceBetween(cx, cy, target.x, target.y)
                 if not isPathClear(cx, cy, target.x, target.y, obstacles, false) then
@@ -240,6 +249,9 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex)
         return target.x, target.y, false -- No way around found: go straight, collisions will deflect the ship
     end
 
+    if waypoint and (waypoint.x ~= bestX or waypoint.y ~= bestY) then
+        self.previousWaypoint = waypoint
+    end
     self.waypoint = { x = bestX, y = bestY, targetIndex = targetIndex }
     return bestX, bestY, true
 end
@@ -273,14 +285,22 @@ function AIController:decide(situation)
 
     -- Steer proportionally to the angle error: gentle when nearly aligned, full lock when far off
     local angleError = wrapAngle(aimAngle - ship.rotation)
-    commands.steer = math.max(-1, math.min(1, angleError / AI.STEER_FULL_ANGLE))
+    -- A ship with little grip keeps sliding where it was going: it steers a bit past the aim to make up for that
+    local steerError = angleError
+    if ship:getSpeed() > AI.DRIFT_MIN_SPEED then
+        local drift = wrapAngle(math.atan2(ship.velocity.y, ship.velocity.x) + QUARTER_TURN - ship.rotation)
+        if math.abs(drift) < QUARTER_TURN then -- Moving backwards is a bounce, not a slide
+            steerError = angleError - AI.DRIFT_CORRECTION * drift
+        end
+    end
+    commands.steer = math.max(-1, math.min(1, steerError / AI.STEER_FULL_ANGLE))
     local mustTurnAround = not isDetour and distance < AI.TURN_AROUND_RANGE and math.abs(angleError) > AI.TURN_AROUND_ANGLE
 
     -- Brake only if the ship is too fast to slow down to the corner speed before the aim point,
     -- accelerate while below the cruise speed, otherwise just coast
     local speed = ship:getSpeed()
     local cornerSpeed = (isDetour and AI.WAYPOINT_SPEED or AI.CORNER_SPEED) * self.skill
-    local cruiseSpeed = ship.maxSpeed * self.skill
+    local cruiseSpeed = ship.maxSpeed * self.skill -- The top speed of its engine, at the pace of the driver
     local allowedSpeed = math.sqrt(cornerSpeed^2 + 2 * AI.BRAKE_DECEL * distance)
     if mustTurnAround then
         allowedSpeed = math.min(allowedSpeed, AI.TURN_AROUND_SPEED * self.skill)

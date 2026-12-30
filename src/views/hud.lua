@@ -193,11 +193,14 @@ local function drawGauges(player, font)
     drawGauge("SPEED", tostring(math.floor(speed + 0.5)), speed / ship.maxSpeed, SPEED_BAR_COLOR, WHITE,
         rowX, rowY(1), innerWidth, lineHeight)
 
-    local accelRatio = ship:getAccelerationRatio()
-    local maxAccelRatio = ship:getMaxAccelerationRatio() -- The tick: as far as the bar can go now
+    -- The bar is against the strongest thrust of the engine; the tick is as far as it can go now, at this speed
+    local strongest = math.max(ship.rocket.launchThrust, ship.rocket.topThrust)
+    local maxAccelRatio = ship:getMaxAccelerationRatio()
+    local accelRatio = ship:getAcceleration() / strongest
+    local tickRatio = ship:getFullThrust(speed) * maxAccelRatio / strongest
     local accelTint = ship.boostActive and BOOST_ACTIVE_COLOR or accelerationColor(maxAccelRatio)
     drawGauge("ACCEL", tostring(math.floor(ship:getAcceleration() + 0.5)), accelRatio, accelTint, accelTint,
-        rowX, rowY(2), innerWidth, lineHeight, math.min(maxAccelRatio, 1))
+        rowX, rowY(2), innerWidth, lineHeight, math.min(tickRatio, 1))
 
     local fuelRatio = ship:getFuelRatio()
     local fuelTint = fuelColor(fuelRatio)

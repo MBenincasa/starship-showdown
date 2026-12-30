@@ -73,6 +73,22 @@ return {
         end,
     },
     {
+        name = "with two obstacles in a row it does not go back and forth between two detour points",
+        run = function()
+            -- The place on Orbit where a rival heading for the pits went round in circles until it ran dry
+            local orbit = require("src.data.tracks")[2]
+            local target = { x = orbit.pit.x + orbit.pit.width / 2, y = orbit.pit.y + orbit.pit.height / 2 }
+            local driver = AIController.new(1)
+            driver.waypoint = { x = 1074, y = 534, targetIndex = "pit" } -- Below the middle obstacle
+            -- Close to that point: it is reached, and the next one is the corner above
+            local x, y = driver:chooseAim({ x = 1066, y = 476 }, orbit.obstacles, target, "pit")
+            Helpers.truthy(x == 1086 and y == 384, "the next detour point: " .. x .. "," .. y)
+            -- Close to the corner above, it used to choose the point below again, and so on for ever
+            x, y = driver:chooseAim({ x = 1104, y = 432 }, orbit.obstacles, target, "pit")
+            Helpers.truthy(x ~= 1074 or y ~= 534, "it does not go back")
+        end,
+    },
+    {
         name = "the commands table can be reused between decisions",
         run = function()
             local driver = AIController.new(1)

@@ -34,10 +34,10 @@ return {
         end,
     },
     {
-        name = "the balanced rocket is the reference: it changes nothing",
+        name = "the balanced rocket is the reference for fuel and heat",
         run = function()
             local balanced = Rockets.find("balanced")
-            Helpers.equal(balanced.thrust, 1)
+            Helpers.equal(balanced.heatRate, 1)
             Helpers.equal(balanced.fuelUse, 1)
         end,
     },
@@ -47,7 +47,8 @@ return {
             for _, rocket in ipairs(Rockets) do
                 local label = rocket.id
                 Helpers.equal(type(rocket.name), "string", label .. " name")
-                Helpers.truthy(rocket.thrust > 0 and rocket.fuelUse > 0, label .. ": thrust and fuel use above zero")
+                Helpers.truthy(rocket.launchThrust > 0 and rocket.topThrust > 0 and rocket.fuelUse > 0, label .. ": thrust and fuel use above zero")
+                Helpers.truthy(rocket.grip > 0 and rocket.turnSpeed > 0, label .. ": grip and turning")
                 Helpers.truthy(isColor(rocket.color), label .. ": color")
 
                 local look = rocket.look

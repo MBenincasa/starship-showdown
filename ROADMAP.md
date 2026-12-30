@@ -24,7 +24,7 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 | --- | --- | --- |
 | 0.1.0 - 0.5.0 | Prototype, AI rival, refactoring, new game flow, foundations | Done |
 | 0.6.0 | Energy and pit stops | Done |
-| 0.7.0 | Handling and rockets | Planned |
+| 0.7.0 | Handling and rockets | In progress |
 | 0.8.0 | Strategy and balance | Planned |
 | 0.9.0 | Menus, languages and settings | Planned |
 | 0.10.0 | Circuits | Planned |
@@ -63,7 +63,7 @@ Then:
 
 ### Design of the energy systems (decided)
 - **Fuel**: burnt in proportion to the throttle. The boost burns it faster while it is on. The tank is the same for all the ships.
-- **Weight of the fuel** (done, numbers provisional): a full tank slows the ship down, an almost empty one makes it lighter and faster. A full tank weighs 15% of the ship, so it takes about 13% of the acceleration away, and 5% of the top speed. It is the reason why a lighter tank can be worth a stop, and why refuelling more than needed costs something.
+- **Weight of the fuel** (done, numbers provisional): a full tank slows the ship down, an almost empty one makes it lighter and faster. A full tank weighs 15% of the ship, so it takes about 13% of the acceleration away. Since 0.7.0 the top speed comes from the thrust, so it loses the same 13% (it was 5%). It is the reason why a lighter tank can be worth a stop, and why refuelling more than needed costs something.
 - **Boost**: an energy bar. It starts with a small leap, and while the key is held the engine runs at full throttle with more thrust, the speed limit is higher and the fuel burns twice as fast (the values are provisional). When the bar goes empty the boost stays locked until it has recharged a little. When it is not used the bar fills up slowly, and the pit stop fills it a lot. How much boost is available depends on the rocket.
 - **Engine heat** (done, numbers provisional): it works like the wear of the tyres in Formula 1. It goes from 0 to 100. It rises when the throttle is above a threshold (50 for the balanced rocket) and falls when it is below it. The curve is not linear: it rises faster the closer to 100 the throttle is, and falls faster the closer to 0. The boost heats much more. Up to the heat that the rocket stands the engine gives all its thrust, above it the thrust falls down to 35% less at the maximum. In the pits it goes down in a short time. Every rocket has its own way of heating up and cooling down, its own threshold and a different heat that it can stand.
 - **Respawn**: the ship comes back at the last checkpoint it reached, stopped and facing the next one. The penalty is 3 seconds, enough to keep it from being a way to gain time (the ship is also back at a standstill) but not enough to punish a real mistake hard.
@@ -81,11 +81,18 @@ Goal: ships that move like spaceships, and rockets that really differ from each 
 - **Different ways to drive**: a player can stop thrusting forward and thrust sideways, or turn the ship ahead of a corner while its speed still carries it toward the checkpoint, as if it slid inside. Braking early, sliding and thrusting against the slide become different styles.
 - **A mix of space and friction**: it is space, but not frictionless. There is a little drag, so the ship does not drift forever.
 - **Top speed**: it comes from the balance between thrust and friction. With less friction a ship reaches its top speed with less acceleration. The zones of 0.10.0 raise and lower the friction.
+- **Engine and space** (decided): thrust and grip belong to the engine, the drag is the same for every ship (the zones will change it). Every engine has two thrust values, at a standstill and at 300 px/s. The Sprint is the fast one and the hardest to handle: more thrust and top speed, worse turning and grip, more fuel and heat. The Cruiser is the opposite, the Balanced is in between. Numbers now (launch / at 300 px/s, turn rate, grip): Sprint 420 / 222, 170, 2; Balanced 350 / 195, 195, 2.75; Cruiser 290 / 170, 220, 3.5; drag 0.6. The differences are meant to give three driving styles for different stints.
+- **Boost with no fixed top speed**: while boosting the ship can go 70 px/s faster than the top speed of its engine.
 - **Values**: found by trying, with the simulation tool and by playing, not decided on paper.
 - **Time to the top speed**: reviewed for every rocket, because with the lower drag it changes a lot.
 
 To do:
 - [ ] **New handling** (lower drag and grip), tuned with the simulation tool and by playing. The AI and the circuits are adjusted to it.
+  - [x] Thrust curve and grip for every engine, common drag, top speed from the balance of the two.
+  - [x] Turning speed for every engine, and a lower drag so that the ship glides more.
+  - [x] AI adjusted (it steers against the slide, brakes earlier, no longer goes back and forth between two detour points), fuel use lowered to 1.55 per second to keep 2-3 stops in the official races, pit zone of Classic moved to the new racing line.
+  - [ ] Tune by playing (in particular how much the ship glides and how different the engines feel).
+  - [ ] The AI does not know how to drive the Sprint well (on Classic it is slower with it and stops far too often in the official race).
 - [ ] **Review of the time needed to reach the top speed** with every rocket.
 - [ ] **Rockets with all their stats**: top speed, acceleration power, how fast they heat up and cool down according to the acceleration, fuel use, turning speed, how much heat they stand and how much boost is available.
 - [ ] The three rockets are given first values so that none of them is simply better than the others.

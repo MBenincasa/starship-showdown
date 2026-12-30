@@ -121,7 +121,9 @@ function SetupScene.draw()
 
     local rocket = Rockets[Settings.rocketIndex]
     love.graphics.setColor(DIM_COLOR)
-    love.graphics.printf(string.format("Thrust %d%%, fuel use %d%%", math.floor(rocket.thrust * 100 + 0.5), math.floor(rocket.fuelUse * 100 + 0.5)), 0, y, width, "center")
+    local topSpeed = Ship.new(0, 0, 0, nil, rocket).maxSpeed
+    love.graphics.printf(string.format("Launch thrust %d, top speed %d, turning %d, grip %.1f, fuel use %d%%", rocket.launchThrust,
+        math.floor(topSpeed + 0.5), rocket.turnSpeed, rocket.grip, math.floor(rocket.fuelUse * 100 + 0.5)), 0, y, width, "center")
     y = y + lineHeight
     if Race.LAP_CHOICES[Settings.lapsIndex] == "official" then
         love.graphics.printf("The official race is long: plan your pit stops and the fuel you take", 0, y, width, "center")

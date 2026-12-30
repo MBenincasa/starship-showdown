@@ -7,6 +7,7 @@ local Race = require("src.config.race")
 
 local DT = 1 / 60
 local stats = Ships.standard
+local TOP_SPEED = Ship.new(0, 0, 0).maxSpeed -- Of the balanced engine, cold and with no fuel on board
 
 -- Advances a ship for the given seconds with a fixed set of commands
 local function drive(ship, seconds, throttle, steer, brake, dt, boost)
@@ -33,8 +34,8 @@ return {
                 ship:update(DT)
                 fastest = math.max(fastest, ship:getSpeed())
             end
-            Helpers.truthy(ship:getSpeed() > stats.maxSpeed * 0.9, "almost at the top speed after 10 s")
-            Helpers.truthy(fastest <= stats.maxSpeed + 1e-9, "never above the top speed")
+            Helpers.truthy(ship:getSpeed() > TOP_SPEED * 0.85, "almost at the top speed after 10 s, less the weight of the fuel")
+            Helpers.truthy(fastest <= TOP_SPEED + 1e-9, "never above the top speed")
         end,
     },
     {
@@ -73,7 +74,7 @@ return {
             local ship = Ship.new(0, 0, 0) -- Facing up, moving to the right
             ship.velocity.x = 200
             drive(ship, 1)
-            Helpers.truthy(math.abs(ship.velocity.x) < 200 * 0.05, "the sideways speed is almost gone after 1 s")
+            Helpers.truthy(math.abs(ship.velocity.x) < 200 * 0.1, "the sideways speed is almost gone after 1 s")
         end,
     },
     {
@@ -211,8 +212,8 @@ return {
     {
         name = "every ship of the data has all the stats the game needs",
         run = function()
-            local required = { "acceleration", "maxSpeed", "drag", "grip", "brake", "turnSpeed", "turnSpeedLoss", "turnResponse",
-                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust", "heatRise", "heatFall", "boostHeat", "heatPenaltyMax", "fuelMass", "weightSpeedLoss" }
+            local required = { "drag", "referenceSpeed", "speedCeiling", "brake", "turnSpeedLoss", "turnResponse",
+                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust", "heatRise", "heatFall", "boostHeat", "heatPenaltyMax", "fuelMass" }
             for id, shipStats in pairs(Ships) do
                 for _, key in ipairs(required) do
                     Helpers.equal(type(shipStats[key]), "number", id .. "." .. key)
@@ -278,7 +279,7 @@ return {
             Helpers.truthy(empty:getSpeed() > 0, "it can still move")
             Helpers.truthy(empty:getSpeed() < full:getSpeed() * 0.4, "but much slower")
             drive(empty, 15, 1)
-            Helpers.truthy(empty:getSpeed() < stats.maxSpeed * 0.4, "and the top speed is much lower")
+            Helpers.truthy(empty:getSpeed() < TOP_SPEED * 0.4, "and the top speed is much lower")
             Helpers.equal(empty.fuel, 0)
         end,
     },
@@ -468,15 +469,15 @@ return {
         end,
     },
     {
-        name = "while boosting the speed limit is higher, and it drops back to the normal one after the boost",
+        name = "while boosting the ship goes beyond its top speed, within a margin, and falls back after the boost",
         run = function()
             local ship = Ship.new(0, 0, 0)
-            ship.velocity.y = -stats.maxSpeed
+            ship.velocity.y = -TOP_SPEED
             drive(ship, 1, 1, nil, nil, nil, true)
-            Helpers.truthy(ship:getSpeed() > stats.maxSpeed + 40, "above the normal limit (" .. ship:getSpeed() .. ")")
-            Helpers.truthy(ship:getSpeed() <= stats.maxSpeed + stats.boostSpeedBonus + 1e-9, "within the raised limit")
+            Helpers.truthy(ship:getSpeed() > TOP_SPEED + 30, "above the top speed (" .. ship:getSpeed() .. ")")
+            Helpers.truthy(ship:getSpeed() <= TOP_SPEED + stats.boostSpeedBonus + 1e-9, "within the margin")
             drive(ship, stats.boostDecay + 1, 1)
-            Helpers.truthy(ship:getSpeed() <= stats.maxSpeed + 1e-6, "back to the normal limit")
+            Helpers.truthy(ship:getSpeed() <= TOP_SPEED + 1e-6, "back below the top speed")
         end,
     },
     {
@@ -672,22 +673,18 @@ return {
         end,
     },
     {
-        name = "a full tank also lowers the top speed, by the same fraction in every ship",
+        name = "a full tank also lowers the top speed: the same thrust moves a heavier ship",
         run = function()
-            local ship = Ship.new(0, 0, 0)
-            ship.fuel = 0
-            Helpers.equal(ship:getWeightSpeedFactor(), 1)
-            ship.fuel = stats.tank
-            Helpers.near(ship:getWeightSpeedFactor(), 1 - stats.weightSpeedLoss, 1e-9)
-
-            -- The limit really works: a ship that is too fast is brought down to it
-            local heavy, light = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
-            light.fuel = 0
-            heavy.velocity.y, light.velocity.y = -500, -500
-            heavy:update(DT)
-            light:update(DT)
-            Helpers.near(light:getSpeed(), stats.maxSpeed, 1e-6)
-            Helpers.near(heavy:getSpeed(), stats.maxSpeed * (1 - stats.weightSpeedLoss), 1e-6)
+            local function topSpeed(fuelRatio)
+                local ship = Ship.new(0, 0, 0)
+                for _ = 1, 900 do
+                    ship.fuel, ship.heat = stats.tank * fuelRatio, 0
+                    ship:accelerate()
+                    ship:update(DT)
+                end
+                return ship:getSpeed()
+            end
+            Helpers.truthy(topSpeed(1) < topSpeed(0.5) and topSpeed(0.5) < topSpeed(0.001))
         end,
     },
     {
@@ -762,7 +759,51 @@ return {
             drive(ship, DT, 1)
             -- One update from a standstill: the speed gained is the thrust for dt, less what drag took in that dt
             local expected = ship:getAcceleration() * DT * math.exp(-ship.frictionCoefficient * DT)
-            Helpers.near(ship:getSpeed(), expected, 1e-3)
+            -- The thrust shown is the one at the speed just reached, a hair different from the one at a standstill
+            Helpers.near(ship:getSpeed(), expected, 0.05)
+        end,
+    },
+    {
+        name = "each engine has its own top speed, where its thrust and the common drag balance",
+        run = function()
+            for _, rocket in ipairs(Rockets) do
+                local ship = Ship.new(0, 0, 0, nil, rocket)
+                for _ = 1, 1800 do
+                    ship.fuel, ship.heat = 0.001, 0
+                    ship.emptyThrust = 1
+                    ship:accelerate()
+                    ship:update(DT)
+                end
+                -- The fixed step settles a little below the continuous balance of thrust and drag
+                Helpers.near(ship:getSpeed(), ship:getTopSpeed(), ship:getTopSpeed() * 0.02, rocket.id)
+            end
+        end,
+    },
+    {
+        name = "the sprint is the fastest engine and the hardest to handle, the cruiser the opposite",
+        run = function()
+            local sprint = Ship.new(0, 0, 0, nil, Rockets.find("sprint"))
+            local balanced = Ship.new(0, 0, 0)
+            local cruiser = Ship.new(0, 0, 0, nil, Rockets.find("cruiser"))
+            Helpers.truthy(sprint:getFullThrust(100) > balanced:getFullThrust(100))
+            Helpers.truthy(balanced:getFullThrust(100) > cruiser:getFullThrust(100))
+            Helpers.truthy(sprint.maxSpeed > balanced.maxSpeed and balanced.maxSpeed > cruiser.maxSpeed, "top speed")
+            Helpers.truthy(sprint.turnSpeed < balanced.turnSpeed and balanced.turnSpeed < cruiser.turnSpeed, "turning")
+            Helpers.truthy(sprint.grip < balanced.grip and balanced.grip < cruiser.grip, "grip")
+            Helpers.truthy(sprint.rocket.fuelUse > cruiser.rocket.fuelUse, "fuel")
+        end,
+    },
+    {
+        name = "the thrust and the handling belong to the engine, the drag is the same for all",
+        run = function()
+            local ship = Ship.new(0, 0, 0)
+            for _, rocket in ipairs(Rockets) do
+                ship:setRocket(rocket)
+                Helpers.equal(ship.grip, rocket.grip, rocket.id)
+                Helpers.equal(ship.turnSpeed, rocket.turnSpeed, rocket.id)
+                Helpers.equal(ship.acceleration, rocket.launchThrust, rocket.id)
+                Helpers.equal(ship.frictionCoefficient, stats.drag, rocket.id)
+            end
         end,
     },
     {

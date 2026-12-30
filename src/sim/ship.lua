@@ -24,12 +24,10 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.spawnY = self.y
     self.spawnRotation = rotation or 0 -- Direction the ship faces at the start and after a respawn
     self.velocity = { x = 0, y = 0 } -- Velocity vector
-    self.acceleration = handling.acceleration -- Thrust along the heading
-    self.maxSpeed = handling.maxSpeed -- Maximum speed of the ship
+    self.referenceSpeed = handling.referenceSpeed -- Speed at which an engine gives its topThrust
+    self.speedCeiling = handling.speedCeiling -- Safety limit of the speed
     self.frictionCoefficient = handling.drag -- Slows the ship down along its heading
-    self.grip = handling.grip -- Cancels the sideways sliding
     self.brakePower = handling.brake -- Speed removed per second while braking
-    self.turnSpeed = handling.turnSpeed -- Maximum turn rate when slow (in degrees per second)
     self.turnSpeedLoss = handling.turnSpeedLoss -- Fraction of the turn rate lost at top speed
     self.turnResponse = handling.turnResponse -- How quickly the turn rate follows the steering
     self.radius = handling.radius -- Half the length of the ship: used to keep it inside the arena
@@ -45,7 +43,6 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.boostHeat = handling.boostHeat -- Extra heat per second while boosting
     self.heatPenaltyMax = handling.heatPenaltyMax -- Fraction of the thrust lost at the maximum heat
     self.fuelMass = handling.fuelMass -- Weight of a full tank, as a fraction of the weight of the ship
-    self.weightSpeedLoss = handling.weightSpeedLoss -- Fraction of the top speed that a full tank takes away
     self.heat = 0 -- Heat of the engine, from 0 to Ship.MAX_HEAT
     self.maxHeat = 0 -- The most the engine has been heated
     self.boostCapacity = handling.boostCapacity -- Size of the boost bar
@@ -53,8 +50,8 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.boostRecharge = handling.boostRecharge -- Boost energy that comes back per second when it is not used
     self.boostMinEnergy = handling.boostMinEnergy -- Energy the bar needs to boost again after it went empty
     self.boostThrust = handling.boostThrust -- Extra thrust while boosting, as a fraction of the normal one
-    self.boostSpeedBonus = handling.boostSpeedBonus -- Extra speed limit while boosting
-    self.boostDecay = handling.boostDecay -- Seconds the extra speed limit takes to run out after the boost
+    self.boostSpeedBonus = handling.boostSpeedBonus -- Speed allowed above the top speed of the engine while boosting
+    self.boostDecay = handling.boostDecay -- Seconds that extra speed takes to run out after the boost
     self.boostFuelFactor = handling.boostFuelFactor -- How many times faster the fuel burns while boosting
     self.boostKick = handling.boostKick -- Speed added at once when a boost starts
     self.boostKickCost = handling.boostKickCost -- Boost energy used by that leap
@@ -62,7 +59,7 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.boostLocked = false -- True after the bar went empty, until it has recharged a little
     self.boostActive = false -- True while the ship is boosting
     self.boostInput = false -- Whether the boost is asked for at the next update
-    self.speedBonus = 0 -- Extra speed limit at this moment
+    self.speedBonus = 0 -- Speed allowed above the top speed of the engine at this moment (boost)
     self.boostCount = 0 -- How many times a boost has started
     self.rotation = self.spawnRotation -- Rotation angle of the ship in radians
     self.angularVelocity = 0 -- Current turn rate in radians per second
@@ -71,7 +68,7 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.brakeInput = 0 -- Brake command for the next update, from 0 to 1
     self.appliedThrottle = 0 -- Throttle the engine ran at in the last update, from 0 to 1 (the boost counts as 1)
     self.clock = 0 -- The ship's own time, in seconds: it drives the visual effects and stops when the ship is not updated
-    self.rocket = rocket or Rockets.find("balanced") -- The rocket fitted to the ship: it changes thrust, fuel use and looks
+    self:setRocket(rocket or Rockets.find("balanced")) -- The engine: thrust, handling, fuel use, heat and looks
     self.flame = 0 -- Size of the flame, from 0 to 1: it follows the throttle smoothly
     self.flameTarget = 0 -- Where the flame is heading to (the throttle of the last update)
     self.lastHitTime = -math.huge -- When the ship last hit an obstacle (drives the flash)
@@ -84,7 +81,7 @@ function Ship.new(x, y, rotation, stats, rocket)
 end
 
 -- Asks for the boost at the next update. While it is asked for, and there is energy in the bar and fuel in the
--- tank, the engine runs at full throttle with extra thrust, the fuel burns faster and the speed limit is higher.
+-- tank, the engine runs at full throttle with extra thrust, the fuel burns faster and the ship can go faster.
 -- Controllers ask for it at every frame while the boost key is held.
 function Ship:boost(active)
     self.boostInput = active ~= false
@@ -93,6 +90,28 @@ end
 -- Fits a different rocket to the ship (see src/data/rockets.lua).
 function Ship:setRocket(rocket)
     self.rocket = rocket
+    self.acceleration = rocket.launchThrust -- Thrust from a standstill, with a cold engine and no fuel on board
+    self.grip = rocket.grip -- Cancels the sideways sliding
+    self.turnSpeed = rocket.turnSpeed -- Maximum turn rate when slow (in degrees per second)
+    self.maxSpeed = self:getTopSpeed() -- Top speed of this engine, with a cold engine and no fuel on board
+end
+
+-- Returns the full thrust of the engine at the given speed, in px/s² (cold engine, no weight): it goes linearly from
+-- launchThrust at a standstill to topThrust at the reference speed, and stays there above it.
+function Ship:getFullThrust(speed)
+    local rocket = self.rocket
+    local ratio = math.min(speed / self.referenceSpeed, 1)
+    return rocket.launchThrust + (rocket.topThrust - rocket.launchThrust) * ratio
+end
+
+-- Returns the speed at which the full thrust of the engine and the drag balance, in px/s (cold engine, no weight).
+function Ship:getTopSpeed()
+    local rocket, drag, reference = self.rocket, self.frictionCoefficient, self.referenceSpeed
+    if rocket.topThrust >= drag * reference then
+        return rocket.topThrust / drag -- Above the reference speed the thrust no longer changes
+    end
+    -- Below it: solve launchThrust + (topThrust - launchThrust) * v / reference = drag * v
+    return rocket.launchThrust / (drag + (rocket.launchThrust - rocket.topThrust) / reference)
 end
 
 -- Returns true while the ship is boosting.
@@ -114,11 +133,6 @@ function Ship:getWeightFactor()
     return 1 / (1 + self.fuelMass * self:getFuelRatio())
 end
 
--- Returns how the weight of the fuel changes the top speed: 1 with an empty tank, down to 1 - weightSpeedLoss with a full one.
-function Ship:getWeightSpeedFactor()
-    return 1 - self.weightSpeedLoss * self:getFuelRatio()
-end
-
 -- Returns how much of its thrust the ship gives now, from 0 to 1: it falls with the heat of the engine and with the
 -- weight of the fuel, and with an empty tank only a fraction is left.
 function Ship:getThrustFactor()
@@ -128,7 +142,7 @@ function Ship:getThrustFactor()
     return self:getHeatFactor() * self:getWeightFactor()
 end
 
--- Returns the most acceleration the ship can give now against the full one of its rocket (cold engine, no weight):
+-- Returns the most acceleration the ship can give now against the full one of its engine (cold, no weight):
 -- 1 is all of it, and while boosting it can go above 1.
 function Ship:getMaxAccelerationRatio()
     local boost = self.boostActive and 1 + self.boostThrust or 1
@@ -143,7 +157,7 @@ end
 
 -- Returns the acceleration the engine gave at the last update, in px/s² (the thrust alone, without drag and brakes).
 function Ship:getAcceleration()
-    return self.acceleration * self.rocket.thrust * self:getAccelerationRatio()
+    return self:getFullThrust(self:getSpeed()) * self:getAccelerationRatio()
 end
 
 -- Returns the heat of the engine as a fraction of the maximum, from 0 to 1.
@@ -260,7 +274,7 @@ function Ship:update(dt)
     self.isTouching = false
 
     -- Rotation with inertia: the turn rate follows the steering smoothly, and drops a little at high speed
-    local speedRatio = math.min(self:getSpeed() / self.maxSpeed, 1)
+    local speedRatio = math.min(self:getSpeed() / self.referenceSpeed, 1)
     local maxTurnRate = math.rad(self.turnSpeed) * (1 - self.turnSpeedLoss * speedRatio)
     local turnBlend = 1 - math.exp(-self.turnResponse * dt)
     self.angularVelocity = self.angularVelocity + (self.steerInput * maxTurnRate - self.angularVelocity) * turnBlend
@@ -298,7 +312,7 @@ function Ship:update(dt)
     end
     self.appliedThrottle = throttle
     if throttle > 0 then
-        local thrust = self.acceleration * self.rocket.thrust * thrustFactor * throttle * self:getThrustFactor()
+        local thrust = self:getFullThrust(self:getSpeed()) * thrustFactor * throttle * self:getThrustFactor()
         self.velocity.x = self.velocity.x + forwardX * thrust * dt
         self.velocity.y = self.velocity.y + forwardY * thrust * dt
 
@@ -354,9 +368,12 @@ function Ship:update(dt)
     self.velocity.x = forwardX * forwardSpeed + rightX * sidewaysSpeed
     self.velocity.y = forwardY * forwardSpeed + rightY * sidewaysSpeed
 
-    -- If the speed is higher than the maximum speed allowed, it reduces the speed to the maximum.
-    -- While boosting the limit is higher, and it drops back to the normal one after the boost.
-    local speedLimit = self.maxSpeed * self:getWeightSpeedFactor() + self.speedBonus
+    -- The top speed comes from thrust against drag. Only the boost, whose extra thrust would go much further, is held
+    -- to a bit more than the top speed of the engine, a margin that runs out after it; and there is a safety ceiling.
+    local speedLimit = self.speedCeiling
+    if self.speedBonus > 0 then
+        speedLimit = math.min(speedLimit, self.maxSpeed + self.speedBonus)
+    end
     local speed = self:getSpeed()
     if speed > speedLimit then
         local scaleFactor = speedLimit / speed

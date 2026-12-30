@@ -9,8 +9,8 @@ return {
         { x = 900, y = 890 },
         { x = 1240, y = 450 },
     },
-    -- Pit zone: along the western leg, from checkpoint 1 down to checkpoint 2
-    pit = { x = 600, y = 430, width = 120, height = 340 },
+    -- Pit zone: after checkpoint 1, along the way to checkpoint 2 that goes above the middle obstacle
+    pit = { x = 600, y = 425, width = 300, height = 120 },
     obstacles = {
         { x = 920, y = 340, width = 100, height = 120 },
         { x = 740, y = 570, width = 120, height = 100 },
