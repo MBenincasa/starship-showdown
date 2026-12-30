@@ -57,7 +57,7 @@ function Racer:update(dt, race)
     self.commands = commands
 
     -- Stopped in the pits: the ship is held still while it is serviced, and the race clock goes on
-    if self.pitStop:update(self.ship, dt) then
+    if self.pitStop:update(self.ship, dt, commands) then
         self.progress:addTime(dt)
         return
     end

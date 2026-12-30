@@ -2,10 +2,11 @@
 -- and the services go on at the same time:
 --   - the engine: either it is cooled (the heat goes down to zero) or, if the driver asked for another rocket, it is
 --     replaced. A replaced engine is not cooled: the new one is fitted cold, so the change does not wait for the
---     old engine to cool down. Cooling takes a short time that depends on the heat, the change of rocket a little longer.
+--     old engine to cool down. Cooling takes a short time that depends on the heat, the change of rocket much longer.
 --   - the tank, which is filled up to the level the driver asked for.
 -- The stop lasts as long as the longest of the services. The boost bar fills up during the whole stop. Refuelling
 -- is not compulsory: a ship can stop only to cool, or only to change the rocket.
+-- The stop starts by itself, so the driver can still choose another rocket (or give up the change) while it goes on.
 local Pit = require("src.config.pit")
 local Rockets = require("src.data.rockets")
 
@@ -19,7 +20,8 @@ function PitStop.new()
     self.duration = 0 -- Seconds the current stop takes
     self.engineDuration = 0 -- Seconds the work on the engine takes (cooling, or the change of rocket)
     self.refuelDuration = 0 -- Seconds the refuelling takes
-    self.startHeat = 0 -- Heat of the engine when the stop started
+    self.startHeat = 0 -- Heat of the engine when the cooling started
+    self.coolingStart = 0 -- Seconds of the stop already gone when the cooling started
     self.startFuel = 0 -- Fuel in the tank when the stop started
     self.fuelToAdd = 0 -- Fuel that will be put in the tank during the stop
     self.newRocket = nil -- Rocket that will be fitted at the end of the stop, if any
@@ -33,6 +35,17 @@ function PitStop.isInside(zone, ship)
     return zone ~= nil
         and ship.x >= zone.x and ship.x <= zone.x + zone.width
         and ship.y >= zone.y and ship.y <= zone.y + zone.height
+end
+
+-- Returns the rocket the driver asks to fit, or nil if it is the one already on the ship (or none, or unknown).
+local function requestedRocket(ship, commands)
+    local rocket = commands.pitRocket and Rockets.find(commands.pitRocket) or nil
+    return rocket ~= ship.rocket and rocket or nil
+end
+
+-- Returns the seconds it takes to cool an engine with the given heat.
+local function coolingTime(heat)
+    return heat >= Pit.MIN_HEAT and heat / Pit.COOL_RATE or 0
 end
 
 -- Starts a stop if the ship is almost stopped inside the pit zone and there is something to do: fuel to take up
@@ -49,12 +62,8 @@ function PitStop:tryStart(zone, ship, commands)
         fuelToAdd = 0
     end
 
-    local newRocket = commands.pitRocket and Rockets.find(commands.pitRocket) or nil
-    if newRocket == ship.rocket then
-        newRocket = nil
-    end
-
-    local coolTime = ship.heat >= Pit.MIN_HEAT and ship.heat / Pit.COOL_RATE or 0
+    local newRocket = requestedRocket(ship, commands)
+    local coolTime = coolingTime(ship.heat)
     if fuelToAdd == 0 and not newRocket and coolTime == 0 then
         return false -- Nothing to do: the ship goes on
     end
@@ -65,6 +74,7 @@ function PitStop:tryStart(zone, ship, commands)
     self.fuelToAdd = fuelToAdd
     self.newRocket = newRocket
     self.startHeat = ship.heat
+    self.coolingStart = 0
     -- The new engine is fitted cold, so with a change of rocket there is no cooling to wait for
     self.engineDuration = Pit.FIXED_SECONDS + (newRocket and Pit.ROCKET_CHANGE_SECONDS or coolTime)
     self.refuelDuration = fuelToAdd / Pit.REFUEL_RATE
@@ -73,11 +83,33 @@ function PitStop:tryStart(zone, ship, commands)
     return true
 end
 
--- Advances the stop by dt. Returns true while the ship is being serviced (including the frame in which the
--- stop ends), false if there is no stop going on.
-function PitStop:update(ship, dt)
+-- The driver chose another rocket, or gave up the change, during the stop: the work on the engine starts again now.
+function PitStop:replan(ship, newRocket)
+    self.newRocket = newRocket
+    if newRocket then
+        -- Never shorter than a stop that had the change from the start
+        self.engineDuration = math.max(Pit.FIXED_SECONDS + Pit.ROCKET_CHANGE_SECONDS, self.elapsed + Pit.ROCKET_CHANGE_SECONDS)
+    else
+        local coolTime = coolingTime(ship.heat)
+        self.startHeat = ship.heat
+        self.coolingStart = self.elapsed
+        self.engineDuration = math.max(Pit.FIXED_SECONDS + coolTime, self.elapsed + coolTime)
+    end
+    self.duration = math.max(self.engineDuration, self.refuelDuration)
+end
+
+-- Advances the stop by dt. commands is what the driver asks now (nil to keep the plan). Returns true while the ship
+-- is being serviced (including the frame in which the stop ends), false if there is no stop going on.
+function PitStop:update(ship, dt, commands)
     if not self.active then
         return false
+    end
+
+    if commands then
+        local newRocket = requestedRocket(ship, commands)
+        if newRocket ~= self.newRocket then
+            self:replan(ship, newRocket)
+        end
     end
 
     ship.velocity.x, ship.velocity.y = 0, 0
@@ -85,7 +117,9 @@ function PitStop:update(ship, dt)
     -- The engine: it is cooled, and the heat goes down to zero. A replaced engine is not cooled, it stays as it is
     -- until the new one, which is cold, is fitted at the end of the stop.
     if not self.newRocket then
-        ship.heat = self.startHeat * (1 - math.min(self.elapsed / self.engineDuration, 1))
+        local span = self.engineDuration - self.coolingStart
+        local done = span > 0 and math.min((self.elapsed - self.coolingStart) / span, 1) or 1
+        ship.heat = self.startHeat * (1 - done)
     end
     -- The tank fills up at the same time
     ship.fuel = math.min(ship.tank, self.startFuel + math.min(self.fuelToAdd, self.elapsed * Pit.REFUEL_RATE))
