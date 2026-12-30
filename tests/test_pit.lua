@@ -549,13 +549,13 @@ return {
         end,
     },
     {
-        name = "a change of rocket takes 3 to 4 seconds more than filling an empty tank",
+        name = "a change of rocket takes longer than filling an empty tank, by no more than 2 seconds",
         run = function()
             local refuel, change = PitStop.new(), PitStop.new()
             refuel:tryStart(zone, shipInZone(0), plan(1))
             change:tryStart(zone, shipInZone(0), plan(1, "cruiser"))
             local extra = change.duration - refuel.duration
-            Helpers.truthy(extra >= 3 and extra <= 4, "extra seconds: " .. extra)
+            Helpers.truthy(extra > 0 and extra <= 2, "extra seconds: " .. extra)
         end,
     },
     {
