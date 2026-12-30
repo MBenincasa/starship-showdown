@@ -288,7 +288,7 @@ function Hud.drawPitStop(racer)
     love.graphics.setFont(font)
 
     local lines = { "PIT STOP" }
-    if stop.startHeat > 0.5 then
+    if stop.startHeat > 0.5 and not stop.newRocket then -- A replaced engine is not cooled
         table.insert(lines, string.format("Heat %d%% > 0%%", math.floor(stop.startHeat + 0.5)))
     end
     if stop.fuelToAdd > 0 then

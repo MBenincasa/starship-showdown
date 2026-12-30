@@ -94,17 +94,17 @@ return {
         end,
     },
     {
-        name = "a refuel takes the fixed time plus the time to put the fuel in",
+        name = "a refuel takes the longer of the fixed time and the time to put the fuel in",
         run = function()
             local stop = PitStop.new()
             local ship = shipInZone(20)
             stop:tryStart(zone, ship, plan(1))
-            Helpers.near(stop.duration, Pit.FIXED_SECONDS + 80 / Pit.REFUEL_RATE, 1e-9)
+            Helpers.near(stop.duration, math.max(Pit.FIXED_SECONDS, 80 / Pit.REFUEL_RATE), 1e-9)
 
             local half = PitStop.new()
             local other = shipInZone(10)
             half:tryStart(zone, other, plan(0.5))
-            Helpers.near(half.duration, Pit.FIXED_SECONDS + 40 / Pit.REFUEL_RATE, 1e-9, "fill up to 50%")
+            Helpers.near(half.duration, math.max(Pit.FIXED_SECONDS, 40 / Pit.REFUEL_RATE), 1e-9, "fill up to 50%")
         end,
     },
     {
@@ -118,7 +118,7 @@ return {
             ship.velocity.y = -100 -- Whatever happens, the ship is held still during the stop
             Helpers.truthy(stop:update(ship, duration / 2))
             Helpers.equal(ship:getSpeed(), 0)
-            Helpers.near(ship.fuel, 20 + (duration / 2 - Pit.FIXED_SECONDS) * Pit.REFUEL_RATE, 1e-6, "halfway there")
+            Helpers.near(ship.fuel, 20 + (duration / 2) * Pit.REFUEL_RATE, 1e-6, "halfway there: the fuel goes in from the first second")
 
             Helpers.truthy(stop:update(ship, duration), "the frame in which the stop ends")
             Helpers.equal(ship.fuel, ship.tank)
@@ -134,7 +134,7 @@ return {
             local stop = PitStop.new()
             local ship = shipInZone()
             Helpers.truthy(stop:tryStart(zone, ship, plan(1, "cruiser")))
-            Helpers.near(stop.duration, Pit.FIXED_SECONDS + Pit.ROCKET_CHANGE_SECONDS, 1e-9)
+            Helpers.near(stop.duration, Pit.FIXED_SECONDS + Pit.ROCKET_CHANGE_SECONDS, 1e-9, "only the change of rocket")
 
             stop:update(ship, stop.duration / 2)
             Helpers.equal(ship.rocket.id, "balanced", "still the old one")
@@ -144,12 +144,12 @@ return {
         end,
     },
     {
-        name = "fuel and rocket together take the sum of the times",
+        name = "fuel and rocket together take as long as the longest of the two, not the sum",
         run = function()
             local stop = PitStop.new()
             local ship = shipInZone(50)
             stop:tryStart(zone, ship, plan(1, "sprint"))
-            Helpers.near(stop.duration, Pit.FIXED_SECONDS + 50 / Pit.REFUEL_RATE + Pit.ROCKET_CHANGE_SECONDS, 1e-9)
+            Helpers.near(stop.duration, math.max(Pit.FIXED_SECONDS + Pit.ROCKET_CHANGE_SECONDS, 50 / Pit.REFUEL_RATE), 1e-9)
         end,
     },
     {
@@ -259,29 +259,69 @@ return {
         end,
     },
     {
-        name = "the services go one after the other: first the cooling, then the fuel, and the heat is gone when the fuel starts",
+        name = "cooling and refuelling go on at the same time, and the stop lasts as long as the longer one",
         run = function()
             local stop = PitStop.new()
             local ship = shipInZone(20)
             ship.heat = 100
             stop:tryStart(zone, ship, plan(1))
-            local cooling = stop.coolingDuration
-            Helpers.near(cooling, Pit.FIXED_SECONDS + 100 / Pit.COOL_RATE, 1e-9)
-            Helpers.near(stop.duration, cooling + 80 / Pit.REFUEL_RATE, 1e-9)
-
-            stop:update(ship, cooling / 2)
-            Helpers.near(ship.heat, 50, 1e-6, "halfway through the cooling")
-            Helpers.equal(ship.fuel, 20, "no fuel yet")
-
-            stop:update(ship, cooling / 2)
-            Helpers.equal(ship.heat, 0)
-            Helpers.equal(ship.fuel, 20, "the fuel starts after the cooling")
+            local cooling = Pit.FIXED_SECONDS + 100 / Pit.COOL_RATE
+            Helpers.near(stop.engineDuration, cooling, 1e-9)
+            Helpers.near(stop.refuelDuration, 80 / Pit.REFUEL_RATE, 1e-9)
+            Helpers.near(stop.duration, math.max(cooling, 80 / Pit.REFUEL_RATE), 1e-9)
 
             stop:update(ship, 1)
-            Helpers.near(ship.fuel, 20 + Pit.REFUEL_RATE, 1e-6)
+            Helpers.near(ship.heat, 100 * (1 - 1 / cooling), 1e-6, "the heat goes down from the first second")
+            Helpers.near(ship.fuel, 20 + Pit.REFUEL_RATE, 1e-6, "and so does the fuel fill up")
+
             stop:update(ship, 100)
+            Helpers.equal(ship.heat, 0)
             Helpers.equal(ship.fuel, ship.tank)
             Helpers.falsy(stop.active)
+        end,
+    },
+    {
+        name = "when the cooling is the longer service, the fuel is full before the stop ends and the ship still waits",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(90)
+            ship.heat = 100
+            stop:tryStart(zone, ship, plan(1))
+            Helpers.truthy(stop.engineDuration > stop.refuelDuration)
+            stop:update(ship, stop.refuelDuration + 0.1)
+            Helpers.equal(ship.fuel, ship.tank, "full already")
+            Helpers.truthy(stop.active, "but the engine is not cool yet")
+            Helpers.truthy(ship.heat > 0)
+        end,
+    },
+    {
+        name = "with a change of rocket the old engine is not cooled: the stop does not depend on its heat",
+        run = function()
+            local cold, hot = PitStop.new(), PitStop.new()
+            local coldShip, hotShip = shipInZone(), shipInZone()
+            hotShip.heat = 100
+            cold:tryStart(zone, coldShip, plan(1, "cruiser"))
+            hot:tryStart(zone, hotShip, plan(1, "cruiser"))
+            Helpers.near(hot.duration, cold.duration, 1e-9, "a hot engine does not make the change longer")
+            hot:update(hotShip, hot.duration / 2)
+            Helpers.equal(hotShip.heat, 100, "the old engine is not cooled while it is being replaced")
+            hot:update(hotShip, hot.duration)
+            Helpers.equal(hotShip.heat, 0, "the new engine is cold")
+            Helpers.near(hot.engineDuration, Pit.FIXED_SECONDS + Pit.ROCKET_CHANGE_SECONDS, 1e-9)
+        end,
+    },
+    {
+        name = "with a change of rocket the refuelling goes on during the change",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(20)
+            stop:tryStart(zone, ship, plan(1, "cruiser"))
+            stop:update(ship, 1)
+            Helpers.near(ship.fuel, 20 + Pit.REFUEL_RATE, 1e-6, "fuel is filling up in the first second")
+            Helpers.equal(ship.rocket.id, "balanced", "the new rocket comes at the end")
+            stop:update(ship, 100)
+            Helpers.equal(ship.rocket.id, "cruiser")
+            Helpers.equal(ship.fuel, ship.tank)
         end,
     },
     {
@@ -294,6 +334,7 @@ return {
             changing:tryStart(zone, otherShip, plan(1, "cruiser"))
             Helpers.truthy(changing.duration > cooling.duration, "the change takes longer")
             Helpers.truthy(changing.duration - cooling.duration < 3, "but not much longer")
+            Helpers.equal(cooling.engineDuration, Pit.FIXED_SECONDS + 100 / Pit.COOL_RATE, "cooling: the fixed time plus the heat")
             changing:update(otherShip, changing.duration)
             Helpers.equal(otherShip.heat, 0)
             Helpers.equal(otherShip.rocket.id, "cruiser")
