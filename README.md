@@ -35,7 +35,7 @@ There is little friction in space: the ship keeps going after you lift off, and 
 
 ### Energy and pit stops
 - **Fuel** burns according to the throttle. A full tank makes the ship heavier; an empty one leaves a quarter of the thrust.
-- **Heat** rises at high throttle and falls when you lift off. Past the mark on its gauge the engine loses thrust.
+- **Heat** rises at high throttle and falls when you lift off. A hot engine loses thrust: hardly any while it is warm, more and more as it heats up, and a lot near the top. The mark on its gauge shows where it starts to matter.
 - **Boost** raises thrust and top speed, but burns twice the fuel and heats the engine. Its bar recharges by itself, and its size depends on the rocket.
 - **Pit stop:** enter the PIT area, slow down below 60 and press "Q". Refuelling and cooling go on at the same time, and "Q" lets you leave whenever you want. A change of rocket takes longer and you have to wait for it, but the new engine is cold.
 

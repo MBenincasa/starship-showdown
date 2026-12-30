@@ -210,7 +210,7 @@ local function drawGauges(player, font)
     local heatRatio = ship:getHeatRatio()
     local heatTint = heatColor(heatRatio)
     drawGauge("HEAT", math.floor(heatRatio * 100 + 0.5) .. "%", heatRatio, heatTint, heatTint,
-        rowX, rowY(4), innerWidth, lineHeight, ship.rocket.heatTolerance / ship.MAX_HEAT)
+        rowX, rowY(4), innerWidth, lineHeight, ship:getWarningHeat() / ship.MAX_HEAT)
 
     drawBoostGauge(ship, rowX, rowY(5), innerWidth, lineHeight)
 

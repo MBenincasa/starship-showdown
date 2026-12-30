@@ -60,7 +60,8 @@ return {
                 Helpers.truthy(look.flicker >= 0 and look.flicker <= 1, label .. ": flicker")
                 Helpers.truthy(rocket.heatRate > 0 and rocket.coolRate > 0, label .. ": how fast it heats up and cools down")
                 Helpers.truthy(rocket.heatThreshold > 0 and rocket.heatThreshold < 1, label .. ": the throttle where the heat changes direction")
-                Helpers.truthy(rocket.heatTolerance >= 0 and rocket.heatTolerance < 100, label .. ": the heat that it stands")
+                Helpers.truthy(rocket.heatMaxLoss > 0 and rocket.heatMaxLoss < 1, label .. ": the thrust lost at the maximum heat")
+                Helpers.truthy(rocket.heatCurve > 1, label .. ": the loss grows faster and faster")
                 Helpers.truthy(isColor(look.flameOuter) and isColor(look.flameInner), label .. ": flame colors")
             end
         end,

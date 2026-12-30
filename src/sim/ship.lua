@@ -41,7 +41,7 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.heatRise = handling.heatRise -- Heat that builds up per second at full throttle
     self.heatFall = handling.heatFall -- Heat that goes away per second with the throttle off
     self.boostHeat = handling.boostHeat -- Extra heat per second while boosting
-    self.heatPenaltyMax = handling.heatPenaltyMax -- Fraction of the thrust lost at the maximum heat
+    self.heatWarningLoss = handling.heatWarningLoss -- Fraction of thrust lost at which the heat starts to matter
     self.fuelMass = handling.fuelMass -- Weight of a full tank, as a fraction of the weight of the ship
     self.heat = 0 -- Heat of the engine, from 0 to Ship.MAX_HEAT
     self.maxHeat = 0 -- The most the engine has been heated
@@ -122,12 +122,17 @@ function Ship:isBoosting()
     return self.boostActive
 end
 
--- Returns how much of its thrust the engine gives with the heat it has, from 1 (all of it) down to
--- 1 - heatPenaltyMax: the thrust starts to fall above the heat that the rocket stands.
+-- Returns how much of its thrust the engine gives with the heat it has, from 1 (cold) down to 1 - heatMaxLoss of the
+-- rocket. The loss grows along a curve: hardly anything at first, then faster and faster.
 function Ship:getHeatFactor()
-    local tolerance = self.rocket.heatTolerance
-    local over = math.max(0, math.min((self.heat - tolerance) / (Ship.MAX_HEAT - tolerance), 1))
-    return 1 - self.heatPenaltyMax * over
+    local rocket = self.rocket
+    return 1 - rocket.heatMaxLoss * (self.heat / Ship.MAX_HEAT) ^ rocket.heatCurve
+end
+
+-- Returns the heat at which the loss of thrust reaches the warning level, from 0 to Ship.MAX_HEAT.
+function Ship:getWarningHeat()
+    local rocket = self.rocket
+    return Ship.MAX_HEAT * math.min(1, self.heatWarningLoss / rocket.heatMaxLoss) ^ (1 / rocket.heatCurve)
 end
 
 -- Returns how the weight of the fuel changes the acceleration: 1 with an empty tank, less and less as the tank

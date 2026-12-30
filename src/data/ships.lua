@@ -27,7 +27,7 @@ return {
         heatRise = 2,         -- heat that builds up per second at full throttle (the rocket changes it)
         heatFall = 3,         -- heat that goes away per second with the throttle off (the rocket changes it)
         boostHeat = 6,        -- extra heat per second while boosting
-        heatPenaltyMax = 0.35, -- fraction of the thrust that is lost when the engine is at the maximum heat
+        heatWarningLoss = 0.1, -- fraction of thrust lost at which the heat starts to matter: the mark on the heat gauge
         fuelMass = 0.15,      -- weight of a full tank as a fraction of the weight of the ship: the more fuel, the less acceleration and top speed
     },
 }

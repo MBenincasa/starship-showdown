@@ -3,6 +3,7 @@ local AIController = require("src.controllers.ai")
 local Progress = require("src.sim.progress")
 local Checkpoint = require("src.sim.checkpoint")
 local Ship = require("src.sim.ship")
+local AI = require("src.config.ai")
 
 -- The situation seen by an AI whose ship is at (x, y) facing up, with the given checkpoints and obstacles
 local function situation(x, y, checkpointPositions, obstacles)
@@ -71,9 +72,9 @@ return {
                 seen.ship.heat = heat
                 return AIController.new(1):decide(seen).throttle
             end
-            local tolerance = Ship.new(0, 0, 0).rocket.heatTolerance
-            Helpers.equal(throttleWithHeat(tolerance), 100, "up to what the engine stands")
-            local warm, hot = throttleWithHeat(tolerance + 10), throttleWithHeat(Ship.MAX_HEAT)
+            local start = Ship.new(0, 0, 0):getWarningHeat() + AI.HEAT_START
+            Helpers.equal(throttleWithHeat(start), 100, "while the engine is cool enough")
+            local warm, hot = throttleWithHeat(start + 10), throttleWithHeat(Ship.MAX_HEAT)
             Helpers.truthy(warm < 100 and hot < warm, "the hotter, the less throttle")
             Helpers.truthy(hot > 100 * Ship.new(0, 0, 0).rocket.heatThreshold, "still pushing")
         end,

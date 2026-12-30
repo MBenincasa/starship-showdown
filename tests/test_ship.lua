@@ -214,7 +214,7 @@ return {
         name = "every ship of the data has all the stats the game needs",
         run = function()
             local required = { "drag", "referenceSpeed", "speedCeiling", "brake", "turnSpeedLoss", "turnResponse",
-                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust", "heatRise", "heatFall", "boostHeat", "heatPenaltyMax", "fuelMass" }
+                "radius", "hitRadius", "bounce", "tank", "fuelUse", "emptyThrust", "heatRise", "heatFall", "boostHeat", "heatWarningLoss", "fuelMass" }
             for id, shipStats in pairs(Ships) do
                 for _, key in ipairs(required) do
                     Helpers.equal(type(shipStats[key]), "number", id .. "." .. key)
@@ -617,16 +617,25 @@ return {
         end,
     },
     {
-        name = "a hot engine gives less thrust: nothing up to what the rocket stands, then less and less down to 1 - the maximum loss",
+        name = "a hot engine gives less thrust: little up to half heat, more up to three quarters, then it plunges",
         run = function()
-            local ship = Ship.new(0, 0, 0)
-            local tolerance = ship.rocket.heatTolerance
-            ship.heat = tolerance
-            Helpers.equal(ship:getHeatFactor(), 1)
-            ship.heat = tolerance + (Ship.MAX_HEAT - tolerance) / 2
-            Helpers.near(ship:getHeatFactor(), 1 - stats.heatPenaltyMax / 2, 1e-9)
-            ship.heat = Ship.MAX_HEAT
-            Helpers.near(ship:getHeatFactor(), 1 - stats.heatPenaltyMax, 1e-9)
+            for _, rocket in ipairs(Rockets) do
+                local ship = Ship.new(0, 0, 0, nil, rocket)
+                local function loss(heat)
+                    ship.heat = heat
+                    return 1 - ship:getHeatFactor()
+                end
+                local half, threeQuarters, full = loss(50), loss(75), loss(Ship.MAX_HEAT)
+                Helpers.equal(loss(0), 0, rocket.id)
+                Helpers.near(full, rocket.heatMaxLoss, 1e-9, rocket.id)
+                Helpers.truthy(half > 0 and half < 0.1, rocket.id .. ": little up to half, " .. half)
+                Helpers.truthy(threeQuarters - half > 1.5 * half, rocket.id .. ": harsher up to three quarters")
+                Helpers.truthy(full - threeQuarters > threeQuarters, rocket.id .. ": the last quarter is the worst")
+                for heat = 1, Ship.MAX_HEAT do
+                    local step = loss(heat) - loss(heat - 1)
+                    Helpers.truthy(step > 0 and step < 0.03, rocket.id .. ": no flat part and no jump at " .. heat)
+                end
+            end
 
             local cold, hot = Ship.new(0, 0, 0), Ship.new(0, 0, 0)
             hot.heat = Ship.MAX_HEAT
@@ -634,7 +643,23 @@ return {
             hot:accelerate(100)
             cold:update(DT)
             hot:update(DT)
-            Helpers.near(hot:getSpeed() / cold:getSpeed(), 1 - stats.heatPenaltyMax, 0.01)
+            Helpers.near(hot:getSpeed() / cold:getSpeed(), 1 - hot.rocket.heatMaxLoss, 0.01)
+        end,
+    },
+    {
+        name = "at the same heat the Sprint loses the most and the Cruiser the least, and their marks come in that order",
+        run = function()
+            local sprint, balanced, cruiser = Ship.new(0, 0, 0, nil, Rockets.find("sprint")), Ship.new(0, 0, 0),
+                Ship.new(0, 0, 0, nil, Rockets.find("cruiser"))
+            for heat = 10, 100, 10 do
+                sprint.heat, balanced.heat, cruiser.heat = heat, heat, heat
+                Helpers.truthy(sprint:getHeatFactor() < balanced:getHeatFactor()
+                    and balanced:getHeatFactor() < cruiser:getHeatFactor(), "at " .. heat)
+            end
+            Helpers.truthy(sprint:getWarningHeat() < balanced:getWarningHeat()
+                and balanced:getWarningHeat() < cruiser:getWarningHeat())
+            balanced.heat = balanced:getWarningHeat()
+            Helpers.near(1 - balanced:getHeatFactor(), stats.heatWarningLoss, 1e-9)
         end,
     },
     {
@@ -709,7 +734,7 @@ return {
         run = function()
             local ship = Ship.new(0, 0, 0)
             ship.heat = Ship.MAX_HEAT
-            Helpers.near(ship:getThrustFactor(), (1 - stats.heatPenaltyMax) / (1 + stats.fuelMass), 1e-9)
+            Helpers.near(ship:getThrustFactor(), (1 - ship.rocket.heatMaxLoss) / (1 + stats.fuelMass), 1e-9)
             ship.fuel = 0
             Helpers.equal(ship:getThrustFactor(), stats.emptyThrust)
         end,

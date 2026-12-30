@@ -301,7 +301,7 @@ end
 function AIController:paceThrottle(ship)
     local rocket = ship.rocket
     local cool = rocket.heatThreshold + AI.HEAT_THROTTLE * (1 - rocket.heatThreshold)
-    local over = math.max(0, math.min((ship.heat - rocket.heatTolerance - AI.HEAT_START) / AI.HEAT_RANGE, 1))
+    local over = math.max(0, math.min((ship.heat - ship:getWarningHeat() - AI.HEAT_START) / AI.HEAT_RANGE, 1))
     return self.skill - math.max(0, self.skill - cool) * over
 end
 

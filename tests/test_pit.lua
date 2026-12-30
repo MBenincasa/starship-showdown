@@ -340,7 +340,9 @@ return {
                 end
                 -- The second lap: the first one starts from the grid. Later the AI may take another route (on Classic it
                 -- sometimes passes on the other side of the middle obstacle)
-                Helpers.truthy((distance[2] or 0) > 200, track.name .. ": " .. (distance[2] or 0))
+                -- Going through means covering at least the short side of the zone inside it
+                local across = math.min(track.pit.width, track.pit.height)
+                Helpers.truthy((distance[2] or 0) >= across, track.name .. ": " .. (distance[2] or 0))
             end
         end,
     },
