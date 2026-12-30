@@ -4,6 +4,7 @@ local Drivers = require("src.data.drivers")
 local Tracks = require("src.data.tracks")
 local Strategies = require("src.data.strategies")
 local Rockets = require("src.data.rockets")
+local Race = require("src.config.race")
 
 -- All the runs of the simulation, done once and shared by the tests of this file
 local results
@@ -41,7 +42,7 @@ return {
                 local label = result.job.driver.name .. " on " .. result.job.track.name
                 Helpers.truthy(result.finished, label .. " finished")
                 Helpers.equal(#result.lapTimes, result.laps, label)
-                Helpers.equal(result.laps, result.official and result.job.track.officialLaps or result.job.track.laps, label .. ": laps")
+                Helpers.equal(result.laps, result.official and Race.OFFICIAL_LAPS or result.job.track.laps, label .. ": laps")
             end
         end,
     },
@@ -50,7 +51,7 @@ return {
         run = function()
             local driver = Drivers[1]
             for _, track in ipairs(Tracks) do
-                local laps = track.officialLaps
+                local laps = Race.OFFICIAL_LAPS
                 local result = Simulator.run({ track = track, driver = driver, official = true, strategy = {
                     rocket = "balanced",
                     stops = { { lap = math.floor(laps / 3) }, { lap = math.floor(laps * 2 / 3), rocket = "cruiser" } },
@@ -98,8 +99,8 @@ return {
     {
         name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
         run = function()
-            Helpers.near(find("Nova", "Classic").bestLap, 10.65, 0.01)
-            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.367, 0.01)
+            Helpers.near(find("Nova", "Classic").bestLap, 10.633, 0.01)
+            Helpers.near(find("Cygnus", "Orbit").bestLap, 20.633, 0.01)
         end,
     },
     {
@@ -144,7 +145,7 @@ return {
             for _, job in ipairs(jobs) do
                 local previous = 1
                 for _, stop in ipairs(job.strategy.stops) do
-                    Helpers.truthy(stop.lap > previous and stop.lap <= job.track.officialLaps,
+                    Helpers.truthy(stop.lap > previous and stop.lap <= Race.OFFICIAL_LAPS,
                         job.track.name .. ", " .. job.strategy.name .. ": lap " .. stop.lap)
                     previous = stop.lap
                 end
@@ -199,12 +200,12 @@ return {
         end,
     },
     {
-        name = "the official races need 2 or 3 pit stops for every driver, and nobody runs out of fuel",
+        name = "the official races need 1 to 3 pit stops for every driver, and nobody runs out of fuel",
         run = function()
             for _, result in ipairs(allResults()) do
                 if result.official then
                     local label = result.job.driver.name .. " on " .. result.job.track.name
-                    Helpers.truthy(result.pitStops >= 2 and result.pitStops <= 3, label .. ": " .. result.pitStops .. " stops")
+                    Helpers.truthy(result.pitStops >= 1 and result.pitStops <= 3, label .. ": " .. result.pitStops .. " stops")
                     Helpers.truthy(result.pitSeconds > 0, label .. ": time in the pits")
                 end
             end

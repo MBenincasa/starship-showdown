@@ -10,6 +10,7 @@ local AIController = require("src.controllers.ai")
 local Drivers = require("src.data.drivers")
 local Tracks = require("src.data.tracks")
 local Strategies = require("src.data.strategies")
+local Race = require("src.config.race")
 local formatTime = require("src.util.time")
 local Version = require("src.version")
 
@@ -19,7 +20,7 @@ local DT = 1 / 60 -- Fixed time step, in seconds
 local MAX_SECONDS = 600 -- A run that lasts longer than this is given up (the driver did not finish)
 
 -- Returns the list of runs to do: one for every driver on every track, first in a short race (the laps of the
--- track) and then in the official race (the official laps of the track, which needs pit stops).
+-- track) and then in the official race (Race.OFFICIAL_LAPS laps, which needs pit stops).
 function Simulator.jobs()
     local jobs = {}
     for _, official in ipairs({ false, true }) do
@@ -43,7 +44,7 @@ function Simulator.strategyJobs()
             local stops = {}
             for index, stop in ipairs(strategy.stops) do
                 -- The lap that follows that fraction of the race (the small number makes up for rounding)
-                local lap = math.floor(track.officialLaps * stop.at + 1e-9) + 1
+                local lap = math.floor(Race.OFFICIAL_LAPS * stop.at + 1e-9) + 1
                 stops[index] = { lap = lap, fuel = stop.fuel, rocket = stop.rocket }
             end
             jobs[#jobs + 1] = {
@@ -80,7 +81,7 @@ end
 -- completed), hits, fuelLeft (fraction of the tank), ranDry, laps, pitStops, pitSeconds, official and the job itself.
 -- A job can also have a strategy (see AIController.new), with the rocket to start with in strategy.rocket.
 function Simulator.run(job)
-    local laps = job.official and job.track.officialLaps or job.track.laps
+    local laps = job.official and Race.OFFICIAL_LAPS or job.track.laps
     local game = Game.new({
         track = job.track,
         laps = laps,
@@ -203,7 +204,7 @@ function Simulator.report(results)
     local function addTable(official, describe)
         local header = string.format("%-40s", "Driver (ship, rocket, skill)")
         for _, track in ipairs(Tracks) do
-            header = header .. string.format("%-28s", track.name .. (official and " (" .. track.officialLaps .. " laps)" or ""))
+            header = header .. string.format("%-28s", track.name .. (official and " (" .. Race.OFFICIAL_LAPS .. " laps)" or ""))
         end
         add(header)
 

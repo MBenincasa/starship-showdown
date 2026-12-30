@@ -12,7 +12,7 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 - Ships, rockets and drivers are described by data, and balance is measured with the simulation tool, not guessed.
 - Fuel and heat depend on how hard the throttle is pressed, never on how fast the ship goes.
 - With the keyboard the throttle is 0 or 100, and the analog input comes with the gamepad.
-- The official race is 10 laps and can be won with 1, 2 or 3 stops, and there is no limit to the stops or to the changes of rocket. The 2-stop and 3-stop strategies are the standard ones, the 1-stop is a bold gamble.
+- The official race is 10 laps and can be won with 1, 2 or 3 stops, and there is no limit to the stops or to the changes of rocket. Every rocket must be a valid choice with any of these numbers of stops.
 - There are no time penalties in the game, except the 3 seconds of the respawn. What the player loses comes from the physics and from the position.
 - The game is competitive, against the AI or against other players: skill and strategy both matter.
 - Everything on the screen must be easy to understand at a glance, also for a player who is competing hard.
@@ -99,7 +99,8 @@ The review of the rocket stats, of the time needed to reach the top speed and of
 
 ## 0.8.0 - Strategy and balance
 Goal: a race of 10 laps where several strategies can win, and where it is the way of playing and the stint that make the difference, not the rocket.
-- [ ] **One official race for everybody**: 10 laps on every circuit. Every circuit has a fuel factor so that 10 laps at a normal pace need 2 or 3 stops, and a 1-stop strategy is possible as a gamble.
+- [x] **One official race for everybody**: 10 laps on every circuit, each with its own fuel factor (Classic 1.15, Orbit 0.65, Zigzag 0.45; provisional), chosen so that the Balanced rocket can just make a 1-stop race.
+- [ ] **The player is free to choose** (decided by the author): every rocket can be raced with 1, 2 or 3 stops, and a change of rocket is not much worse than a usual stop. The simulation report has the grid of these strategies. Balanced and Cruiser are close to it; the Sprint runs dry with 1 stop and is far behind (burns too much, overheats and is driven badly), the Cruiser is slow on Orbit and the change of rocket costs 5 to 15 s.
 - [ ] **Review of the rocket stats** (moved from 0.7.0), together with the way the AI drives them: thrust, handling, boost, and the time needed to reach the top speed (now from 100 px/s to 90% of the top speed: Sprint 2.6 s, Balanced 2.15 s, Cruiser 2.4 s). No rocket may simply be the best.
 - [ ] **The AI drives every rocket well** (now it is slow with the Sprint on Classic and stops far too often) and follows strategies that include a change of rocket.
 - [ ] **The change of rocket is worth considering** (decided by the author): it must cost extra time, but it must not be a stupid choice. Its time (lowered from 8.5 to 6.5 s) and the rockets are tuned with the strategy simulation so that, at least on some circuits, a strategy with a change of rocket can match or beat the best one without.
@@ -108,8 +109,8 @@ Goal: a race of 10 laps where several strategies can win, and where it is the wa
   - [x] The AI can follow a strategy fixed in advance (lap, fuel and rocket of every stop), and a simulation run can use one.
   - [x] The simulation tool compares a set of strategies (`src/data/strategies.lua`) on every track and writes them in the report.
   - [ ] Boost use and how hard the engine is pushed as part of a strategy.
-- [ ] **Balance of the three rockets on all their parameters**, and of the boost, the heat, the weight of the fuel and the pit times, with the strategy simulation: the best 2-stop and 3-stop strategies finish within about 2% of each other, the 1-stop is a real gamble that can win or lose, and every rocket suits a different circuit and a different way of driving.
-- [ ] The **AI** uses the boost, manages the heat and the fuel and follows a strategy, and doesn't run dry or overheat. The heat is managed: it eases off the throttle when the engine is hot. Known since the longer pit areas of 0.6.0: on Classic the AI sometimes adds a third stop for a splash of fuel, because it fills with too little margin. It chooses the way around the obstacles by the whole length of each and by how much it will have to turn after the target, so it no longer goes round in circles, nor flips between two sides of an obstacle from one lap to the next. It still goes to the pits too late in some races, above all with the Cruiser on Classic.
+- [ ] **Balance of the three rockets on all their parameters**, and of the boost, the heat, the weight of the fuel and the pit times, with the strategy simulation: the best 2-stop and 3-stop strategies finish within about 2% of each other, 1, 2 and 3 stops are all valid choices with any rocket, and every rocket suits a different circuit and a different way of driving.
+- [ ] The **AI** uses the boost, manages the heat and the fuel and follows a strategy, and doesn't run dry or overheat. The heat is managed: it eases off the throttle when the engine is hot. Known since the longer pit areas of 0.6.0: on Classic the AI sometimes adds a third stop for a splash of fuel, because it fills with too little margin. It chooses the way around the obstacles by the whole length of each and by how much it will have to turn after the target, so it no longer goes round in circles, nor flips between two sides of an obstacle from one lap to the next. It goes to the pits when they are just ahead, so it no longer turns back and loses most of a lap, and it eases off a hot engine more than before. It still flips between two ways around an obstacle when the weight of the ship changes a little (Cygnus on Orbit: 18.4 or 20.6 s a lap).
 - [ ] Close the version: README and CHANGELOG.
 
 ## 0.9.0 - Menus, languages and settings

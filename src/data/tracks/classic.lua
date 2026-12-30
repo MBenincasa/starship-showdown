@@ -2,7 +2,7 @@
 return {
     name = "Classic",
     laps = 3,
-    officialLaps = 15, -- Laps of the official race (provisional)
+    fuelFactor = 1.15, -- Multiplies the fuel burnt on this track, so that the official race needs pit stops (provisional)
     start = { x = 1140, y = 750, rotation = 0 }, -- Front row of the grid; rotation 0 faces up
     checkpoints = {
         { x = 700, y = 350 },

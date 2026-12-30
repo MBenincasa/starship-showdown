@@ -15,7 +15,7 @@ local function newGame()
     local track = Tracks[Settings.trackIndex]
     return Game.new({
         track = track,
-        laps = Settings.getLaps(track),
+        laps = Settings.getLaps(),
         rivalCount = Settings.rivalCount,
         playerRocket = Rockets[Settings.rocketIndex].id,
     })

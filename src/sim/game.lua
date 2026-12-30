@@ -24,6 +24,13 @@ local function rocketById(id)
     return assert(Rockets.find(id), "Unknown rocket: " .. tostring(id))
 end
 
+-- Returns a new ship on the given track: how fast it burns fuel depends on the track too.
+local function newShip(track, x, y, stats, rocket)
+    local ship = Ship.new(x, y, track.start.rotation, stats, rocket)
+    ship.fuelUse = ship.fuelUse * (track.fuelFactor or 1)
+    return ship
+end
+
 -- Returns the position of a starting grid slot: two columns behind the start point, front row first.
 -- "Behind" and "sideways" follow the direction the start point faces.
 local function gridPosition(start, slot)
@@ -57,7 +64,7 @@ function Game.new(options)
 
     -- The player
     local playerX, playerY = gridPosition(track.start, playerSlot)
-    local playerShip = Ship.new(playerX, playerY, track.start.rotation, shipStats(options.playerShip or "standard"), rocketById(options.playerRocket or "balanced"))
+    local playerShip = newShip(track, playerX, playerY, shipStats(options.playerShip or "standard"), rocketById(options.playerRocket or "balanced"))
     local playerProgress = Progress.new(self.checkpoints, laps)
     local playerController = options.playerController or PlayerController.new() -- By default, the keyboard
     self.player = Racer.new("You", { 1, 1, 1 }, playerShip, playerProgress, playerController)
@@ -75,7 +82,7 @@ function Game.new(options)
         end
         local driver = Drivers[rivalIndex]
         local x, y = gridPosition(track.start, slot)
-        local ship = Ship.new(x, y, track.start.rotation, shipStats(driver.ship), rocketById(driver.rocket))
+        local ship = newShip(track, x, y, shipStats(driver.ship), rocketById(driver.rocket))
         local progress = Progress.new(self.checkpoints, laps)
         local controller = AIController.new(driver.skill)
         table.insert(self.racers, Racer.new(driver.name, driver.color, ship, progress, controller))

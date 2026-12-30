@@ -3,7 +3,7 @@
 return {
     name = "Zigzag",
     laps = 2,
-    officialLaps = 7, -- Laps of the official race (provisional)
+    fuelFactor = 0.45, -- Multiplies the fuel burnt on this track, so that the official race needs pit stops (provisional)
     start = { x = 300, y = 700, rotation = 0.197 }, -- Front row of the grid, facing the first checkpoint
     checkpoints = {
         { x = 400, y = 200 },

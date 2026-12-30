@@ -16,22 +16,22 @@ return {
         end,
     },
     {
-        name = "every track has the laps of a short race and more official laps",
+        name = "every track has a short race shorter than the official one and a fuel factor",
         run = function()
             for _, track in ipairs(Tracks) do
-                Helpers.truthy(track.laps >= 1 and track.officialLaps > track.laps, track.name)
+                Helpers.truthy(track.laps >= 1 and Race.OFFICIAL_LAPS > track.laps and track.fuelFactor > 0, track.name)
             end
         end,
     },
     {
-        name = "getLaps gives the official laps of the track or the number chosen",
+        name = "getLaps gives the official laps or the number chosen",
         run = function()
             local saved = Settings.lapsIndex
             local track = Tracks[1]
             Settings.lapsIndex = 1
-            Helpers.equal(Settings.getLaps(track), track.officialLaps)
+            Helpers.equal(Settings.getLaps(), Race.OFFICIAL_LAPS)
             Settings.lapsIndex = 3
-            Helpers.equal(Settings.getLaps(track), Race.LAP_CHOICES[3])
+            Helpers.equal(Settings.getLaps(), Race.LAP_CHOICES[3])
             Settings.lapsIndex = saved
         end,
     },

@@ -200,9 +200,35 @@ function AIController:measureFuel(ship, progress)
     end
 end
 
+-- Returns the leg of the track that the pit zone is on, as the number of the checkpoint it leads to: the one where
+-- going through the pits adds the least distance.
+local function pitLeg(zone, checkpoints)
+    local x, y = zone.x + zone.width / 2, zone.y + zone.height / 2
+    local bestIndex, bestDetour
+    for index, checkpoint in ipairs(checkpoints) do
+        local previous = checkpoints[(index - 2) % #checkpoints + 1]
+        local detour = distanceBetween(previous.x, previous.y, x, y) + distanceBetween(x, y, checkpoint.x, checkpoint.y)
+            - distanceBetween(previous.x, previous.y, checkpoint.x, checkpoint.y)
+        if not bestDetour or detour < bestDetour then
+            bestIndex, bestDetour = index, detour
+        end
+    end
+    return bestIndex
+end
+
+-- Returns true if the pits are ahead: the ship is on the leg of the pit zone and has not got as far as it yet.
+local function isApproachingPit(zone, ship, checkpoints, checkpointIndex)
+    if checkpointIndex ~= pitLeg(zone, checkpoints) then
+        return false
+    end
+    local previous = checkpoints[(checkpointIndex - 2) % #checkpoints + 1]
+    local toZone = distanceBetween(previous.x, previous.y, zone.x + zone.width / 2, zone.y + zone.height / 2)
+    return distanceBetween(previous.x, previous.y, ship.x, ship.y) < toZone
+end
+
 -- Decides if it has to go to the pits now. It never goes if it has the fuel to finish the race. Otherwise it goes
--- when the fuel is getting low and it happens to be close to the pits, or when it is just enough to get there with
--- a reserve. Once it has decided it keeps going until the tank has been filled. It also decides how much to fill
+-- when the pits are just ahead and the fuel would hardly last another lap: turning back to the pits from
+-- anywhere else costs a large part of a lap, so it does that only when the fuel is just enough to get there. Once it has decided it keeps going until the tank has been filled. It also decides how much to fill
 -- up: what it needs to finish the race.
 function AIController:needsPit(situation)
     local zone, ship, progress = situation.pit, situation.ship, situation.progress
@@ -245,7 +271,8 @@ function AIController:needsPit(situation)
     local toPit = distanceBetween(ship.x, ship.y, zone.x + zone.width / 2, zone.y + zone.height / 2)
     local tripFuel = toPit / AI.PIT_TRIP_SPEED * ship.fuelUse * ship.rocket.fuelUse
     local mustGo = ship.fuel <= tripFuel + AI.PIT_RESERVE + perLap * AI.PIT_LAP_MARGIN
-    local takesTheChance = toPit < AI.PIT_NEAR_DISTANCE and ship.fuel < perLap * AI.PIT_OPPORTUNITY + AI.PIT_RESERVE
+    local takesTheChance = isApproachingPit(zone, ship, situation.checkpoints, progress.currentCheckpointIndex)
+        and ship.fuel < perLap * AI.PIT_OPPORTUNITY + AI.PIT_RESERVE
     if not (mustGo or takesTheChance) then
         return false -- It is not time yet
     end
@@ -253,22 +280,6 @@ function AIController:needsPit(situation)
     self.goingToPit = true
     self.pitFuel = math.min(1, math.max(0.3, (needed + 10) / ship.tank)) -- A little extra, so there is always something to take
     return true
-end
-
--- Returns the leg of the track that the pit zone is on, as the number of the checkpoint it leads to: the one where
--- going through the pits adds the least distance.
-local function pitLeg(zone, checkpoints)
-    local x, y = zone.x + zone.width / 2, zone.y + zone.height / 2
-    local bestIndex, bestDetour
-    for index, checkpoint in ipairs(checkpoints) do
-        local previous = checkpoints[(index - 2) % #checkpoints + 1]
-        local detour = distanceBetween(previous.x, previous.y, x, y) + distanceBetween(x, y, checkpoint.x, checkpoint.y)
-            - distanceBetween(previous.x, previous.y, checkpoint.x, checkpoint.y)
-        if not bestDetour or detour < bestDetour then
-            bestIndex, bestDetour = index, detour
-        end
-    end
-    return bestIndex
 end
 
 -- Decides if it has to go to the pits now, following the strategy: it goes on the lap of the next stop, when it gets

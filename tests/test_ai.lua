@@ -277,4 +277,22 @@ return {
             Helpers.near(driver.fuelPerLap, 20, 1e-9, "a lap with a stop does not count")
         end,
     },
+    {
+        name = "low on fuel it goes to the pits when they are just ahead, not when it has just passed them",
+        run = function()
+            local track = require("src.data.tracks")[1] -- Classic: the pits are at the start of the leg to checkpoint 2
+            local function goes(x, y, checkpointIndex)
+                local controller = AIController.new(1)
+                controller.fuelPerLap = 16
+                return controller:needsPit({
+                    pit = track.pit, checkpoints = track.checkpoints, dt = 1 / 60,
+                    ship = { x = x, y = y, fuel = 30, tank = 100, fuelUse = 1.8, rocket = { fuelUse = 1 }, getSpeed = function() return 200 end },
+                    progress = { lap = 5, maxLaps = 10, currentCheckpointIndex = checkpointIndex },
+                })
+            end
+            Helpers.truthy(goes(710, 380, 2), "the pits are just ahead")
+            Helpers.falsy(goes(860, 800, 2), "it has passed them")
+            Helpers.falsy(goes(1000, 400, 1), "they are on another leg")
+        end,
+    },
 }

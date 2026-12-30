@@ -8,7 +8,8 @@ return {
     FULL_THROTTLE = 100, -- The throttle goes from 0 to this value: it is the percentage of the thrust that is asked for.
     CHECKPOINT_RADIUS = 30, -- Radius of a checkpoint circle.
     DEFAULT_RIVALS = 3, -- Rivals in a race, unless the player changes it in the race setup.
-    LAP_CHOICES = { "official", 3, 5, 8, 10, 15, 20 }, -- Numbers of laps offered in the race setup ("official" is the number of laps of the track)
+    OFFICIAL_LAPS = 10, -- Laps of the official race, the same on every track: each one has its own fuel factor for it
+    LAP_CHOICES = { "official", 3, 5, 8, 10, 15, 20 }, -- Numbers of laps offered in the race setup ("official" is OFFICIAL_LAPS)
 
     -- Starting grid: ships line up in two columns behind the start point.
     GRID = {

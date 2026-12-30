@@ -494,13 +494,16 @@ return {
             local driver = throttleDriver()
             local rocketId = nil
             local decide = driver.decide
+            local game
             driver.decide = function(self, situation)
                 local commands = decide(self, situation)
                 commands.pitRocket = rocketId
+                -- After the first stop it lets go of the key, or it could start another one while it pulls away
+                commands.pitKey = commands.pitKey and game.player.pitStop.stops == 0
                 return commands
             end
             local track = Tracks[1]
-            local game = Game.new({ track = track, rivalCount = 0, playerController = driver })
+            game = Game.new({ track = track, rivalCount = 0, playerController = driver })
             for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
                 game:update(DT)
             end
