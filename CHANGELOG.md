@@ -1,5 +1,28 @@
 # Changelog
 
+## Version 0.7.0
+
+### Gameplay changes
+- **A ship that glides**: much less drag, so the ship keeps more than half of its speed a second after you lift off (it kept less than a third), and it slides more in the turns.
+- **Top speed from thrust**: there is no fixed speed limit any more. The top speed is where the thrust of the engine balances the drag, so it also falls with a full tank and with a hot engine. The boost can go a bit beyond it.
+- **Rockets that really differ**: each has its own thrust, top speed, turning speed, grip and boost bar, besides fuel use and heat. The Sprint is the fastest and the hardest to handle, the Cruiser the most docile and thrifty, the Balanced is in between.
+- A full tank now takes away about 13% of the top speed instead of 5%.
+- The fuel burns a little more slowly, to make up for the longer laps.
+- The pit area of Classic has moved to the new racing line.
+
+### Improvements
+- The race setup shows the thrust, top speed, turning, grip, boost time and fuel use of the rocket.
+- The AI is used to the new handling: it steers against the slide and brakes earlier.
+
+### Bug fixes
+- A rival could go round in circles between two obstacles until it ran out of fuel.
+
+### Known issues
+- The AI does not drive the Sprint well: on Classic it is slow with it and stops far too often. The rivals all use the Balanced rocket.
+- The AI sometimes makes one pit stop more than it needs.
+- The AI does not use the boost and does not manage the heat of its engine.
+- The values of the rockets and of the pit stops are provisional and will be balanced in a later version.
+
 ## Version 0.6.0
 
 ### Features

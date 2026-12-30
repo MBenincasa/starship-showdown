@@ -24,7 +24,7 @@ Where Starship Showdown is going. Every version is built in small steps, one cha
 | --- | --- | --- |
 | 0.1.0 - 0.5.0 | Prototype, AI rival, refactoring, new game flow, foundations | Done |
 | 0.6.0 | Energy and pit stops | Done |
-| 0.7.0 | Handling and rockets | In progress |
+| 0.7.0 | Handling and rockets | Done |
 | 0.8.0 | Strategy and balance | Planned |
 | 0.9.0 | Menus, languages and settings | Planned |
 | 0.10.0 | Circuits | Planned |
@@ -73,7 +73,7 @@ Then:
   - **Refuelling**, at the same time, to the level the player asked for. The boost bar fills up too. The same pit key ends the stop earlier (done), keeping the fuel and the cooling reached so far; with a change of engine the ship has to wait until it is done.
   Refuelling is not compulsory: a stop can be only for cooling or for the engine. The change of engine brings the heat to zero and fits a rocket with other stats.
 
-## 0.7.0 - Handling and rockets
+## 0.7.0 - Handling and rockets (done)
 Goal: ships that move like spaceships, and rockets that really differ from each other.
 
 ### Design of the handling (decided)
@@ -87,20 +87,22 @@ Goal: ships that move like spaceships, and rockets that really differ from each 
 - **Time to the top speed**: reviewed for every rocket, because with the lower drag it changes a lot.
 
 To do:
-- [ ] **New handling** (lower drag and grip), tuned with the simulation tool and by playing. The AI and the circuits are adjusted to it.
+- [x] **New handling** (lower drag and grip), tuned with the simulation tool and by playing. The AI and the circuits are adjusted to it.
   - [x] Thrust curve and grip for every engine, common drag, top speed from the balance of the two.
   - [x] Turning speed for every engine, and a lower drag so that the ship glides more.
   - [x] AI adjusted (it steers against the slide, brakes earlier, no longer goes back and forth between two detour points), fuel use lowered to 1.55 per second to keep 2-3 stops in the official races, pit zone of Classic moved to the new racing line.
   - [x] Tune by playing: the glide and the feel of the three engines are approved for now.
-  - [ ] The AI does not know how to drive the Sprint well (on Classic it is slower with it and stops far too often in the official race).
-- [ ] **Review of the time needed to reach the top speed** with every rocket.
 - [x] **Rockets with all their stats**: top speed, acceleration power, how fast they heat up and cool down according to the acceleration, fuel use, turning speed, how much heat they stand and how much boost is available (boost bar: Sprint 75, Balanced 100, Cruiser 125; numbers provisional).
-- [ ] The three rockets are given first values so that none of them is simply better than the others.
-- [ ] Close the version: README and CHANGELOG.
+- [x] Close the version: README and CHANGELOG.
+
+The review of the rocket stats, of the time needed to reach the top speed and of the balance between the rockets was moved to 0.8.0, to be done together with the AI and the strategies.
 
 ## 0.8.0 - Strategy and balance
 Goal: a race of 10 laps where several strategies can win, and where it is the way of playing and the stint that make the difference, not the rocket.
 - [ ] **One official race for everybody**: 10 laps on every circuit. Every circuit has a fuel factor so that 10 laps at a normal pace need 2 or 3 stops, and a 1-stop strategy is possible as a gamble.
+- [ ] **Review of the rocket stats** (moved from 0.7.0), together with the way the AI drives them: thrust, handling, boost, and the time needed to reach the top speed (now from 100 px/s to 90% of the top speed: Sprint 2.6 s, Balanced 2.15 s, Cruiser 2.4 s). No rocket may simply be the best.
+- [ ] **The AI drives every rocket well** (now it is slow with the Sprint on Classic and stops far too often) and follows strategies that include a change of rocket.
+- [ ] **Is the change of rocket too penalising?** The author suspects so: review its time (now 8.5 s) with the strategy simulation.
 - [ ] **Strategy simulation**: the simulation tool runs a race with a given strategy (number of stops, what is done in each, rockets, boost use, how hard the engine is pushed) and compares the total times.
 - [ ] **Balance of the three rockets on all their parameters**, and of the boost, the heat, the weight of the fuel and the pit times, with the strategy simulation: the best 2-stop and 3-stop strategies finish within about 2% of each other, the 1-stop is a real gamble that can win or lose, and every rocket suits a different circuit and a different way of driving.
 - [ ] The **AI** uses the boost, manages the heat and the fuel and follows a strategy, and doesn't run dry or overheat. Known since the longer pit areas of 0.6.0: on Classic the AI sometimes adds a third stop for a splash of fuel, because it fills with too little margin.

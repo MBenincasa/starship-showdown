@@ -14,13 +14,13 @@ Welcome to Starship Showdown, a thrilling racing game that puts you in the pilot
 
 ## Features
 - **Fast-Paced Gameplay:** Experience heart-pounding races as you navigate your spaceship through a series of checkpoints to complete laps.
-- **Responsive Handling:** Your ship grips the turns, has a bit of turning inertia and shows an engine flame and an exhaust trail while you thrust.
+- **Spaceship Handling:** Your ship glides when you lift off and slides through the turns, so you can turn early and thrust against the drift. It shows an engine flame and an exhaust trail while you thrust.
 - **Multiple Tracks:** Choose between Classic, Orbit and Zigzag, each with its own checkpoints and obstacles.
 - **Obstacles to Avoid:** There are no walls: fly to the checkpoints along the path you prefer, but watch out for the obstacles in the way.
 - **Up to 7 AI Rivals:** Race against rivals with different names, colors and skill levels, or go for a solo time trial with none.
 - **Clear Race Flow:** Set up the race on the title screen, start with a "3-2-1-GO!" countdown, follow the live standings and see everyone's times at the end.
 - **Energy Management:** Fuel burns with the throttle and weighs the ship down, the engine heats up when you push, and a boost bar gives you a burst when you need it.
-- **Three Rockets:** Sprint, Balanced and Cruiser differ in thrust, fuel use and heat.
+- **Three Rockets:** the fast and demanding Sprint, the Balanced and the docile, thrifty Cruiser. Each has its own thrust, top speed, handling, fuel use, heat and boost.
 - **Pit Stops:** Refuel, cool the engine or change rocket, in official races long enough to need a strategy.
 - **Informative HUD:** Live lap and total time, last and best lap, standings, gauges for speed, acceleration, fuel, heat and boost, and a minimap. The next two checkpoints are highlighted on the track.
 - **Any Screen:** The whole arena always fits on your screen.
@@ -30,10 +30,13 @@ Welcome to Starship Showdown, a thrilling racing game that puts you in the pilot
 ## How to Play
 Cross the numbered checkpoints in order and finish all the laps of the track before your rivals. The checkpoint to reach now is the blue one; the yellow one, joined by an arrow, is the one after it, so you can prepare the next turn. Hitting an obstacle makes you bounce and lose speed, and so does hitting the edges of the screen. If you get stuck, respawn at the last checkpoint you reached for a 3-second penalty.
 
+### Flying
+There is little friction in space: the ship keeps going after you lift off, and it keeps sliding for a while after you turn. Brake early, or turn the nose before the corner and let the thrust bend your path. The top speed is where the thrust of your rocket balances the drag, so a lighter tank and a cool engine are faster.
+
 ### Energy and pit stops
 - **Fuel** burns according to the throttle. A full tank makes the ship heavier; an empty one leaves a quarter of the thrust.
 - **Heat** rises at high throttle and falls when you lift off. Past the mark on its gauge the engine loses thrust.
-- **Boost** raises thrust and top speed, but burns twice the fuel and heats the engine. Its bar recharges by itself.
+- **Boost** raises thrust and top speed, but burns twice the fuel and heats the engine. Its bar recharges by itself, and its size depends on the rocket.
 - **Pit stop:** enter the PIT area, slow down below 60 and press "Q". Refuelling and cooling go on at the same time, and "Q" lets you leave whenever you want. A change of rocket takes longer and you have to wait for it, but the new engine is cold.
 
 ## Controls
