@@ -1,1 +1,1 @@
-return "0.6.0" -- Version of the game: it is shown in the game and must match the version in config.lua
+return "0.7.0-dev" -- Version of the game: it is shown in the game and must match the version in config.lua
