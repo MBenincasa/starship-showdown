@@ -99,6 +99,22 @@ return {
         end,
     },
     {
+        name = "Q is the pit key, once per key press",
+        run = function()
+            Helpers.withKeys(function(keys)
+                local controller = PlayerController.new()
+                Helpers.equal(controller:decide({}).pitKey, false)
+                press(keys, "q")
+                Helpers.equal(controller:decide({}).pitKey, true)
+                Helpers.equal(controller:decide({}).pitKey, false, "still held")
+                press(keys)
+                controller:decide({})
+                press(keys, "q")
+                Helpers.equal(controller:decide({}).pitKey, true, "pressed again")
+            end)
+        end,
+    },
+    {
         name = "the boost lasts as long as the key is held",
         run = function()
             Helpers.withKeys(function(keys)

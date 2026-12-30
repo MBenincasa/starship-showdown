@@ -11,6 +11,7 @@ local KEYS = {
     brake = { "down", "s" },
     respawn = { "r" },
     boost = { "space" },
+    pit = { "q" },
     pitFuel = { "f" },
     pitRocket = { "e" },
 }
@@ -36,6 +37,7 @@ function PlayerController.new()
     self.wasRespawnDown = false -- Respawn triggers once per key press, not on every frame
     self.fuelLevel = 1 -- Position in FUEL_LEVELS of the fuel to take at the pits
     self.rocketChoice = 0 -- 0 keeps the rocket, 1 and above are positions in the list of rockets
+    self.wasPitDown = false
     self.wasPitFuelDown = false
     self.wasPitRocketDown = false
     self.commands = Commands.new()
@@ -63,6 +65,10 @@ function PlayerController:decide(situation)
     self.wasRespawnDown = isRespawnDown
 
     commands.boost = isDown(KEYS.boost) -- The boost lasts as long as the key is held
+
+    local isPitDown = isDown(KEYS.pit)
+    commands.pitKey = isPitDown and not self.wasPitDown
+    self.wasPitDown = isPitDown
 
     -- The plan for the pits: one key chooses how much to fill the tank, the other the rocket to fit
     local isPitFuelDown = isDown(KEYS.pitFuel)

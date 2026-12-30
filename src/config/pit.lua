@@ -1,6 +1,6 @@
 -- Pit stops: how long they take. All the values are provisional and will be tuned with the strategy simulation.
 return {
-    MAX_SPEED = 30,              -- px/s: a ship slower than this inside the pit zone is serviced
+    MAX_SPEED = 60,              -- px/s: inside the pit zone a ship slower than this can start a stop
     FIXED_SECONDS = 2,           -- Seconds every stop takes, whatever is done in it
     REFUEL_RATE = 20,            -- Fuel put in the tank per second
     ROCKET_CHANGE_SECONDS = 6.5, -- Extra seconds to fit another rocket: well above a full refuel, so it is never hidden by it

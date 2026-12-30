@@ -36,7 +36,7 @@ local function controlLines()
         "Left / A and Right / D - steer",
         "R - respawn at the last checkpoint (+" .. Race.RESPAWN_PENALTY_SECONDS .. " seconds)",
         "Space (hold) - boost: drains the boost bar and burns more fuel",
-        "Stop inside the PIT area to refuel and change rocket",
+        "Q - start the pit stop (slow, inside the PIT area) and leave it: refuel, cool down, change rocket",
         "F - fuel to take at the pits, E - rocket to fit at the pits",
         "Esc - pause menu",
     }

@@ -20,6 +20,7 @@ function RaceView.draw(game)
     end
 
     Hud.draw(game.player, game.standings, game.checkpoints, game.obstacles, game.pit) -- Draw timers, standings, speed, minimap and lap counter
+    Hud.drawPitHint(game.player, game.pit) -- What to do when inside the pit zone
     Hud.drawPitStop(game.player) -- The stop of the player, if there is one going on
 
     if game.phase == "countdown" then

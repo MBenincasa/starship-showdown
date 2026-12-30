@@ -2,6 +2,8 @@
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Rockets = require("src.data.rockets")
+local PitStop = require("src.sim.pit_stop")
+local Pit = require("src.config.pit")
 
 local Hud = {} -- Declaration of an empty table named "Hud"
 
@@ -316,6 +318,7 @@ function Hud.drawPitStop(racer)
         table.insert(lines, "Fitting the " .. stop.newRocket.name .. " rocket")
     end
     table.insert(lines, string.format("%.1f s", math.max(0, stop.duration - stop.elapsed)))
+    table.insert(lines, stop:canLeave() and "Q - leave now" or "Wait for the new rocket")
 
     local lineHeight = font:getHeight() + LINE_SPACING
     local barHeight = 14
@@ -334,6 +337,39 @@ function Hud.drawPitStop(racer)
     love.graphics.setColor(NEXT_COLOR)
     love.graphics.rectangle("fill", x + PANEL_PADDING, barY, (PIT_PANEL_WIDTH - PANEL_PADDING * 2) * math.min(stop.elapsed / stop.duration, 1), barHeight, 4, 4)
 
+    love.graphics.setColor(WHITE)
+    love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
+end
+
+-- Returns what to tell a racer that is inside the pit zone and is not being serviced, or nil outside of it.
+function Hud.getPitHint(racer, zone)
+    local ship = racer.ship
+    if racer.pitStop.active or racer.progress.isFinished or not PitStop.isInside(zone, ship) then
+        return nil
+    end
+    if ship:getSpeed() >= Pit.MAX_SPEED then
+        return "PIT - slow down to stop"
+    end
+    if racer.commands and PitStop.hasWork(ship, racer.commands) then
+        return "PIT - press Q to start the stop"
+    end
+    return "PIT - nothing to do"
+end
+
+-- Draws the hint of the pit zone where the panel of the stop appears.
+function Hud.drawPitHint(racer, zone)
+    local hint = Hud.getPitHint(racer, zone)
+    if not hint then
+        return
+    end
+
+    local previousFont = love.graphics.getFont()
+    local font = Fonts.get(PIT_FONT_SIZE)
+    love.graphics.setFont(font)
+    local x = (Screen.WIDTH - PIT_PANEL_WIDTH) / 2
+    drawPanel(x, PIT_PANEL_TOP, PIT_PANEL_WIDTH, PANEL_PADDING * 2 + font:getHeight())
+    love.graphics.setColor(NEXT_COLOR)
+    love.graphics.printf(hint, x, PIT_PANEL_TOP + PANEL_PADDING, PIT_PANEL_WIDTH, "center")
     love.graphics.setColor(WHITE)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end

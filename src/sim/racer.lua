@@ -52,6 +52,7 @@ function Racer:update(dt, race)
     situation.obstacles = race.obstacles
     situation.racers = race.racers
     situation.pit = race.pit
+    situation.isBeingServiced = self.pitStop.active
     situation.dt = dt
     local commands = self.controller:decide(situation)
     self.commands = commands
@@ -77,7 +78,9 @@ function Racer:update(dt, race)
         self.ship.isRespawned = false
     end
 
-    self.pitStop:tryStart(race.pit, self.ship, commands) -- Almost stopped inside the pit zone: the stop starts
+    if commands.pitKey then
+        self.pitStop:tryStart(race.pit, self.ship, commands) -- Slow enough inside the pit zone: the stop starts
+    end
 end
 
 return Racer -- Return the Racer table to make the class available for import and use in other files.

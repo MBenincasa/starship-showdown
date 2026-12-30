@@ -42,9 +42,10 @@ end
 local function throttleDriver()
     return {
         commands = Commands.new(),
-        decide = function(self)
+        decide = function(self, situation)
             local commands = Commands.clear(self.commands)
             commands.throttle = 100
+            commands.pitKey = not situation.isBeingServiced -- Asks for a stop, and never ends it early
             return commands
         end,
     }
@@ -192,6 +193,94 @@ return {
             end
             Helpers.truthy(math.abs(ship.x - x) + math.abs(ship.y - y) > 20, "the ship is on its way again")
             Helpers.equal(racer.pitStop.stops, 1, "and does not stop again")
+        end,
+    },
+    {
+        name = "the pit key ends the stop early: the fuel and the heat stay where they have got to",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(20)
+            ship.heat = 100
+            stop:tryStart(zone, ship, plan(1))
+            stop:update(ship, 1, plan(1))
+            local fuel, heat = ship.fuel, ship.heat
+
+            local leave = plan(1)
+            leave.pitKey = true
+            stop:update(ship, DT, leave)
+            Helpers.falsy(stop.active)
+            Helpers.equal(ship.fuel, fuel)
+            Helpers.equal(ship.heat, heat)
+            Helpers.truthy(ship.fuel < ship.tank and ship.heat > 0, "neither was finished")
+            Helpers.equal(stop.stops, 1)
+            Helpers.near(stop.totalSeconds, 1, 1e-9, "only the time really spent")
+        end,
+    },
+    {
+        name = "a change of rocket cannot be interrupted with the pit key",
+        run = function()
+            local stop = PitStop.new()
+            local ship = shipInZone(20)
+            stop:tryStart(zone, ship, plan(1, "cruiser"))
+            local leave = plan(1, "cruiser")
+            leave.pitKey = true
+            stop:update(ship, 1, leave)
+            Helpers.truthy(stop.active)
+            Helpers.falsy(stop:canLeave())
+            stop:update(ship, 100, leave)
+            Helpers.falsy(stop.active)
+            Helpers.equal(ship.rocket.id, "cruiser")
+        end,
+    },
+    {
+        name = "in a race the stop starts only when the pit key is pressed",
+        run = function()
+            local pressed = false
+            local driver = { commands = Commands.new() }
+            driver.decide = function(self)
+                local commands = Commands.clear(self.commands)
+                commands.pitKey = pressed
+                return commands
+            end
+            local track = Tracks[1]
+            local game = Game.new({ track = track, rivalCount = 0, playerController = driver })
+            for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
+                game:update(DT)
+            end
+
+            local racer = game.player
+            racer.ship.x, racer.ship.y = track.pit.x + track.pit.width / 2, track.pit.y + track.pit.height / 2
+            racer.ship.fuel = 10
+            for _ = 1, 60 do
+                game:update(DT)
+            end
+            Helpers.falsy(racer.pitStop.active, "stopped in the zone, but nobody asked")
+
+            pressed = true
+            game:update(DT)
+            Helpers.truthy(racer.pitStop.active)
+            pressed = false
+            game:update(DT)
+
+            pressed = true
+            game:update(DT)
+            Helpers.falsy(racer.pitStop.active, "the second press ends it")
+            Helpers.truthy(racer.ship.fuel < racer.ship.tank)
+        end,
+    },
+    {
+        name = "the hint of the pit zone says what to do",
+        run = function()
+            local Hud = require("src.views.hud")
+            local ship = shipInZone(20)
+            local racer = { ship = ship, pitStop = PitStop.new(), progress = {}, commands = plan(1) }
+            Helpers.equal(Hud.getPitHint(racer, zone), "PIT - press Q to start the stop")
+            ship.velocity.y = -(Pit.MAX_SPEED + 5)
+            Helpers.equal(Hud.getPitHint(racer, zone), "PIT - slow down to stop")
+            ship.velocity.y, ship.fuel = 0, ship.tank
+            Helpers.equal(Hud.getPitHint(racer, zone), "PIT - nothing to do")
+            ship.x = 0
+            Helpers.equal(Hud.getPitHint(racer, zone), nil, "outside the zone")
         end,
     },
     {

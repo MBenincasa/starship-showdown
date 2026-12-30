@@ -291,7 +291,10 @@ function AIController:decide(situation)
     commands.pitFuel = goesToPit and self.pitFuel or 0
     if goesToPit then
         if PitStop.isInside(zone, ship) then
-            commands.brake = 1 -- Inside the pit zone: stop, and the stop starts by itself
+            commands.brake = 1 -- Inside the pit zone: stop
+            -- and ask for the stop, which starts as soon as the ship is slow enough. Once it has started it does not
+            -- press the key again, which would end it early
+            commands.pitKey = not situation.isBeingServiced
             return commands
         end
         allowedSpeed = math.sqrt(AI.PIT_SPEED^2 + 2 * AI.PIT_DECEL * distance)
