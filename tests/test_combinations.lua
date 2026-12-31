@@ -43,11 +43,22 @@ return {
     {
         name = "the AI boosts only when its strategy asks for it, and is faster for it",
         run = function()
-            local plain = Simulator.run(Combinations.job(Tracks[1], named("C-C-C")))
-            local boosted = Simulator.run(Combinations.job(Tracks[1], named("C-C-C +B")))
+            local plain = Simulator.run(Combinations.job(Tracks[1], named("B-B")))
+            local boosted = Simulator.run(Combinations.job(Tracks[1], named("B-B +B")))
             Helpers.equal(plain.boosts, 0)
             Helpers.truthy(boosted.boosts > 0, "boosts")
             Helpers.truthy(boosted.totalTime < plain.totalTime, boosted.totalTime .. " vs " .. plain.totalTime)
+        end,
+    },
+    {
+        name = "with long stints a boosting AI is not slower, on any track",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                local plain = Simulator.run(Combinations.job(track, named("B-B")))
+                local boosted = Simulator.run(Combinations.job(track, named("B-B +B")))
+                Helpers.truthy(boosted.totalTime < plain.totalTime,
+                    track.name .. ": " .. boosted.totalTime .. " vs " .. plain.totalTime)
+            end
         end,
     },
     {

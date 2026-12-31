@@ -295,4 +295,31 @@ return {
             Helpers.falsy(goes(1000, 400, 1), "they are on another leg")
         end,
     },
+    {
+        name = "it boosts close to the next stop or with a cold engine at the end, not early in a long stint",
+        run = function()
+            local function boosts(stopLap, heat, strategyBoost)
+                local controller = AIController.new(1, { boost = strategyBoost, stops = { { lap = stopLap } } })
+                local scene = situation(500, 900, { { 500, 100 } })
+                scene.progress = Progress.new(scene.checkpoints, 20)
+                scene.ship.heat = heat
+                return controller:decide(scene).boost
+            end
+            Helpers.truthy(boosts(2, 20, true), "two laps before the stop")
+            Helpers.falsy(boosts(10, 20, true), "nine laps before the stop")
+            Helpers.falsy(boosts(2, AI.BOOST_HEAT_LIMIT, true), "the engine is too hot")
+            Helpers.falsy(boosts(2, 20, false), "its strategy does not boost")
+        end,
+    },
+    {
+        name = "it counts on laps as long as the last one it has completed",
+        run = function()
+            local controller = AIController.new(1, { boost = true, stops = { { lap = 4 } } })
+            local scene = situation(500, 900, { { 500, 100 } })
+            scene.progress.lap = 2
+            Helpers.near(controller:secondsToService(scene), 3 * AI.BOOST_LAP_SECONDS, 1e-9) -- Laps 2 and 3, and 4 to the stop
+            scene.progress.lapTimes = { { 4, 6 } }
+            Helpers.near(controller:secondsToService(scene), 30, 1e-9)
+        end,
+    },
 }

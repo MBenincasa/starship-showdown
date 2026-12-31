@@ -145,7 +145,7 @@ AIController.__index = AIController
 -- skill goes from 0 to 1 and scales the pace: its top speed and the speed it takes through checkpoints.
 -- strategy (optional) fixes the pit stops in advance, instead of deciding them from the fuel left:
 --   { boost = true, stops = { { lap = 5, fuel = 1, rocket = "sprint" }, ... } }. With boost it uses the boost bar on
---   the straights, as soon as it has some. The stops are in order of lap: fuel is the level to fill up to
+--   the straights, when the engine can afford the heat (see canAffordBoost). The stops are in order of lap: fuel is the level to fill up to
 --   (a fraction of the tank, full if omitted) and rocket the one to fit (none to keep the current one).
 function AIController.new(skill, strategy)
     local self = setmetatable({}, AIController)
@@ -319,6 +319,32 @@ function AIController:followsStrategy(situation)
     return true
 end
 
+-- Returns the seconds it expects to drive before the engine gets a rest: up to the next stop of the strategy, which
+-- brings the heat down, or up to the finish. It counts on laps as long as the last one.
+function AIController:secondsToService(situation)
+    local progress, count = situation.progress, #situation.checkpoints
+    local stop = self.strategy and self.strategy.stops[self.nextStop]
+    local endLap = stop and stop.lap or progress.maxLaps
+    local laps = math.max(0, endLap - progress.lap + (count - (progress.currentCheckpointIndex - 1)) / count)
+
+    local lastLap = progress.lapTimes[#progress.lapTimes]
+    local lapSeconds = AI.BOOST_LAP_SECONDS
+    if lastLap then
+        lapSeconds = 0
+        for _, seconds in ipairs(lastLap) do
+            lapSeconds = lapSeconds + seconds
+        end
+    end
+    return laps * lapSeconds
+end
+
+-- Returns true if the heat of the boost can be afforded. The heat stays in the engine for the rest of the stint, where
+-- it takes thrust away: early in a long stint it does not boost, close to the next stop it does.
+function AIController:canAffordBoost(situation)
+    local expected = situation.ship.heat + AI.BOOST_HEAT_PER_SECOND * self:secondsToService(situation)
+    return expected < AI.BOOST_HEAT_LIMIT
+end
+
 -- Returns the throttle it wants to accelerate with, from 0 to 1: the pace of the driver, eased off when the engine is
 -- hot. It does not lift off completely: the heat rises much more slowly just below full throttle than at it.
 function AIController:paceThrottle(ship)
@@ -476,9 +502,10 @@ function AIController:decide(situation)
     if speed < cruiseSpeed then
         commands.throttle = self:paceThrottle(ship) * Race.FULL_THROTTLE
     end
-    -- On a straight, with room to slow down again, it boosts if its strategy asks for it
+    -- On a straight, with room to slow down again, it boosts if its strategy asks for it and the engine can take it
     commands.boost = self.strategy ~= nil and self.strategy.boost == true and math.abs(angleError) < AI.BOOST_ANGLE
         and distance > AI.BOOST_DISTANCE and speed < allowedSpeed - ship.boostSpeedBonus
+        and self:canAffordBoost(situation)
 
     return commands
 end
