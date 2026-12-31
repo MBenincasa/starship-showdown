@@ -138,6 +138,11 @@ local function detourPoints(obstacles, target, after)
     end
 end
 
+-- Returns the laps left to drive up to the given lap included, from where it is now.
+local function lapsUpTo(endLap, progress, checkpointCount)
+    return math.max(0, endLap - progress.lap + (checkpointCount - (progress.currentCheckpointIndex - 1)) / checkpointCount)
+end
+
 local AIController = {} -- Declaration of an empty table named "AIController"
 AIController.__index = AIController
 
@@ -239,9 +244,8 @@ function AIController:needsPit(situation)
 
     self.pitCooldown = math.max(0, self.pitCooldown - situation.dt)
 
-    local perLap = self.fuelPerLap or AI.DEFAULT_FUEL_PER_LAP * ship.tank
-    local count = #situation.checkpoints
-    local lapsLeft = (progress.maxLaps - progress.lap) + (count - (progress.currentCheckpointIndex - 1)) / count
+    local perLap = self:expectedFuelPerLap(ship)
+    local lapsLeft = lapsUpTo(progress.maxLaps, progress, #situation.checkpoints)
     local needed = lapsLeft * perLap * AI.FINISH_MARGIN
 
     if self.goingToPit then
@@ -319,13 +323,24 @@ function AIController:followsStrategy(situation)
     return true
 end
 
--- Returns the seconds it expects to drive before the engine gets a rest: up to the next stop of the strategy, which
--- brings the heat down, or up to the finish. It counts on laps as long as the last one.
+-- Returns the fuel it expects to burn in a lap: what it has measured, or a guess until it has.
+function AIController:expectedFuelPerLap(ship)
+    return self.fuelPerLap or AI.DEFAULT_FUEL_PER_LAP * ship.tank
+end
+
+-- Returns the seconds it expects to drive before the engine gets a rest, which a stop gives by bringing the heat
+-- down: up to the next stop of the strategy, or without one up to when the fuel runs out, and never past the finish.
+-- It counts on laps as long as the last one.
 function AIController:secondsToService(situation)
     local progress, count = situation.progress, #situation.checkpoints
-    local stop = self.strategy and self.strategy.stops[self.nextStop]
-    local endLap = stop and stop.lap or progress.maxLaps
-    local laps = math.max(0, endLap - progress.lap + (count - (progress.currentCheckpointIndex - 1)) / count)
+    local laps
+    if self.strategy then
+        local stop = self.strategy.stops[self.nextStop]
+        laps = lapsUpTo(stop and stop.lap or progress.maxLaps, progress, count)
+    else
+        laps = math.min(lapsUpTo(progress.maxLaps, progress, count),
+            situation.ship.fuel / self:expectedFuelPerLap(situation.ship))
+    end
 
     local lastLap = progress.lapTimes[#progress.lapTimes]
     local lapSeconds = AI.BOOST_LAP_SECONDS
@@ -518,8 +533,8 @@ function AIController:decide(situation)
     if speed < cruiseSpeed then
         commands.throttle = self:paceThrottle(ship) * Race.FULL_THROTTLE
     end
-    -- On a straight, with room to slow down again, it boosts if its strategy asks for it and the engine can take it
-    commands.boost = self.strategy ~= nil and self.strategy.boost == true and math.abs(angleError) < AI.BOOST_ANGLE
+    -- On a straight, with room to slow down again, it boosts if the engine can take it. A strategy can forbid it
+    commands.boost = (self.strategy == nil or self.strategy.boost == true) and math.abs(angleError) < AI.BOOST_ANGLE
         and distance > AI.BOOST_DISTANCE and speed < allowedSpeed - ship.boostSpeedBonus
         and self:canAffordBoost(situation)
 

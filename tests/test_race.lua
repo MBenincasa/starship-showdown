@@ -244,7 +244,9 @@ return {
     {
         name = "the boost bar recharges by itself during a race",
         run = function()
-            local game = newGame(1, 0)
+            -- A driver that does nothing, so that nobody uses the boost
+            local idle = { decide = function() return Commands.new() end }
+            local game = Game.new({ track = Tracks[1], rivalCount = 0, playerController = idle })
             for _ = 1, math.floor((Race.COUNTDOWN_SECONDS + 0.1) / DT) do
                 game:update(DT)
             end

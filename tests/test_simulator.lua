@@ -73,17 +73,32 @@ return {
         end,
     },
     {
-        name = "a more skilled driver is never slower than a less skilled one in the same ship",
+        name = "without the boost, a more skilled driver is never slower than a less skilled one in the same ship",
         run = function()
-            for trackIndex, track in ipairs(Tracks) do
+            for _, track in ipairs(Tracks) do
                 local previous
                 for _, driver in ipairs(Drivers) do
-                    local result = find(driver.name, track.name)
+                    -- The boost is left out: on which lap it falls changes the best lap more than the skill does
+                    local result = Simulator.run({ driver = driver, track = track, strategy = { boost = false, stops = {} } })
                     if previous and previous.ship == driver.ship then
                         Helpers.truthy(result.bestLap >= previous.bestLap,
                             track.name .. ": " .. driver.name .. " (" .. driver.skill .. ") is faster than " .. previous.name .. " (" .. previous.skill .. ")")
                     end
                     previous = { name = driver.name, skill = driver.skill, ship = driver.ship, bestLap = result.bestLap }
+                end
+            end
+        end,
+    },
+    {
+        name = "boosting, no driver finishes a short race more than 2 seconds ahead of a more skilled one",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                for first = 1, #Drivers do
+                    for second = first + 1, #Drivers do
+                        local better, weaker = find(Drivers[first].name, track.name), find(Drivers[second].name, track.name)
+                        Helpers.truthy(weaker.totalTime > better.totalTime - 2,
+                            track.name .. ": " .. Drivers[second].name .. " " .. weaker.totalTime .. " vs " .. Drivers[first].name .. " " .. better.totalTime)
+                    end
                 end
             end
         end,
@@ -99,8 +114,8 @@ return {
     {
         name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
         run = function()
-            Helpers.near(find("Nova", "Classic").bestLap, 10.75, 0.01)
-            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.55, 0.01)
+            Helpers.near(find("Nova", "Classic").bestLap, 10.083, 0.01)
+            Helpers.near(find("Cygnus", "Orbit").bestLap, 17.417, 0.01)
         end,
     },
     {

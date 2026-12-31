@@ -322,4 +322,20 @@ return {
             Helpers.near(controller:secondsToService(scene), 30, 1e-9)
         end,
     },
+    {
+        name = "without a strategy, as the rivals, it boosts unless the engine cannot take it until the fuel runs out",
+        run = function()
+            local function boosts(fuel, heat)
+                local controller = AIController.new(1)
+                controller.fuelPerLap = 25
+                local scene = situation(500, 900, { { 500, 100 } })
+                scene.progress = Progress.new(scene.checkpoints, 20)
+                scene.ship.fuel, scene.ship.heat = fuel, heat
+                return controller:decide(scene).boost
+            end
+            Helpers.truthy(boosts(30, 20), "little fuel: a stop is close")
+            Helpers.falsy(boosts(100, 20), "a full tank: a long stint ahead")
+            Helpers.falsy(boosts(30, AI.BOOST_HEAT_LIMIT), "the engine is too hot")
+        end,
+    },
 }
