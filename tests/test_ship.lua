@@ -523,7 +523,7 @@ return {
         end,
     },
     {
-        name = "tapping the boost key gives a leap every time and costs the energy of the leap",
+        name = "tapping the boost key leaps only once, unless the boost rested in between",
         run = function()
             local ship = Ship.new(0, 0, 0)
             for _ = 1, 3 do
@@ -532,7 +532,37 @@ return {
                 ship:update(DT) -- A frame without boost between two taps
             end
             Helpers.equal(ship.boostCount, 3)
-            Helpers.near(ship.boostEnergy, CAPACITY - 3 * stats.boostKickCost, 2)
+            Helpers.near(ship.boostEnergy, CAPACITY - stats.boostKickCost - 3 * stats.boostDrain * DT, 1)
+
+            drive(ship, stats.boostKickRest)
+            local speed, energy = ship:getSpeed(), ship.boostEnergy
+            ship:boost()
+            ship:update(DT)
+            Helpers.truthy(ship:getSpeed() >= speed + stats.boostKick * 0.9, "the leap is back")
+            Helpers.near(ship.boostEnergy, energy - stats.boostKickCost - stats.boostDrain * DT, 1e-9)
+        end,
+    },
+    {
+        name = "tapping the boost key does not get the ship further than holding it for the same fuel",
+        run = function()
+            -- Metres per unit of fuel, over 3 seconds of boost on and off every given number of frames
+            local function run(period)
+                local ship = Ship.new(0, 0, 0)
+                for frame = 0, 179 do
+                    ship:accelerate(100)
+                    if not period or frame % period < period / 2 then
+                        ship:boost()
+                    end
+                    ship:update(DT)
+                end
+                return -ship.y, stats.tank - ship.fuel, ship.heat
+            end
+            local held, heldFuel, heldHeat = run()
+            for _, period in ipairs({ 2, 12, 30 }) do
+                local tapped, fuel, heat = run(period)
+                Helpers.truthy(tapped <= held, "tapping every " .. period .. " frames: " .. tapped .. " px, " .. held .. " held")
+                Helpers.truthy(fuel <= heldFuel and heat <= heldHeat)
+            end
         end,
     },
     {

@@ -43,8 +43,8 @@ return {
     {
         name = "the AI boosts only when its strategy asks for it, and is faster for it",
         run = function()
-            local plain = Simulator.run(Combinations.job(Tracks[1], named("B-B")))
-            local boosted = Simulator.run(Combinations.job(Tracks[1], named("B-B +B")))
+            local plain = Simulator.run(Combinations.job(Tracks[1], named("C-C-C")))
+            local boosted = Simulator.run(Combinations.job(Tracks[1], named("C-C-C +B")))
             Helpers.equal(plain.boosts, 0)
             Helpers.truthy(boosted.boosts > 0, "boosts")
             Helpers.truthy(boosted.totalTime < plain.totalTime, boosted.totalTime .. " vs " .. plain.totalTime)

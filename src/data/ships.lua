@@ -24,6 +24,7 @@ return {
         boostFuelFactor = 2.05,-- how many times faster the fuel burns while boosting
         boostKick = 50,       -- speed added at once in the direction the ship faces when a boost starts
         boostKickCost = 8,    -- boost energy used by that leap
+        boostKickRest = 2,    -- seconds without boost before a new one leaps again (or tapping would beat holding the key)
         heatRise = 2,         -- heat that builds up per second at full throttle (the rocket changes it)
         heatFall = 3,         -- heat that goes away per second with the throttle off (the rocket changes it)
         boostHeat = 5.6,      -- extra heat per second while boosting

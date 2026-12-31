@@ -54,6 +54,8 @@ function Ship.new(x, y, rotation, stats, rocket)
     self.boostFuelFactor = handling.boostFuelFactor -- How many times faster the fuel burns while boosting
     self.boostKick = handling.boostKick -- Speed added at once when a boost starts
     self.boostKickCost = handling.boostKickCost -- Boost energy used by that leap
+    self.boostKickRest = handling.boostKickRest -- Seconds without boost before a new one gives the leap again
+    self.boostIdle = self.boostKickRest -- Seconds since the boost was last on: the first one gives the leap
     self.boostLocked = false -- True after the bar went empty, until it has recharged a little
     self.boostActive = false -- True while the ship is boosting
     self.boostInput = false -- Whether the boost is asked for at the next update
@@ -302,11 +304,14 @@ function Ship:update(dt)
     local wasBoosting = self.boostActive
     self.boostActive = self.boostInput and not self.boostLocked and self.boostEnergy > 0 and self.fuel > 0
     if self.boostActive and not wasBoosting then
-        -- A small leap when the boost starts
-        self.velocity.x = self.velocity.x + forwardX * self.boostKick
-        self.velocity.y = self.velocity.y + forwardY * self.boostKick
-        self.boostEnergy = math.max(0, self.boostEnergy - self.boostKickCost)
         self.boostCount = self.boostCount + 1
+        -- A small leap when the boost starts, only after a rest: the leap burns no fuel and makes no heat, so giving
+        -- it at every press would make tapping the key better than holding it
+        if self.boostIdle >= self.boostKickRest - 1e-9 then -- The margin makes up for the adding of the steps
+            self.velocity.x = self.velocity.x + forwardX * self.boostKick
+            self.velocity.y = self.velocity.y + forwardY * self.boostKick
+            self.boostEnergy = math.max(0, self.boostEnergy - self.boostKickCost)
+        end
     end
 
     -- Thrust along the heading: it burns fuel, and with an empty tank only a fraction of it is left.
@@ -350,9 +355,11 @@ function Ship:update(dt)
 
     -- The bar drains while boosting and recharges by itself when the boost is not used
     if self.boostActive then
+        self.boostIdle = 0
         self.boostEnergy = math.max(0, self.boostEnergy - self.boostDrain * dt)
         self.speedBonus = self.boostSpeedBonus
     else
+        self.boostIdle = self.boostIdle + dt
         self.boostEnergy = math.min(self.boostCapacity, self.boostEnergy + self.boostRecharge * dt)
         self.speedBonus = math.max(0, self.speedBonus - self.boostSpeedBonus / self.boostDecay * dt)
     end
