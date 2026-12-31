@@ -19,4 +19,14 @@ return {
         { x = 950, y = 490, width = 100, height = 100 },
         { x = 1360, y = 490, width = 90, height = 100 },
     },
+    -- What the rivals do in the official race, one plan per driver in the order of src/data/drivers.lua (see src/sim/plan.lua)
+    rivalPlans = {
+        { "sprint", "sprint", "sprint", "sprint", fill = 0.6 }, -- Nova
+        { "cruiser", "sprint", "sprint", "sprint", fill = 0.6 }, -- Orion
+        { "cruiser", "cruiser", "sprint", "sprint", fill = 0.6 }, -- Vega
+        { "sprint", "sprint", "sprint", fill = 0.6 }, -- Lyra
+        { "sprint", "sprint", "sprint", "balanced", fill = 0.6 }, -- Atlas
+        { "cruiser", "cruiser", "cruiser", fill = 0.6 }, -- Rigel
+        { "balanced", "sprint", "sprint", "sprint", fill = 0.6 }, -- Cygnus
+    },
 }

@@ -17,7 +17,7 @@ Welcome to Starship Showdown, a thrilling racing game that puts you in the pilot
 - **Spaceship Handling:** Your ship glides when you lift off and slides through the turns, so you can turn early and thrust against the drift. It shows an engine flame and an exhaust trail while you thrust.
 - **Multiple Tracks:** Choose between Classic, Orbit and Zigzag, each with its own checkpoints and obstacles.
 - **Obstacles to Avoid:** There are no walls: fly to the checkpoints along the path you prefer, but watch out for the obstacles in the way.
-- **Up to 7 AI Rivals:** Race against rivals with different names, colors and skill levels, or go for a solo time trial with none.
+- **Up to 7 AI Rivals:** Race against rivals with different names, colors and skill levels, or go for a solo time trial with none. In the official race each of them follows its own plan of rockets and pit stops for the circuit.
 - **Clear Race Flow:** Set up the race on the title screen, start with a "3-2-1-GO!" countdown, follow the live standings and see everyone's times at the end.
 - **Energy Management:** Fuel burns with the throttle and weighs the ship down, the engine heats up when you push, and a boost bar gives you a burst when you need it.
 - **Three Rockets:** the fast and demanding Sprint, the Balanced and the docile, thrifty Cruiser. Each has its own thrust, top speed, handling, fuel use, heat and boost.
@@ -95,7 +95,7 @@ starship-showdown/
 
 ## Customizing
 - **Gameplay values**: the countdown, the respawn penalty, the starting grid, the pit stops, the arena and the AI behaviour are in `src/config/`. The stats of the ships are in `src/data/ships.lua`, the ones of the rockets in `src/data/rockets.lua` and the roster of the rivals, with their skill, is in `src/data/drivers.lua`.
-- **New tracks**: create a file in `src/data/tracks/` with a `name`, the number of `laps` of a short race, a `fuelFactor` (how much fuel it burns, so that the official race needs pit stops), the `lapSeconds` of a lap of the official race (it gives the number of laps), a `start` (`x`, `y`, `rotation`), the `checkpoints`, the `pit` area (`x`, `y`, `width`, `height`, on the racing line) and, optionally, the `obstacles` (`x`, `y`, `width`, `height`), then add it to `src/data/tracks/init.lua`. Coordinates refer to the 1920x1080 arena; keep obstacles away from checkpoints and from the starting grid so rivals can always find a way around. Then run the simulation tool to check that every driver can complete the track.
+- **New tracks**: create a file in `src/data/tracks/` with a `name`, the number of `laps` of a short race, a `fuelFactor` (how much fuel it burns, so that the official race needs pit stops), the `lapSeconds` of a lap of the official race (it gives the number of laps), a `start` (`x`, `y`, `rotation`), the `checkpoints`, the `pit` area (`x`, `y`, `width`, `height`, on the racing line) and, optionally, the `obstacles` (`x`, `y`, `width`, `height`), then add it to `src/data/tracks/init.lua`. Coordinates refer to the 1920x1080 arena; keep obstacles away from checkpoints and from the starting grid so rivals can always find a way around, and give it `rivalPlans` (the rockets of every stint of each rival in the official race, see `src/sim/plan.lua`). Then run the simulation tool to check that every driver can complete the track.
 
 ## Credits
 - Game developed by Mirko Benincasa

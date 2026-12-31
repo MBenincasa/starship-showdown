@@ -1,3 +1,6 @@
+local Rockets = require("src.data.rockets")
+local Drivers = require("src.data.drivers")
+local Plan = require("src.sim.plan")
 local Helpers = require("tests.helpers")
 local Game = require("src.sim.game")
 local AIController = require("src.controllers.ai")
@@ -257,6 +260,65 @@ return {
                 game:update(DT)
             end
             Helpers.near(ship.boostEnergy, 10 + 5 * ship.boostRecharge, 1)
+        end,
+    },
+    {
+        name = "a plan becomes a strategy with the stops spread evenly and the changes of rocket",
+        run = function()
+            local strategy = Plan.strategy({ "sprint", "sprint", "cruiser", fill = 0.6 }, 9)
+            Helpers.equal(strategy.rocket, "sprint")
+            Helpers.truthy(strategy.boost)
+            Helpers.equal(#strategy.stops, 2)
+            Helpers.equal(strategy.stops[1].lap, 4)
+            Helpers.equal(strategy.stops[2].lap, 7)
+            Helpers.equal(strategy.stops[1].rocket, nil)
+            Helpers.equal(strategy.stops[2].rocket, "cruiser")
+            Helpers.equal(strategy.stops[2].fuel, 0.6)
+        end,
+    },
+    {
+        name = "every track has a valid and varied plan for every driver",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                Helpers.equal(#track.rivalPlans, #Drivers, track.name)
+                local rockets, stops, changes = {}, {}, 0
+                for _, plan in ipairs(track.rivalPlans) do
+                    Helpers.truthy(#plan >= 2 and #plan <= 4, track.name .. ": 1 to 3 stops")
+                    local changed = false
+                    for index, id in ipairs(plan) do
+                        Helpers.truthy(Rockets.find(id), track.name .. ": unknown rocket " .. tostring(id))
+                        changed = changed or (index > 1 and id ~= plan[index - 1])
+                    end
+                    rockets[plan[1]], stops[#plan - 1] = true, true
+                    changes = changes + (changed and 1 or 0)
+                end
+                Helpers.truthy(rockets.sprint or rockets.cruiser, track.name .. ": more than one rocket")
+                Helpers.truthy(stops[2] and stops[3], track.name .. ": different numbers of stops")
+                Helpers.truthy(changes >= 2, track.name .. ": some change rocket")
+            end
+        end,
+    },
+    {
+        name = "the rivals follow their plan in the official race only",
+        run = function()
+            for trackIndex, track in ipairs(Tracks) do
+                local idle = { decide = function() return Commands.new() end }
+                local function rockets(laps)
+                    local game = Game.new({ track = track, laps = laps, rivalCount = #Drivers, playerController = idle })
+                    local list = {}
+                    for _, racer in ipairs(game.racers) do
+                        if racer ~= game.player then
+                            list[#list + 1] = racer.ship.rocket.id
+                        end
+                    end
+                    return list
+                end
+                local official, short = rockets(Race.officialLaps(track)), rockets(track.laps)
+                for index, driver in ipairs(Drivers) do
+                    Helpers.equal(official[index], track.rivalPlans[index][1], trackIndex .. ": " .. driver.name)
+                    Helpers.equal(short[index], driver.rocket, trackIndex .. ": " .. driver.name)
+                end
+            end
         end,
     },
 }

@@ -2,6 +2,7 @@
 -- to start with, 1 to 3 stops spread evenly over the race, any rocket at each stop (the same one means no change),
 -- with and without the boost, filling the tank up or only in part. From a terminal: love . --combinations (it takes a few minutes), writes combinations.txt.
 local Simulator = require("src.tools.simulator")
+local Plan = require("src.sim.plan")
 local Rockets = require("src.data.rockets")
 local Tracks = require("src.data.tracks")
 local Drivers = require("src.data.drivers")
@@ -60,7 +61,7 @@ function Combinations.job(track, strategy)
     local laps = Race.officialLaps(track)
     local stops = {}
     for index, stop in ipairs(strategy.stops) do
-        stops[index] = { lap = math.floor(laps * stop.at + 1e-9) + 1, fuel = stop.fuel, rocket = stop.rocket }
+        stops[index] = { lap = Plan.lapOfStop(stop.at, laps), fuel = stop.fuel, rocket = stop.rocket }
     end
     return {
         driver = Drivers[1], track = track, official = true,

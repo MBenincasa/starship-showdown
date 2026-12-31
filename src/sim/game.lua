@@ -4,6 +4,7 @@ local Racer = require("src.sim.racer")
 local Checkpoint = require("src.sim.checkpoint")
 local PlayerController = require("src.controllers.player")
 local AIController = require("src.controllers.ai")
+local Plan = require("src.sim.plan")
 local Progress = require("src.sim.progress")
 local Standings = require("src.sim.standings")
 local Race = require("src.config.race")
@@ -74,7 +75,9 @@ function Game.new(options)
     self.pit = track.pit -- The pit zone, if the track has one
     self.race = { checkpoints = self.checkpoints, obstacles = self.obstacles, racers = self.racers, pit = self.pit }
 
-    -- The rivals, from the roster in order, take the remaining grid slots
+    -- The rivals, from the roster in order, take the remaining grid slots. In the official race each of them follows
+    -- the plan of the track for it; in the other ones they decide the stops from the fuel they have left
+    local plans = laps == Race.officialLaps(track) and track.rivalPlans or {}
     local slot = 1
     for rivalIndex = 1, rivalCount do
         if slot == playerSlot then
@@ -82,9 +85,10 @@ function Game.new(options)
         end
         local driver = Drivers[rivalIndex]
         local x, y = gridPosition(track.start, slot)
-        local ship = newShip(track, x, y, shipStats(driver.ship), rocketById(driver.rocket))
+        local strategy = plans[rivalIndex] and Plan.strategy(plans[rivalIndex], laps)
+        local ship = newShip(track, x, y, shipStats(driver.ship), rocketById(strategy and strategy.rocket or driver.rocket))
         local progress = Progress.new(self.checkpoints, laps)
-        local controller = AIController.new(driver.skill)
+        local controller = AIController.new(driver.skill, strategy)
         table.insert(self.racers, Racer.new(driver.name, driver.color, ship, progress, controller))
         slot = slot + 1
     end

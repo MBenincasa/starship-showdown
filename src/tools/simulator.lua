@@ -7,6 +7,7 @@
 -- In the game: press F9 on the title screen. From a terminal: love . --simulate (see main.lua).
 local Game = require("src.sim.game")
 local AIController = require("src.controllers.ai")
+local Plan = require("src.sim.plan")
 local Drivers = require("src.data.drivers")
 local Tracks = require("src.data.tracks")
 local Strategies = require("src.data.strategies")
@@ -20,14 +21,17 @@ local DT = 1 / 60 -- Fixed time step, in seconds
 local MAX_SECONDS = 600 -- A run that lasts longer than this is given up (the driver did not finish)
 
 -- Returns the list of runs to do: one for every driver on every track, first in a short race (the laps of the
--- track) and then in the official race (Race.officialLaps, which needs pit stops).
+-- track) and then in the official race (Race.officialLaps, which needs pit stops). In the official race a driver follows
+-- the plan the track has for it, as when it is a rival.
 function Simulator.jobs()
     local jobs = {}
     for _, official in ipairs({ false, true }) do
         for driverIndex, driver in ipairs(Drivers) do
             for trackIndex, track in ipairs(Tracks) do
+                local plan = official and track.rivalPlans and track.rivalPlans[driverIndex]
                 jobs[#jobs + 1] = {
                     driverIndex = driverIndex, trackIndex = trackIndex, driver = driver, track = track, official = official,
+                    strategy = plan and Plan.strategy(plan, Race.officialLaps(track)) or nil,
                 }
             end
         end
@@ -43,8 +47,7 @@ function Simulator.strategyJobs()
         for _, strategy in ipairs(Strategies) do
             local stops = {}
             for index, stop in ipairs(strategy.stops) do
-                -- The lap that follows that fraction of the race (the small number makes up for rounding)
-                local lap = math.floor(Race.officialLaps(track) * stop.at + 1e-9) + 1
+                local lap = Plan.lapOfStop(stop.at, Race.officialLaps(track))
                 stops[index] = { lap = lap, fuel = stop.fuel, rocket = stop.rocket }
             end
             jobs[#jobs + 1] = {
