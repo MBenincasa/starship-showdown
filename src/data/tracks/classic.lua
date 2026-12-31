@@ -17,6 +17,12 @@ return {
         { x = 740, y = 570, width = 120, height = 100 },
         { x = 1090, y = 520, width = 80, height = 90 },
     },
+    -- How the AI takes every checkpoint (see orbit.lua)
+    racingLine = {
+        { dx = 4, dy = 13, switch = 91, speed = 63 },
+        { dx = -13, dy = -21, switch = 85, speed = 204 },
+        { dx = 11, dy = 150, switch = 217, speed = 218 },
+    },
     -- What the rivals do in the official race, one plan per driver in the order of src/data/drivers.lua (see src/sim/plan.lua)
     rivalPlans = {
         { "cruiser", "cruiser", "cruiser", "cruiser", fill = 0.6 }, -- Nova

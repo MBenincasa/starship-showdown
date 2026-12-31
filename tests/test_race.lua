@@ -321,4 +321,12 @@ return {
             end
         end,
     },
+    {
+        name = "a racing line has an entry for every checkpoint of its track",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                Helpers.equal(#track.racingLine, #track.checkpoints, track.name)
+            end
+        end,
+    },
 }
