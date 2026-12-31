@@ -12,6 +12,8 @@ return {
     WAYPOINT_RADIUS = 20,       -- px: a detour point closer than this counts as reached
     TURN_COST = 40,             -- px of way that a radian of turn after the target is worth, to choose the way around
     WAYPOINT_SPEED = 100,       -- px/s: speed it can safely take through a detour point
+    STUCK_RANGE = 160,          -- px: staying this close to a detour point without reaching it...
+    STUCK_SECONDS = 3,          -- seconds: ...for this long means it is circling around it, so it takes it as reached
     DEFAULT_FUEL_PER_LAP = 0.3, -- fraction of the tank it expects to burn in a lap, until it has measured it
     FINISH_MARGIN = 1.1,        -- it wants this much more fuel than it thinks it needs to finish the race
     PIT_OPPORTUNITY = 2,        -- with the pits just ahead, it stops if it has less than this many laps of fuel (plus the reserve)

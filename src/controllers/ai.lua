@@ -374,14 +374,25 @@ end
 -- If the way to the target is free it aims straight at it; otherwise it aims at the corner of an
 -- obstacle that starts the best way around, and keeps that choice until it is no longer useful.
 -- after is the point it will head for after the target, to choose from which side to get there.
-function AIController:chooseAim(ship, obstacles, target, targetIndex, after)
+-- dt is the time since the last decision, in seconds, to notice when it cannot get to a detour point.
+function AIController:chooseAim(ship, obstacles, target, targetIndex, after, dt)
     if isPathClear(ship.x, ship.y, target.x, target.y, obstacles, true) then
         self.waypoint, self.previousWaypoint = nil, nil
         return target.x, target.y, false
     end
 
-    -- Keep going to the current detour point while it is still ahead and reachable
+    -- A ship that turns too wide for its speed can circle around a detour point for ever without getting to it: after
+    -- a while close to it, it takes it as reached and goes on to the next one
     local waypoint = self.waypoint
+    if waypoint and waypoint.targetIndex == targetIndex
+        and distanceBetween(ship.x, ship.y, waypoint.x, waypoint.y) < AI.STUCK_RANGE then
+        waypoint.secondsNear = (waypoint.secondsNear or 0) + (dt or 0)
+        if waypoint.secondsNear >= AI.STUCK_SECONDS then
+            self.previousWaypoint, self.waypoint, waypoint = waypoint, nil, nil
+        end
+    end
+
+    -- Keep going to the current detour point while it is still ahead and reachable
     if waypoint and waypoint.targetIndex == targetIndex
         and distanceBetween(ship.x, ship.y, waypoint.x, waypoint.y) > AI.WAYPOINT_RADIUS
         and isPathClear(ship.x, ship.y, waypoint.x, waypoint.y, obstacles, true) then
@@ -419,7 +430,12 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex, after)
     if waypoint and (waypoint.x ~= bestX or waypoint.y ~= bestY) then
         self.previousWaypoint = waypoint
     end
-    self.waypoint = { x = bestX, y = bestY, targetIndex = targetIndex }
+    -- Choosing the same point again does not start its time over
+    if not waypoint or waypoint.x ~= bestX or waypoint.y ~= bestY then
+        self.waypoint = { x = bestX, y = bestY, targetIndex = targetIndex }
+    else
+        waypoint.targetIndex = targetIndex
+    end
     return bestX, bestY, true
 end
 
@@ -451,7 +467,7 @@ function AIController:decide(situation)
 
     -- Past the pit zone it goes on to the checkpoint it was heading for
     local after = goesToPit and checkpoint or checkpoints[targetKey % #checkpoints + 1]
-    local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, target, targetKey, after)
+    local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, target, targetKey, after, situation.dt)
     local distance = distanceBetween(ship.x, ship.y, aimX, aimY)
     local aimAngle = math.atan2(aimY - ship.y, aimX - ship.x) + QUARTER_TURN
 

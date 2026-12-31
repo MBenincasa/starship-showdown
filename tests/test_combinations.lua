@@ -62,6 +62,23 @@ return {
         end,
     },
     {
+        name = "no rocket gets stuck circling around a detour point",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                -- The Sprint turns the widest: after its pit stops on Classic it used to circle for 25 seconds
+                local result = Simulator.run(Combinations.job(track, named("S-S-S-S")))
+                local laps = {}
+                for index, seconds in ipairs(result.lapTimes) do
+                    laps[index] = seconds
+                end
+                table.sort(laps)
+                local median = laps[math.ceil(#laps / 2)]
+                Helpers.truthy(laps[#laps] < median + 15,
+                    track.name .. ": a lap of " .. laps[#laps] .. " s against " .. median)
+            end
+        end,
+    },
+    {
         name = "the official race lasts about 150 seconds on every track",
         run = function()
             for _, track in ipairs(Tracks) do
