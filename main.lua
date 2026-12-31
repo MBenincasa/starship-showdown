@@ -1,6 +1,7 @@
 -- Imports
 local App = require("src.app")
 local Simulator = require("src.tools.simulator")
+local Combinations = require("src.tools.combinations")
 local Settings = require("src.settings")
 local Fonts = require("src.fonts")
 
@@ -23,11 +24,25 @@ local function runSimulationFromCommandLine()
     love.event.quit()
 end
 
+-- Runs every strategy on every track (see src/tools/combinations.lua), prints the report and saves it in a file.
+-- Start it with: love . --combinations
+local function runCombinationsFromCommandLine()
+    local report = Combinations.report(Combinations.runAll())
+    print(report)
+    if love.filesystem.write("combinations.txt", report) then
+        print("Report saved to " .. love.filesystem.getSaveDirectory() .. "/combinations.txt")
+    end
+    love.event.quit()
+end
+
 -- This method is called only once at the beginning of the game's execution.
 function love.load(args)
     for _, argument in ipairs(args or {}) do
         if argument == "--simulate" then
             runSimulationFromCommandLine()
+            return
+        elseif argument == "--combinations" then
+            runCombinationsFromCommandLine()
             return
         elseif argument == "--test" then
             -- Runs the automatic tests and exits with an error code if any of them fails

@@ -2,7 +2,8 @@
 return {
     name = "Orbit",
     laps = 3,
-    fuelFactor = 0.65, -- Multiplies the fuel burnt on this track, so that the official race needs pit stops (provisional)
+    lapSeconds = 16.2, -- Reference lap time of the official race, pit stops included: it gives the number of laps
+    fuelFactor = 0.58, -- Multiplies the fuel burnt on this track, so that the official race needs pit stops (provisional)
     start = { x = 960, y = 760, rotation = 0 }, -- Front row of the grid; rotation 0 faces up
     checkpoints = {
         { x = 960, y = 200 },

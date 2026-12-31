@@ -42,7 +42,7 @@ return {
                 local label = result.job.driver.name .. " on " .. result.job.track.name
                 Helpers.truthy(result.finished, label .. " finished")
                 Helpers.equal(#result.lapTimes, result.laps, label)
-                Helpers.equal(result.laps, result.official and Race.OFFICIAL_LAPS or result.job.track.laps, label .. ": laps")
+                Helpers.equal(result.laps, result.official and Race.officialLaps(result.job.track) or result.job.track.laps, label .. ": laps")
             end
         end,
     },
@@ -51,7 +51,7 @@ return {
         run = function()
             local driver = Drivers[1]
             for _, track in ipairs(Tracks) do
-                local laps = Race.OFFICIAL_LAPS
+                local laps = Race.officialLaps(track)
                 local result = Simulator.run({ track = track, driver = driver, official = true, strategy = {
                     rocket = "balanced",
                     stops = { { lap = math.floor(laps / 3) }, { lap = math.floor(laps * 2 / 3), rocket = "cruiser" } },
@@ -99,8 +99,8 @@ return {
     {
         name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
         run = function()
-            Helpers.near(find("Nova", "Classic").bestLap, 10.633, 0.01)
-            Helpers.near(find("Cygnus", "Orbit").bestLap, 20.633, 0.01)
+            Helpers.near(find("Nova", "Classic").bestLap, 10.75, 0.01)
+            Helpers.near(find("Cygnus", "Orbit").bestLap, 18.55, 0.01)
         end,
     },
     {
@@ -145,7 +145,7 @@ return {
             for _, job in ipairs(jobs) do
                 local previous = 1
                 for _, stop in ipairs(job.strategy.stops) do
-                    Helpers.truthy(stop.lap > previous and stop.lap <= Race.OFFICIAL_LAPS,
+                    Helpers.truthy(stop.lap > previous and stop.lap <= Race.officialLaps(job.track),
                         job.track.name .. ", " .. job.strategy.name .. ": lap " .. stop.lap)
                     previous = stop.lap
                 end

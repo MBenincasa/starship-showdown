@@ -63,8 +63,9 @@ end
 
 -- Returns the text for the laps option: a number of laps, or the official race.
 local function lapsText()
+    local track = Tracks[Settings.trackIndex]
     if Race.LAP_CHOICES[Settings.lapsIndex] == "official" then
-        return "Official, " .. Race.OFFICIAL_LAPS
+        return "Official, " .. Race.officialLaps(track)
     end
     return tostring(Race.LAP_CHOICES[Settings.lapsIndex])
 end
@@ -97,7 +98,7 @@ function SetupScene.draw()
     local font = Fonts.get(TEXT_FONT_SIZE)
     local lineHeight = font:getHeight() + LINE_SPACING
     love.graphics.setFont(font)
-    love.graphics.printf("Cross the numbered checkpoints in order and finish " .. Settings.getLaps() .. " laps before your rivals.", 0, y, width, "center")
+    love.graphics.printf("Cross the numbered checkpoints in order and finish " .. Settings.getLaps(Tracks[Settings.trackIndex]) .. " laps before your rivals.", 0, y, width, "center")
     y = y + lineHeight
     love.graphics.printf("Accelerating burns fuel: with an empty tank your thrust drops a lot.", 0, y, width, "center")
     y = y + lineHeight * 2

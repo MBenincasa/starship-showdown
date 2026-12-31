@@ -144,7 +144,8 @@ AIController.__index = AIController
 -- Constructor for creating a new AIController instance.
 -- skill goes from 0 to 1 and scales the pace: its top speed and the speed it takes through checkpoints.
 -- strategy (optional) fixes the pit stops in advance, instead of deciding them from the fuel left:
---   { stops = { { lap = 5, fuel = 1, rocket = "sprint" }, ... } }, in order of lap. fuel is the level to fill up to
+--   { boost = true, stops = { { lap = 5, fuel = 1, rocket = "sprint" }, ... } }. With boost it uses the boost bar on
+--   the straights, as soon as it has some. The stops are in order of lap: fuel is the level to fill up to
 --   (a fraction of the tank, full if omitted) and rocket the one to fit (none to keep the current one).
 function AIController.new(skill, strategy)
     local self = setmetatable({}, AIController)
@@ -470,9 +471,14 @@ function AIController:decide(situation)
 
     if speed > allowedSpeed then
         commands.brake = 1
-    elseif speed < cruiseSpeed then
+        return commands
+    end
+    if speed < cruiseSpeed then
         commands.throttle = self:paceThrottle(ship) * Race.FULL_THROTTLE
     end
+    -- On a straight, with room to slow down again, it boosts if its strategy asks for it
+    commands.boost = self.strategy ~= nil and self.strategy.boost == true and math.abs(angleError) < AI.BOOST_ANGLE
+        and distance > AI.BOOST_DISTANCE and speed < allowedSpeed - ship.boostSpeedBonus
 
     return commands
 end

@@ -75,10 +75,10 @@ local function activate(item)
     end
 end
 
--- Returns the number of laps of the next race: the official ones or the number chosen in the setup.
-function Settings.getLaps()
+-- Returns the number of laps of the next race on a track: the official ones or the number chosen in the setup.
+function Settings.getLaps(track)
     local choice = Race.LAP_CHOICES[Settings.lapsIndex]
-    return choice == "official" and Race.OFFICIAL_LAPS or choice
+    return choice == "official" and Race.officialLaps(track) or choice
 end
 
 -- Define a function to draw the settings menu on the screen.

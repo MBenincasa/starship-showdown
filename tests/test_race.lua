@@ -165,12 +165,12 @@ return {
         name = "an official race with rivals: everybody finishes with 1 to 3 stops and nobody runs dry",
         run = function()
             for trackIndex, track in ipairs(Tracks) do
-                local game = Game.new({ track = track, laps = Race.OFFICIAL_LAPS, rivalCount = 7, playerController = AIController.new(0.9) })
+                local game = Game.new({ track = track, laps = Race.officialLaps(track), rivalCount = 7, playerController = AIController.new(0.9) })
                 runUntilAllFinished(game, 900)
                 for _, racer in ipairs(game.racers) do
                     local label = track.name .. ": " .. racer.name
                     Helpers.truthy(racer.progress.isFinished, label .. " finished")
-                    Helpers.equal(#racer.progress.lapTimes, Race.OFFICIAL_LAPS, label .. " laps")
+                    Helpers.equal(#racer.progress.lapTimes, Race.officialLaps(track), label .. " laps")
                     Helpers.truthy(racer.pitStop.stops >= 1 and racer.pitStop.stops <= 3, label .. " stopped " .. racer.pitStop.stops .. " times")
                     Helpers.falsy(racer.ship.hasRunDry, label .. " ran out of fuel")
                 end

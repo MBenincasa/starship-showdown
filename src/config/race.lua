@@ -1,5 +1,5 @@
 -- Rules and timing of a race.
-return {
+local Race = {
     COUNTDOWN_SECONDS = 3, -- Seconds of "3-2-1" before the race starts.
     GO_BANNER_SECONDS = 1, -- Seconds the "GO!" text stays on screen.
     RESPAWN_PENALTY_SECONDS = 3, -- Seconds added to the race time each time a racer respawns: the only time penalty of the game.
@@ -8,8 +8,8 @@ return {
     FULL_THROTTLE = 100, -- The throttle goes from 0 to this value: it is the percentage of the thrust that is asked for.
     CHECKPOINT_RADIUS = 30, -- Radius of a checkpoint circle.
     DEFAULT_RIVALS = 3, -- Rivals in a race, unless the player changes it in the race setup.
-    OFFICIAL_LAPS = 10, -- Laps of the official race, the same on every track: each one has its own fuel factor for it
-    LAP_CHOICES = { "official", 3, 5, 8, 10, 15, 20 }, -- Numbers of laps offered in the race setup ("official" is OFFICIAL_LAPS)
+    OFFICIAL_SECONDS = 150, -- How long the official race lasts, about: its laps depend on the lap time of the track
+    LAP_CHOICES = { "official", 3, 5, 8, 10, 15, 20 }, -- Numbers of laps offered in the race setup ("official" is officialLaps of the track)
 
     -- Starting grid: ships line up in two columns behind the start point.
     GRID = {
@@ -18,3 +18,11 @@ return {
         PLAYER_SLOT = 1,    -- Grid slot of the player: 1 is the front row on the left
     },
 }
+
+-- Returns the laps of the official race on a track: the ones that fit in OFFICIAL_SECONDS, to the nearest, given the
+-- reference lap time of the track (lapSeconds, pit stops included).
+function Race.officialLaps(track)
+    return math.max(1, math.floor(Race.OFFICIAL_SECONDS / track.lapSeconds + 0.5))
+end
+
+return Race

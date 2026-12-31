@@ -18,15 +18,15 @@ return {
         boostDrain = 35,      -- boost energy used per second while boosting
         boostRecharge = 8,    -- boost energy that comes back per second when the boost is not used
         boostMinEnergy = 15,  -- energy the bar needs to boost again after it went empty
-        boostThrust = 0.6,    -- extra thrust while boosting, as a fraction of the normal one
+        boostThrust = 0.46,   -- extra thrust while boosting, as a fraction of the normal one
         boostSpeedBonus = 70, -- while boosting the ship can go this much faster than its engine's own top speed
         boostDecay = 1.2,     -- seconds that extra speed takes to run out after the boost
-        boostFuelFactor = 2,  -- how many times faster the fuel burns while boosting
+        boostFuelFactor = 2.05,-- how many times faster the fuel burns while boosting
         boostKick = 50,       -- speed added at once in the direction the ship faces when a boost starts
         boostKickCost = 8,    -- boost energy used by that leap
         heatRise = 2,         -- heat that builds up per second at full throttle (the rocket changes it)
         heatFall = 3,         -- heat that goes away per second with the throttle off (the rocket changes it)
-        boostHeat = 6,        -- extra heat per second while boosting
+        boostHeat = 5.6,      -- extra heat per second while boosting
         heatWarningLoss = 0.1, -- fraction of thrust lost at which the heat starts to matter: the mark on the heat gauge
         fuelMass = 0.15,      -- weight of a full tank as a fraction of the weight of the ship: the more fuel, the less acceleration and top speed
     },
