@@ -32,6 +32,11 @@ function App.draw()
     Screen.finish()
 end
 
+-- To call from love.quit.
+function App.quit()
+    Scenes.quit()
+end
+
 -- To call from love.keypressed.
 function App.keypressed(key)
     Scenes.keypressed(key)

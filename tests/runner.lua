@@ -19,6 +19,7 @@ local MODULES = {
     "tests.test_race",
     "tests.test_simulator",
     "tests.test_combinations",
+    "tests.test_race_report",
     "tests.test_architecture",
     "tests.test_smoke",
 }

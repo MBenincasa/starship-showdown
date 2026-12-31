@@ -1,6 +1,7 @@
 local Race = require("src.config.race")
 local Arena = require("src.config.arena")
 local PitStop = require("src.sim.pit_stop")
+local RaceLog = require("src.sim.race_log")
 
 -- A racer is anyone taking part in the race: a ship, its progress on the track and
 -- whoever drives it (the player's keyboard or an AI). The game treats all racers the same way.
@@ -17,6 +18,7 @@ function Racer.new(name, color, ship, progress, controller)
     self.situation = { ship = ship, progress = progress } -- What the controller sees, refreshed on every update
     self.pitStop = PitStop.new() -- The racer's stops in the pits
     self.commands = nil -- What the driver decided at the last update
+    self.log = RaceLog.new() -- What it did, lap by lap, for the report of the race
     return self
 end
 
@@ -60,6 +62,7 @@ function Racer:update(dt, race)
     -- Stopped in the pits: the ship is held still while it is serviced, and the race clock goes on
     if self.pitStop:update(self.ship, dt, commands) then
         self.progress:addTime(dt)
+        self.log:update(self, dt)
         return
     end
 
@@ -81,6 +84,7 @@ function Racer:update(dt, race)
     if commands.pitKey then
         self.pitStop:tryStart(race.pit, self.ship, commands) -- Slow enough inside the pit zone: the stop starts
     end
+    self.log:update(self, dt)
 end
 
 return Racer -- Return the Racer table to make the class available for import and use in other files.

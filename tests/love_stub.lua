@@ -37,6 +37,7 @@ function Stub.install()
         event = { quit = function() Stub.quitRequested = true end },
         filesystem = {
             write = function() return true end,
+            createDirectory = function() return true end,
             getSaveDirectory = function() return "/tmp/starship-showdown" end,
         },
         window = {

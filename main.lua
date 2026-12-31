@@ -91,6 +91,11 @@ function love.draw()
     App.draw()
 end
 
+-- This function is called when the game is being closed.
+function love.quit()
+    App.quit()
+end
+
 -- This function is called whenever a key is pressed.
 function love.keypressed(key)
     App.keypressed(key)

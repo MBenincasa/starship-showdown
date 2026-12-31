@@ -24,6 +24,13 @@ function Scenes.switch(name, params)
     end
 end
 
+-- To call when the game is closed: the active scene gets the chance to save what it has to.
+function Scenes.quit()
+    if current and current.leave then
+        current.leave()
+    end
+end
+
 -- Forwards love.update to the active scene.
 function Scenes.update(dt)
     if current and current.update then

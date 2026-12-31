@@ -124,6 +124,28 @@ function Game:update(dt)
     end
 end
 
+-- Returns true once every racer has finished.
+function Game:allFinished()
+    for _, racer in ipairs(self.racers) do
+        if not racer.progress.isFinished then
+            return false
+        end
+    end
+    return true
+end
+
+-- Runs on, at once, until the racers still going have finished, or for the given seconds at most. Only to call when
+-- the player has finished: it is how the report of the race gets the times of the slower ones.
+function Game:finishRace(maxSeconds)
+    local dt = 1 / 60 -- Fixed time step, in seconds
+    for _ = 1, math.ceil(maxSeconds / dt) do
+        if self:allFinished() then
+            return
+        end
+        self:update(dt)
+    end
+end
+
 -- Handles key presses during the game. Returns "restart" when the player asks for a new race.
 function Game:keypressed(key)
     if self.phase == "finished" and (key == "return" or key == "kpenter") then
