@@ -73,7 +73,16 @@ function Game.new(options)
 
     -- What every driver can see of the race (the list of racers fills up below)
     self.pit = track.pit -- The pit zone, if the track has one
-    self.race = { checkpoints = self.checkpoints, obstacles = self.obstacles, racers = self.racers, pit = self.pit }
+    local racingLine -- How the AI takes every checkpoint, if the track says: the aim points, in arena coordinates
+    if track.racingLine then
+        racingLine = {}
+        for index, checkpoint in ipairs(self.checkpoints) do
+            local take = track.racingLine[index]
+            racingLine[index] = { x = checkpoint.x + take.dx, y = checkpoint.y + take.dy, switch = take.switch, speed = take.speed }
+        end
+    end
+    self.race = { checkpoints = self.checkpoints, obstacles = self.obstacles, racers = self.racers, pit = self.pit,
+        racingLine = racingLine }
 
     -- The rivals, from the roster in order, take the remaining grid slots. In the official race each of them follows
     -- the plan of the track for it; in the other ones they decide the stops from the fuel they have left

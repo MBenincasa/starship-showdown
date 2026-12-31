@@ -182,6 +182,8 @@ function AIController.new(skill, strategy)
     self.pitRocket = nil -- Rocket it asks for at the pits (nil to keep the current one)
     self.waypoint = nil -- Detour point around an obstacle: { x, y, targetIndex }
     self.previousWaypoint = nil -- The detour point it left for the current one
+    self.turningAt = nil -- Checkpoint it has turned away from early, expecting to go through it on the way
+    self.missedAt = nil -- Checkpoint it did not go through that way: it aims right at it until it gets there
     self.route = nil -- The detour points worked out for the last target (see routeTo)
     self.commands = Commands.new()
     self.fuelPerLap = nil -- Fuel burnt in a lap, the average of the laps it has measured (nil until it has measured one)
@@ -485,6 +487,18 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex, after, dt)
     return bestX, bestY, true
 end
 
+-- Returns how to take a checkpoint: { x, y } to aim at, switch (px from the checkpoint at which it can turn to the next
+-- one) and speed (px/s through it). It comes from the racing line of the track; without one, or once the checkpoint has
+-- been missed, it aims right at it.
+function AIController:lineAt(situation, index)
+    local point = situation.racingLine and situation.racingLine[index]
+    if point and self.missedAt ~= index then
+        return point
+    end
+    local checkpoint = situation.checkpoints[index]
+    return { x = checkpoint.x, y = checkpoint.y, switch = AI.SWITCH_DISTANCE, speed = AI.CORNER_SPEED }
+end
+
 -- Decides the commands for the ship: steer toward the point to aim at, then accelerate or brake
 function AIController:decide(situation)
     local ship = situation.ship
@@ -500,19 +514,33 @@ function AIController:decide(situation)
         goesToPit = self:needsPit(situation)
     end
     local zone = situation.pit
-    local target, targetKey = checkpoint, checkpointIndex
+    if self.turningAt ~= checkpointIndex then
+        self.turningAt = nil -- It went through it
+    end
+    if self.missedAt ~= checkpointIndex then
+        self.missedAt = nil
+    end
+    local line = self:lineAt(situation, checkpointIndex)
+    local target, targetKey, cornerAt = line, checkpointIndex, line.speed
     if goesToPit then
         -- The aim is the middle of the pit zone, instead of the checkpoint
         target = { x = zone.x + zone.width / 2, y = zone.y + zone.height / 2 }
         targetKey = "pit"
-    elseif distanceBetween(ship.x, ship.y, checkpoint.x, checkpoint.y) < AI.SWITCH_DISTANCE then
+    elseif distanceBetween(ship.x, ship.y, checkpoint.x, checkpoint.y) < line.switch then
         -- Almost on the checkpoint: start aiming at the next one
-        checkpointIndex = checkpointIndex % #checkpoints + 1
-        target, targetKey = checkpoints[checkpointIndex], checkpointIndex
+        self.turningAt = checkpointIndex
+        targetKey = checkpointIndex % #checkpoints + 1
+        target = self:lineAt(situation, targetKey)
+        cornerAt = target.speed
+    elseif self.turningAt then
+        -- It is getting away again without having gone through it: it goes back for it, and does not cut it again
+        self.turningAt, self.missedAt = nil, checkpointIndex
+        target = self:lineAt(situation, checkpointIndex)
+        cornerAt = target.speed
     end
 
     -- Past the pit zone it goes on to the checkpoint it was heading for
-    local after = goesToPit and checkpoint or checkpoints[targetKey % #checkpoints + 1]
+    local after = goesToPit and line or self:lineAt(situation, targetKey % #checkpoints + 1)
     local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, target, targetKey, after, situation.dt)
     local distance = distanceBetween(ship.x, ship.y, aimX, aimY)
     local aimAngle = math.atan2(aimY - ship.y, aimX - ship.x) + QUARTER_TURN
@@ -535,7 +563,7 @@ function AIController:decide(situation)
     -- Brake only if the ship is too fast to slow down to the corner speed before the aim point,
     -- accelerate while below the cruise speed, otherwise just coast
     local speed = ship:getSpeed()
-    local cornerSpeed = (isDetour and AI.WAYPOINT_SPEED or AI.CORNER_SPEED) * self.skill
+    local cornerSpeed = (isDetour and AI.WAYPOINT_SPEED or cornerAt or AI.CORNER_SPEED) * self.skill
     local cruiseSpeed = ship.maxSpeed * self.skill -- The top speed of its engine, at the pace of the driver
     local allowedSpeed = math.sqrt(cornerSpeed^2 + 2 * AI.BRAKE_DECEL * distance)
     if mustTurnAround then

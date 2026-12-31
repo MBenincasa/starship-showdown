@@ -145,6 +145,30 @@ return {
         end,
     },
     {
+        name = "with a racing line it aims at its point, and turns to the next one at its distance",
+        run = function()
+            local seen = situation(500, 800, { { 500, 300 }, { 900, 300 } })
+            seen.racingLine = { { x = 400, y = 300, switch = 60, speed = 100 }, { x = 900, y = 300, switch = 60, speed = 100 } }
+            Helpers.truthy(AIController.new(1):decide(seen).steer < 0, "toward the point, left of the checkpoint")
+            seen.ship.y = 380 -- Closer than 100 px, not than 60
+            seen.racingLine[1].switch = 100
+            Helpers.truthy(AIController.new(1):decide(seen).steer > 0, "toward the next one")
+        end,
+    },
+    {
+        name = "a checkpoint it turned away from without going through it is taken right at its centre",
+        run = function()
+            local seen = situation(500, 380, { { 500, 300 }, { 900, 300 } })
+            seen.racingLine = { { x = 300, y = 300, switch = 100, speed = 100 }, { x = 900, y = 300, switch = 60, speed = 100 } }
+            local driver = AIController.new(1)
+            Helpers.truthy(driver:decide(seen).steer > 0, "it turns to the next one")
+            seen.ship.y = 450 -- It is getting away
+            Helpers.near(driver:decide(seen).steer, 0, 1e-6, "straight at the centre, not at the point of the line")
+            seen.ship.y = 380 -- Close again: it does not cut it a second time
+            Helpers.near(driver:decide(seen).steer, 0, 1e-6)
+        end,
+    },
+    {
         name = "with a strategy it goes to the pits on the planned lap, on the leg of the pit zone, and not before",
         run = function()
             -- The pit zone is on the leg from the first checkpoint to the second

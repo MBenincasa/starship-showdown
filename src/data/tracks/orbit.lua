@@ -2,7 +2,7 @@
 return {
     name = "Orbit",
     laps = 3,
-    lapSeconds = 16.2, -- Reference lap time of the official race, pit stops included: it gives the number of laps
+    lapSeconds = 14.8, -- Reference lap time of the official race, pit stops included: it gives the number of laps
     fuelFactor = 0.58, -- Multiplies the fuel burnt on this track, so that the official race needs pit stops (provisional)
     start = { x = 960, y = 760, rotation = 0 }, -- Front row of the grid; rotation 0 faces up
     checkpoints = {
@@ -20,6 +20,16 @@ return {
         { x = 470, y = 600, width = 90, height = 100 },
         { x = 700, y = 250, width = 80, height = 80 },
         { x = 1140, y = 250, width = 80, height = 80 },
+    },
+    -- How the AI takes every checkpoint, in the order of the checkpoints: dx, dy of the point it aims at from the centre
+    -- (px), switch = distance from the checkpoint at which it turns to the next one (px), speed = corner speed at skill 1
+    -- (px/s). Found by racing many drivers and rockets and keeping what made them faster: it is not meant to be read
+    racingLine = {
+        { dx = 8, dy = 12, switch = 91, speed = 166 },
+        { dx = -27, dy = -11, switch = 114, speed = 228 },
+        { dx = 127, dy = -39, switch = 175, speed = 204 },
+        { dx = -150, dy = -15, switch = 30, speed = 60 },
+        { dx = 30, dy = -101, switch = 30, speed = 151 },
     },
     -- What the rivals do in the official race, one plan per driver in the order of src/data/drivers.lua (see src/sim/plan.lua)
     rivalPlans = {
