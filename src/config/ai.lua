@@ -1,6 +1,6 @@
 -- Rival AI tuning (base values, for a rival with skill 1). Distances in pixels, speeds in px/s.
 return {
-    SWITCH_DISTANCE = 60,   -- px: within this distance it starts aiming at the next checkpoint
+    SWITCH_DISTANCE = 80,   -- px: within this distance it starts aiming at the next checkpoint
     STEER_FULL_ANGLE = 0.5, -- radians: angle error at which it steers at full lock
     CORNER_SPEED = 100,     -- px/s: speed it can safely take through a checkpoint
     BRAKE_DECEL = 225,      -- px/s^2: braking power it counts on when planning to slow down
@@ -10,7 +10,9 @@ return {
     OBSTACLE_INNER_MARGIN = 12, -- px: smaller clearance used for the obstacle it is already hugging
     WAYPOINT_OFFSET = 64,       -- px: how far from an obstacle corner the detour point is placed
     WAYPOINT_RADIUS = 20,       -- px: a detour point closer than this counts as reached
+    WAYPOINT_PASS = 50,         -- px: it goes on from this far already, if it can see a point further along the way
     TURN_COST = 40,             -- px of way that a radian of turn after the target is worth, to choose the way around
+    HEADING_COST = 125,         -- px of way that a radian between where it is going and a detour point is worth: turning away from its own momentum is slow
     WAYPOINT_SPEED = 100,       -- px/s: speed it can safely take through a detour point
     STUCK_RANGE = 160,          -- px: staying this close to a detour point without reaching it...
     STUCK_SECONDS = 3,          -- seconds: ...for this long means it is circling around it, so it takes it as reached

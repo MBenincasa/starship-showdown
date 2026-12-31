@@ -113,6 +113,7 @@ return {
                         for startY = 100, 1000, 150 do
                             if not isInObstacle(startX, startY, track.obstacles) then
                                 local driver, ship, moves = AIController.new(1), { x = startX, y = startY }, 0
+                                ship.getSpeed = function() return 0 end -- It only moves from point to point, with no momentum
                                 while moves < 600 and (ship.x - goal.x)^2 + (ship.y - goal.y)^2 > 60^2 do
                                     local x, y = driver:chooseAim(ship, track.obstacles, goal, index, after)
                                     local length = math.max(step, math.sqrt((x - ship.x)^2 + (y - ship.y)^2))
@@ -126,6 +127,20 @@ return {
                         end
                     end
                 end
+            end
+        end,
+    },
+    {
+        name = "around an obstacle it keeps to the side it is already going towards",
+        run = function()
+            local obstacle = { { x = 460, y = 400, width = 80, height = 80 } }
+            local goal = { x = 500, y = 100 }
+            for _, side in ipairs({ -1, 1 }) do
+                local ship = Ship.new(500, 700, 0)
+                ship.velocity.x, ship.velocity.y = 60 * side, -100
+                local x, _, isDetour = AIController.new(1):chooseAim(ship, obstacle, goal, 1)
+                Helpers.truthy(isDetour, "the obstacle is in the way")
+                Helpers.truthy((x - 500) * side > 0, "going to side " .. side .. ", it aims at x = " .. x)
             end
         end,
     },

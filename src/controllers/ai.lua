@@ -93,6 +93,27 @@ local function turnCost(x, y, target, after)
     return AI.TURN_COST * math.abs(wrapAngle(leaving - arriving))
 end
 
+-- Returns what it costs to leave for the point (x, y) instead of keeping on where the ship is going, as extra px of way:
+-- the ship slides, so a way that starts far from its movement is slower than its length says.
+local function headingCost(ship, x, y)
+    if ship:getSpeed() <= AI.DRIFT_MIN_SPEED then
+        return 0 -- Almost still: any way out is as good
+    end
+    local going = math.atan2(ship.velocity.y, ship.velocity.x)
+    return AI.HEADING_COST * math.abs(wrapAngle(math.atan2(y - ship.y, x - ship.x) - going))
+end
+
+-- Returns true if from where the ship is it can already head for a point further along the way than the detour point.
+local function canPass(ship, obstacles, waypoint, points)
+    for _, point in ipairs(points) do
+        if point.toGo and point.toGo < waypoint.toGo
+            and distanceBetween(ship.x, ship.y, point.x, point.y) > AI.WAYPOINT_RADIUS and isPathClear(ship.x, ship.y, point.x, point.y, obstacles, true) then
+            return true
+        end
+    end
+    return false
+end
+
 -- Returns the points a detour can go through (the corners of the obstacles, a bit away from them), each with toGo:
 -- the cost of the best way from it to the target going from corner to corner (nil if there is none). The cost is the
 -- length of the way plus the one of the turn after the target.
@@ -407,6 +428,16 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex, after, dt)
         end
     end
 
+    -- It does not have to get right to the detour point to go on: cutting it short is faster, as long as the way after
+    -- it is already in sight
+    local furthest = math.huge -- Only detour points with less way to go than this can be chosen
+    if waypoint and waypoint.targetIndex == targetIndex
+        and distanceBetween(ship.x, ship.y, waypoint.x, waypoint.y) < AI.WAYPOINT_PASS
+        and canPass(ship, obstacles, waypoint, self:routeTo(obstacles, target, after)) then
+        furthest = waypoint.toGo -- Having cut it short, it cannot go back along the way
+        self.previousWaypoint, self.waypoint, waypoint = waypoint, nil, nil
+    end
+
     -- Keep going to the current detour point while it is still ahead and reachable
     if waypoint and waypoint.targetIndex == targetIndex
         and distanceBetween(ship.x, ship.y, waypoint.x, waypoint.y) > AI.WAYPOINT_RADIUS
@@ -423,16 +454,16 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex, after, dt)
     if previous and previous.targetIndex ~= targetIndex then
         previous = nil
     end
-    local bestX, bestY, bestCost
+    local bestX, bestY, bestCost, bestToGo
     for _, point in ipairs(self:routeTo(obstacles, target, after)) do
         local cx, cy = point.x, point.y
         local toCorner = distanceBetween(ship.x, ship.y, cx, cy)
         -- Corners too close to the ship count as already reached
-        if point.toGo and toCorner > AI.WAYPOINT_RADIUS and not (previous and previous.x == cx and previous.y == cy)
+        if point.toGo and point.toGo < furthest and toCorner > AI.WAYPOINT_RADIUS and not (previous and previous.x == cx and previous.y == cy)
             and isPathClear(ship.x, ship.y, cx, cy, obstacles, true) then
-            local cost = toCorner + point.toGo
+            local cost = toCorner + point.toGo + headingCost(ship, cx, cy)
             if not bestCost or cost < bestCost then
-                bestX, bestY, bestCost = cx, cy, cost
+                bestX, bestY, bestCost, bestToGo = cx, cy, cost, point.toGo
             end
         end
     end
@@ -447,9 +478,9 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex, after, dt)
     end
     -- Choosing the same point again does not start its time over
     if not waypoint or waypoint.x ~= bestX or waypoint.y ~= bestY then
-        self.waypoint = { x = bestX, y = bestY, targetIndex = targetIndex }
+        self.waypoint = { x = bestX, y = bestY, toGo = bestToGo, targetIndex = targetIndex }
     else
-        waypoint.targetIndex = targetIndex
+        waypoint.targetIndex, waypoint.toGo = targetIndex, bestToGo
     end
     return bestX, bestY, true
 end
