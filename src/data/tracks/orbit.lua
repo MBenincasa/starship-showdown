@@ -31,6 +31,8 @@ return {
         { dx = -150, dy = -15, switch = 30, speed = 60 },
         { dx = 30, dy = -101, switch = 30, speed = 151 },
     },
+    -- How the AI leaves the grid (see classic.lua)
+    startLine = { via = { x = 815, y = 368, radius = 77 }, dx = 27, dy = 12, switch = 33, speed = 263 },
     -- What the rivals do in the official race, one plan per driver in the order of src/data/drivers.lua (see src/sim/plan.lua)
     rivalPlans = {
         { "balanced", "balanced", "balanced", "balanced", fill = 0.6 }, -- Nova

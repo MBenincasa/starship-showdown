@@ -184,6 +184,7 @@ function AIController.new(skill, strategy)
     self.previousWaypoint = nil -- The detour point it left for the current one
     self.turningAt = nil -- Checkpoint it has turned away from early, expecting to go through it on the way
     self.missedAt = nil -- Checkpoint it did not go through that way: it aims right at it until it gets there
+    self.passedStart = false -- Whether it has gone through the via point of the start
     self.route = nil -- The detour points worked out for the last target (see routeTo)
     self.commands = Commands.new()
     self.fuelPerLap = nil -- Fuel burnt in a lap, the average of the laps it has measured (nil until it has measured one)
@@ -487,11 +488,19 @@ function AIController:chooseAim(ship, obstacles, target, targetIndex, after, dt)
     return bestX, bestY, true
 end
 
+-- Returns the way to leave the grid, or nil once past the first checkpoint of the race (or if the track has none).
+local function startOf(situation)
+    local progress = situation.progress
+    if progress.lap == 1 and progress.currentCheckpointIndex == 1 then
+        return situation.startLine
+    end
+end
+
 -- Returns how to take a checkpoint: { x, y } to aim at, switch (px from the checkpoint at which it can turn to the next
 -- one) and speed (px/s through it). It comes from the racing line of the track; without one, or once the checkpoint has
 -- been missed, it aims right at it.
 function AIController:lineAt(situation, index)
-    local point = situation.racingLine and situation.racingLine[index]
+    local point = index == 1 and startOf(situation) or situation.racingLine and situation.racingLine[index]
     if point and self.missedAt ~= index then
         return point
     end
@@ -541,6 +550,15 @@ function AIController:decide(situation)
 
     -- Past the pit zone it goes on to the checkpoint it was heading for
     local after = goesToPit and line or self:lineAt(situation, targetKey % #checkpoints + 1)
+    -- Leaving the grid it first goes through the via point of the start, if there is one
+    local start = startOf(situation)
+    if start and start.via and not goesToPit and not self.passedStart then
+        if distanceBetween(ship.x, ship.y, start.via.x, start.via.y) < start.via.radius then
+            self.passedStart = true
+        else
+            target, targetKey, after = start.via, "start", line
+        end
+    end
     local aimX, aimY, isDetour = self:chooseAim(ship, situation.obstacles, target, targetKey, after, situation.dt)
     local distance = distanceBetween(ship.x, ship.y, aimX, aimY)
     local aimAngle = math.atan2(aimY - ship.y, aimX - ship.x) + QUARTER_TURN

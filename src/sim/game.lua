@@ -81,8 +81,14 @@ function Game.new(options)
             racingLine[index] = { x = checkpoint.x + take.dx, y = checkpoint.y + take.dy, switch = take.switch, speed = take.speed }
         end
     end
+    local startLine -- The same for the first checkpoint of the race, leaving the grid
+    local start = track.startLine
+    if start then
+        local first = self.checkpoints[1]
+        startLine = { x = first.x + start.dx, y = first.y + start.dy, switch = start.switch, speed = start.speed, via = start.via }
+    end
     self.race = { checkpoints = self.checkpoints, obstacles = self.obstacles, racers = self.racers, pit = self.pit,
-        racingLine = racingLine }
+        racingLine = racingLine, startLine = startLine }
 
     -- The rivals, from the roster in order, take the remaining grid slots. In the official race each of them follows
     -- the plan of the track for it; in the other ones they decide the stops from the fuel they have left

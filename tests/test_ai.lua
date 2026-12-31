@@ -169,6 +169,19 @@ return {
         end,
     },
     {
+        name = "leaving the grid it goes through the via point of the start, and only then to the first checkpoint",
+        run = function()
+            local seen = situation(500, 800, { { 500, 200 }, { 900, 200 } })
+            seen.startLine = { x = 500, y = 200, switch = 60, speed = 100, via = { x = 300, y = 600, radius = 50 } }
+            local driver = AIController.new(1)
+            Helpers.truthy(driver:decide(seen).steer < 0, "toward the via point, on the left")
+            seen.ship.x, seen.ship.y = 300, 620
+            Helpers.truthy(driver:decide(seen).steer > 0, "past it, toward the checkpoint up on the right")
+            seen.ship.x, seen.ship.y = 300, 800
+            Helpers.truthy(driver:decide(seen).steer > 0, "it does not go back to it")
+        end,
+    },
+    {
         name = "with a strategy it goes to the pits on the planned lap, on the leg of the pit zone, and not before",
         run = function()
             -- The pit zone is on the leg from the first checkpoint to the second

@@ -23,6 +23,9 @@ return {
         { dx = -13, dy = -21, switch = 85, speed = 204 },
         { dx = 11, dy = 150, switch = 217, speed = 218 },
     },
+    -- How the AI leaves the grid: from a standstill the racing line is not the fastest way to the first checkpoint. It goes
+    -- through the via point (absolute, radius px) and takes the checkpoint as said here instead
+    startLine = { via = { x = 894, y = 462, radius = 81 }, dx = 77, dy = 17, switch = 155, speed = 91 },
     -- What the rivals do in the official race, one plan per driver in the order of src/data/drivers.lua (see src/sim/plan.lua)
     rivalPlans = {
         { "cruiser", "cruiser", "cruiser", "cruiser", fill = 0.6 }, -- Nova

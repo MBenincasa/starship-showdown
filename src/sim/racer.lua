@@ -40,7 +40,7 @@ local function applyCommands(ship, commands, progress)
 end
 
 -- Update method for the Racer class.
--- race is what can be seen of the race: { checkpoints, obstacles, racers, pit, racingLine }.
+-- race is what can be seen of the race: { checkpoints, obstacles, racers, pit, racingLine, startLine }.
 function Racer:update(dt, race)
     self.ship:updateEffects(dt) -- Visual effects go on even after the racer has finished
 
@@ -55,6 +55,7 @@ function Racer:update(dt, race)
     situation.racers = race.racers
     situation.pit = race.pit
     situation.racingLine = race.racingLine
+    situation.startLine = race.startLine
     situation.isBeingServiced = self.pitStop.active
     situation.dt = dt
     local commands = self.controller:decide(situation)
