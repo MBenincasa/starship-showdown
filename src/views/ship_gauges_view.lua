@@ -1,7 +1,7 @@
 -- Draws the three gauges that follow the player's ship: fuel, heat and boost. In a race the eyes are on the ship, so
 -- what has to be read at a glance is here, as three small bars without numbers: the color says which is which, and a
 -- bar blinking red says there is a problem.
-local Hud = require("src.views.hud")
+local FuelRange = require("src.views.fuel_range")
 local Screen = require("src.screen")
 
 local ShipGauges = {} -- Declaration of an empty table named "ShipGauges"
@@ -24,7 +24,7 @@ local TICK_COLOR = { 1, 1, 1, 0.8 }
 
 -- Returns true if the fuel does not get to the finish and there is little more than a lap of it left.
 local function isFuelLow(racer)
-    local range = Hud.getFuelRange(racer)
+    local range = FuelRange.get(racer)
     if range.tankLaps then
         return not range.tankIsEnough and range.tankLaps < FUEL_ALERT_LAPS
     end

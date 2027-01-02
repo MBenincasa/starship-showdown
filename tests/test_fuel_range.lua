@@ -6,7 +6,7 @@ local Progress = require("src.sim.progress")
 local RaceLog = require("src.sim.race_log")
 local Rockets = require("src.data.rockets")
 local Race = require("src.config.race")
-local Hud = require("src.views.hud")
+local FuelRange = require("src.views.fuel_range")
 
 -- A race log with the given fuel burnt in every lap, for a rocket that burns 1
 local function logOf(...)
@@ -85,25 +85,25 @@ return {
             local ship = { fuel = 30, tank = 100, rocket = Rockets.find("balanced") }
             local progress = Progress.new({ {}, {} }, 10)
             local racer = { ship = ship, progress = progress, log = logOf(), commands = { pitFuel = 0.5 } }
-            local range = Hud.getFuelRange(racer)
+            local range = FuelRange.get(racer)
             Helpers.equal(range.tank, "-", "nothing measured yet")
 
             racer.log = logOf(10, 10)
-            range = Hud.getFuelRange(racer)
+            range = FuelRange.get(racer)
             Helpers.equal(range.tank, "3.0 of 10.0 laps")
             Helpers.equal(range.fill, "50% = 5.0 laps")
             Helpers.falsy(range.fillIsEnough)
 
             racer.commands = { pitFuel = 0.25 } -- Less than what is in the tank: the stop takes nothing away
-            Helpers.equal(Hud.getFuelRange(racer).fill, "25% = 3.0 laps")
+            Helpers.equal(FuelRange.get(racer).fill, "25% = 3.0 laps")
 
             racer.commands = { pitFuel = 1, pitRocket = "sprint" } -- The planned rocket burns more
             local sprintLaps = 100 / (10 * Rockets.find("sprint").fuelUse)
-            Helpers.equal(Hud.getFuelRange(racer).fill, string.format("100%% = %.1f laps", sprintLaps))
+            Helpers.equal(FuelRange.get(racer).fill, string.format("100%% = %.1f laps", sprintLaps))
 
             progress.lap = 8 -- Three laps left: the tank is just enough
             racer.commands = { pitFuel = 0.5 }
-            range = Hud.getFuelRange(racer)
+            range = FuelRange.get(racer)
             Helpers.truthy(range.tankIsEnough)
             Helpers.truthy(range.fillIsEnough)
         end,

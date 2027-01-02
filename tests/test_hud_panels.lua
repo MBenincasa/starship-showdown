@@ -1,0 +1,112 @@
+-- The round instrument and the pit plan: where they are and what they say
+local Helpers = require("tests.helpers")
+local Game = require("src.sim.game")
+local PitStop = require("src.sim.pit_stop")
+local Tracks = require("src.data.tracks")
+local Parts = require("src.views.hud_parts")
+local Instrument = require("src.views.instrument_view")
+local PitPlan = require("src.views.pit_plan_view")
+
+local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT }
+
+-- Returns true if a circle touches a rectangle
+local function touches(rect, x, y, radius)
+    local dx = x - math.max(rect.x, math.min(x, rect.x + rect.width))
+    local dy = y - math.max(rect.y, math.min(y, rect.y + rect.height))
+    return dx * dx + dy * dy < radius * radius
+end
+
+local function overlaps(a, b)
+    return a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height
+end
+
+local function newGame(track)
+    return Game.new({ track = track, laps = 10, rivalCount = 7 })
+end
+
+return {
+    {
+        name = "no panel covers a pit zone, a checkpoint or an obstacle of any track",
+        run = function()
+            for _, track in ipairs(Tracks) do
+                local game = newGame(track)
+                for panel, rect in pairs(PANELS) do
+                    local where = panel .. " on " .. track.name
+                    Helpers.falsy(track.pit and overlaps(rect, track.pit), where .. ": pit")
+                    for _, checkpoint in ipairs(game.checkpoints) do
+                        Helpers.falsy(touches(rect, checkpoint.x, checkpoint.y, checkpoint.radius), where .. ": checkpoint")
+                    end
+                    for _, obstacle in ipairs(game.obstacles) do
+                        Helpers.falsy(overlaps(rect, obstacle), where .. ": obstacle")
+                    end
+                end
+            end
+        end,
+    },
+    {
+        name = "a panel turns see-through while a ship is under it, as on the grid of Zigzag",
+        run = function()
+            local covered = {}
+            for _, track in ipairs(Tracks) do
+                covered[track.name] = Parts.getOpacity(Instrument.RECT, newGame(track).racers) < 1
+            end
+            Helpers.truthy(covered.Zigzag)
+            Helpers.falsy(covered.Classic)
+            Helpers.falsy(covered.Orbit)
+
+            local ship = { x = PitPlan.RECT.x - 10, y = PitPlan.RECT.y + 10 } -- Its wing is under the panel
+            Helpers.truthy(Parts.getOpacity(PitPlan.RECT, { { ship = ship } }) < 1)
+            ship.x = PitPlan.RECT.x - 40
+            Helpers.equal(Parts.getOpacity(PitPlan.RECT, { { ship = ship } }), 1)
+        end,
+    },
+    {
+        name = "the instrument shows the fuel as a share of the tank until a lap is measured, then as laps",
+        run = function()
+            local player = newGame(Tracks[1]).player
+            local readout = Instrument.getReadout(player)
+            Helpers.equal(readout.fuel, "100%")
+            Helpers.equal(readout.fuelCaption, "fuel")
+
+            player.log.laps = { { burnt = 10 } }
+            player.ship.fuel = 10 * player.ship.rocket.fuelUse * 3
+            readout = Instrument.getReadout(player)
+            Helpers.equal(readout.fuel, "3.0")
+            Helpers.equal(readout.fuelCaption, "laps  /  10.0 to go")
+
+            player.ship.fuel = 0
+            Helpers.equal(Instrument.getReadout(player).fuelCaption, "EMPTY")
+        end,
+    },
+    {
+        name = "the instrument says when the engine is losing thrust",
+        run = function()
+            local player = newGame(Tracks[1]).player
+            Helpers.equal(Instrument.getReadout(player).heatCaption, "engine heat")
+            player.ship.heat = player.ship:getWarningHeat()
+            Helpers.equal(Instrument.getReadout(player).heatCaption, "losing thrust")
+        end,
+    },
+    {
+        name = "the pit plan shows the fill, the rocket and the seconds the stop would take",
+        run = function()
+            local game = newGame(Tracks[1])
+            local player = game.player
+            Helpers.equal(PitPlan.getPlan(player).fill, "-", "nothing chosen before the start")
+            player.commands = { pitFuel = 1 }
+            local plan = PitPlan.getPlan(player)
+            Helpers.equal(plan.fill, "100%")
+            Helpers.equal(plan.rocket, player.ship.rocket)
+            Helpers.equal(plan.seconds, nil, "full tank and cold engine: nothing to do")
+
+            player.commands = { pitFuel = 0.5, pitRocket = "sprint" }
+            plan = PitPlan.getPlan(player)
+            Helpers.truthy(plan.isChange)
+            local ship = player.ship
+            ship.x, ship.y = game.pit.x + 10, game.pit.y + 10
+            local stop = PitStop.new()
+            Helpers.truthy(stop:tryStart(game.pit, ship, player.commands))
+            Helpers.near(plan.seconds, stop.duration, 1e-9)
+        end,
+    },
+}

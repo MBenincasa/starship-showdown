@@ -63,6 +63,20 @@ local function workToDo(ship, commands)
     return fuelToAdd, requestedRocket(ship, commands), coolingTime(ship.heat)
 end
 
+-- Returns the seconds of the work on the engine and of the refuelling. The new engine is fitted cold, so with a change
+-- of rocket there is no cooling to wait for.
+local function serviceTimes(fuelToAdd, newRocket, coolTime)
+    return Pit.FIXED_SECONDS + (newRocket and Pit.ROCKET_CHANGE_SECONDS or coolTime), fuelToAdd / Pit.REFUEL_RATE
+end
+
+-- Returns the seconds a stop would take if it started now, 0 if there is nothing to do.
+function PitStop.getDuration(ship, commands)
+    if not PitStop.hasWork(ship, commands) then
+        return 0
+    end
+    return math.max(serviceTimes(workToDo(ship, commands)))
+end
+
 -- Returns true if there is something a stop would do.
 function PitStop.hasWork(ship, commands)
     local fuelToAdd, newRocket, coolTime = workToDo(ship, commands)
@@ -86,9 +100,7 @@ function PitStop:tryStart(zone, ship, commands)
     self.newRocket = newRocket
     self.startHeat = ship.heat
     self.coolingStart = 0
-    -- The new engine is fitted cold, so with a change of rocket there is no cooling to wait for
-    self.engineDuration = Pit.FIXED_SECONDS + (newRocket and Pit.ROCKET_CHANGE_SECONDS or coolTime)
-    self.refuelDuration = fuelToAdd / Pit.REFUEL_RATE
+    self.engineDuration, self.refuelDuration = serviceTimes(fuelToAdd, newRocket, coolTime)
     self.duration = math.max(self.engineDuration, self.refuelDuration) -- The services go on together
     ship.velocity.x, ship.velocity.y = 0, 0
     return true

@@ -118,14 +118,16 @@ Goal: a race of about 150 seconds where several strategies can win, and where it
 - [ ] **Redesign of the whole HUD**, brought forward from 0.13.0 (decided by the author: without reading fuel and heat while racing, the strategies cannot be used). The data grouped by category, with icons and colors, inspired by racing games; templates first, then the chosen one, drawn in `docs/hud-design.png` (its numbers are examples).
   - [x] Fuel, heat and boost as three small bars under the ship, blinking red when there is a problem.
   - [x] Choose a template (chosen by the author): standings top left, lap times top right, position, lap and delta at the top center, a round instrument for the ship bottom left, the pit plan and the minimap bottom right.
-  - [ ] The round instrument: speed, acceleration, rocket, fuel, heat and boost.
-  - [ ] The pit plan, which shows the stop while it goes on, so nothing covers the track.
+  - [x] The round instrument: speed, acceleration, rocket, fuel, heat and boost. A panel with a ship under it turns see-through (the grid of Zigzag is under this one).
+  - [ ] The pit plan (done: fill, rocket and seconds of the stop), which shows the stop while it goes on, so nothing covers the track.
   - [ ] The top bar, the standings and the lap times.
   - [ ] Gaps, delta and messages from the pits, which need new data.
+- [ ] Technical documentation in `docs/`: how the game is built, the rules of fuel, heat and pit stops, how to balance.
 - [ ] Close the version: README and CHANGELOG.
 
 ## 0.9.0 - Menus, languages and settings
 The whole interface, redone with a clear structure, like a real game.
+- [ ] **Player guide** in `docs/`: controls, HUD, strategies and circuits, written once the menus are final.
 - [ ] **UI building blocks** in `src/ui/`: lists of options, selectors, sliders, panels and confirmation boxes, usable with the keyboard (and the mouse), with the same look everywhere.
 - [ ] **Main menu**, where the player chooses what to do:
   - **Play**, which asks what to play: Continue a race in progress, Quick race, Official race, Practice (free driving without rivals) and Multiplayer (local on the same screen, and online with Find a game and Create a game when they exist).
