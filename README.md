@@ -22,7 +22,7 @@ Welcome to Starship Showdown, a thrilling racing game that puts you in the pilot
 - **Energy Management:** Fuel burns with the throttle and weighs the ship down, the engine heats up when you push, and a boost bar gives you a burst when you need it.
 - **Three Rockets:** the fast and demanding Sprint, the Balanced and the docile, thrifty Cruiser. Each has its own thrust, top speed, handling, fuel use, heat and boost.
 - **Pit Stops:** Refuel, cool the engine or change rocket, in the official race of about two and a half minutes, long enough to need a strategy. Every track burns fuel at its own rate.
-- **Informative HUD:** Live lap and total time, last and best lap, standings, gauges for speed, acceleration, fuel, heat and boost, and a minimap. The next two checkpoints are highlighted on the track.
+- **Informative HUD:** Live lap and total time, last and best lap, standings, gauges for speed, acceleration, fuel, heat and boost, how many laps the fuel lasts, and a minimap. The next two checkpoints are highlighted on the track.
 - **Any Screen:** The whole arena always fits on your screen.
 - **Interactive Settings Menu:** Pause the game, toggle the background music, restart or go back to the main menu.
 - **Race report:** after every race you finish, a text file with the results, everybody's lap times and, lap by lap, rocket, fuel, engine heat, boost and pit stops. It is saved in the `reports` folder of the game's save directory (on Windows `%APPDATA%\LOVE\starship-showdown\reports`).
@@ -51,7 +51,7 @@ There is little friction in space: the ship keeps going after you lift off, and 
 - Press the "Left" / "Right" arrows or "A" / "D" to rotate the ship.
 - Hold "Space" to use the boost.
 - Press "Q" to start a pit stop, and again to leave it.
-- Press "F" to choose how much fuel to take at the pits and "E" to choose the rocket to fit.
+- Press "F" to choose how much fuel to take at the pits and "E" to choose the rocket to fit: the HUD says how many laps that fill would last (an estimate from your last laps).
 - Press the "R" key to respawn at the last checkpoint reached. Each respawn adds 3 seconds to your time.
 - Press the "Esc" key to open or close the settings menu.
 - When you finish, press "Enter" to race again.

@@ -121,8 +121,11 @@ local function drawGauge(label, value, fraction, barColor, valueColor, x, y, wid
     local barY = y + (lineHeight - GAUGE_BAR_HEIGHT) / 2
     love.graphics.setColor(1, 1, 1, 0.15)
     love.graphics.rectangle("fill", barX, barY, barWidth, GAUGE_BAR_HEIGHT, 4, 4)
-    love.graphics.setColor(barColor)
-    love.graphics.rectangle("fill", barX, barY, barWidth * math.max(0, math.min(fraction, 1)), GAUGE_BAR_HEIGHT, 4, 4)
+    local filled = barWidth * math.max(0, math.min(fraction, 1))
+    if filled >= 1 then -- A rounded rectangle thinner than a pixel comes out as a stray triangle
+        love.graphics.setColor(barColor)
+        love.graphics.rectangle("fill", barX, barY, filled, GAUGE_BAR_HEIGHT, 4, 4)
+    end
 
     if marker then
         love.graphics.setColor(WHITE)
@@ -172,14 +175,72 @@ local function drawBoostGauge(ship, x, y, width, lineHeight)
     drawGauge("BOOST", math.floor(ratio * 100 + 0.5) .. "%", ratio, color, color, x, y, width, lineHeight)
 end
 
+-- Returns what to tell the player about the fuel: tank, how many laps what is in it lasts, against the laps left in
+-- the race; fill, the same for the level planned at the pits, with the planned rocket (nil without a plan). tankIsEnough
+-- and fillIsEnough tell if that gets to the finish. tankLaps, fillLaps and lapsLeft are the numbers behind the texts. Before a lap has been completed there is nothing to go by.
+function Hud.getFuelRange(racer)
+    local ship, plan = racer.ship, racer.commands
+    local perLap = racer.log:getFuelPerLap(ship.rocket)
+    if not perLap or perLap <= 0 then
+        return { tank = "-" }
+    end
+
+    local lapsLeft = racer.progress:getLapsLeft()
+    local laps = ship.fuel / perLap
+    local range = {
+        tank = string.format("%.1f of %.1f laps", laps, lapsLeft), tankLaps = laps, tankIsEnough = laps >= lapsLeft,
+        lapsLeft = lapsLeft,
+    }
+    if plan and plan.pitFuel and plan.pitFuel > 0 then
+        local rocket = plan.pitRocket and Rockets.find(plan.pitRocket) or ship.rocket
+        -- A stop fills up to the level: it takes nothing away from a tank that has more
+        local fillLaps = math.max(ship.fuel, ship.tank * plan.pitFuel) / racer.log:getFuelPerLap(rocket)
+        range.fill = string.format("%d%% = %.1f laps", math.floor(plan.pitFuel * 100 + 0.5), fillLaps)
+        range.fillLaps, range.fillIsEnough = fillLaps, fillLaps >= lapsLeft
+    end
+    return range
+end
+
+-- Returns the color of the laps in the tank: green if they get to the finish, red on the last one, yellow on the one before.
+local function rangeColor(range)
+    if range.tankIsEnough then
+        return FUEL_OK_COLOR
+    elseif range.tankLaps and range.tankLaps < 1 then
+        return FUEL_CRITICAL_COLOR
+    elseif range.tankLaps and range.tankLaps < 2 then
+        return FUEL_LOW_COLOR
+    end
+    return WHITE
+end
+
+-- Returns the laps in one line, each number in its own color (a colored text of LÖVE): what is in the tank, what the
+-- planned fill would give and what is left to drive.
+local function rangeText(range)
+    if not range.tankLaps then
+        return range.tank
+    end
+    local text = { rangeColor(range), string.format("%.1f", range.tankLaps) }
+    local function add(color, part)
+        text[#text + 1] = color
+        text[#text + 1] = part
+    end
+    if range.fillLaps then
+        add(LABEL_COLOR, "  pit ")
+        add(range.fillIsEnough and FUEL_OK_COLOR or WHITE, string.format("%.1f", range.fillLaps))
+    end
+    add(LABEL_COLOR, "  to go ")
+    add(WHITE, string.format("%.1f", range.lapsLeft))
+    return text
+end
+
 -- Bottom-left panel: the speed, the acceleration, the fuel, the heat and the boost of the player, each as a bar with
--- its number, and the rocket. The tick on the acceleration bar is the most the ship can give now, the one on the fuel bar is the level the player plans to fill up to at the pits, the one on the heat
+-- its number, how many laps the fuel lasts (now and with the fill planned at the pits), and the rocket. The tick on the acceleration bar is the most the ship can give now, the one on the fuel bar is the level the player plans to fill up to at the pits, the one on the heat
 -- bar is the heat above which the engine starts to lose thrust.
 local function drawGauges(player, font)
     local ship = player.ship
     local plan = player.commands -- What the player decided at the last update, including the plan for the pits
     local lineHeight = font:getHeight()
-    local rows = 6
+    local rows = 7 -- One more and the panel covers the pit zone of Orbit
     local height = PANEL_PADDING * 2 + lineHeight * rows + GAUGE_SPACING * (rows - 1)
     local x, y = MARGIN, Screen.HEIGHT - MARGIN - height
     local rowX = x + PANEL_PADDING
@@ -207,18 +268,20 @@ local function drawGauges(player, font)
     local fuelText = ship.fuel > 0 and (math.floor(fuelRatio * 100 + 0.5) .. "%") or "EMPTY"
     drawGauge("FUEL", fuelText, fuelRatio, fuelTint, fuelTint, rowX, rowY(3), innerWidth, lineHeight, plan and plan.pitFuel or nil)
 
+    drawRow("LAPS", rangeText(Hud.getFuelRange(player)), rowX, rowY(4), innerWidth)
+
     local heatRatio = ship:getHeatRatio()
     local heatTint = heatColor(heatRatio)
     drawGauge("HEAT", math.floor(heatRatio * 100 + 0.5) .. "%", heatRatio, heatTint, heatTint,
-        rowX, rowY(4), innerWidth, lineHeight, ship:getWarningHeat() / ship.MAX_HEAT)
+        rowX, rowY(5), innerWidth, lineHeight, ship:getWarningHeat() / ship.MAX_HEAT)
 
-    drawBoostGauge(ship, rowX, rowY(5), innerWidth, lineHeight)
+    drawBoostGauge(ship, rowX, rowY(6), innerWidth, lineHeight)
 
     local plannedRocket = plan and plan.pitRocket and Rockets.find(plan.pitRocket)
     if plannedRocket and plannedRocket ~= ship.rocket then
-        drawRow("ROCKET", ship.rocket.name .. " > " .. plannedRocket.name, rowX, rowY(6), innerWidth, plannedRocket.color)
+        drawRow("ROCKET", ship.rocket.name .. " > " .. plannedRocket.name, rowX, rowY(7), innerWidth, plannedRocket.color)
     else
-        drawRow("ROCKET", ship.rocket.name, rowX, rowY(6), innerWidth, ship.rocket.color)
+        drawRow("ROCKET", ship.rocket.name, rowX, rowY(7), innerWidth, ship.rocket.color)
     end
 end
 
@@ -337,8 +400,11 @@ function Hud.drawPitStop(racer)
     local barY = PIT_PANEL_TOP + PANEL_PADDING + lineHeight * #lines
     love.graphics.setColor(1, 1, 1, 0.15)
     love.graphics.rectangle("fill", x + PANEL_PADDING, barY, PIT_PANEL_WIDTH - PANEL_PADDING * 2, barHeight, 4, 4)
-    love.graphics.setColor(NEXT_COLOR)
-    love.graphics.rectangle("fill", x + PANEL_PADDING, barY, (PIT_PANEL_WIDTH - PANEL_PADDING * 2) * math.min(stop.elapsed / stop.duration, 1), barHeight, 4, 4)
+    local filled = (PIT_PANEL_WIDTH - PANEL_PADDING * 2) * math.min(stop.elapsed / stop.duration, 1)
+    if filled >= 1 then -- As in drawGauge: thinner than a pixel it comes out as a stray triangle
+        love.graphics.setColor(NEXT_COLOR)
+        love.graphics.rectangle("fill", x + PANEL_PADDING, barY, filled, barHeight, 4, 4)
+    end
 
     love.graphics.setColor(WHITE)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game

@@ -68,6 +68,13 @@ function Progress:getCurrentLapTime()
     return sumTimes(self.checkpointTimes) + self.timer
 end
 
+-- Returns the laps left to drive up to the given lap included (up to the finish if omitted), the part of the lap in
+-- progress counted by its checkpoints.
+function Progress:getLapsLeft(endLap)
+    local count = #self.checkpoints
+    return math.max(0, (endLap or self.maxLaps) - self.lap + (count - (self.currentCheckpointIndex - 1)) / count)
+end
+
 -- Returns the time since the start of the race: completed laps plus the lap in progress.
 function Progress:getElapsedTime()
     return self:getTotalTime() + self:getCurrentLapTime()

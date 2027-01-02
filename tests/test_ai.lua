@@ -422,13 +422,18 @@ return {
         name = "low on fuel it goes to the pits when they are just ahead, not when it has just passed them",
         run = function()
             local track = require("src.data.tracks")[1] -- Classic: the pits are at the start of the leg to checkpoint 2
+            local function progressAt(checkpointIndex) -- Lap 5 of 10
+                local progress = Progress.new(track.checkpoints, 10)
+                progress.lap, progress.currentCheckpointIndex = 5, checkpointIndex
+                return progress
+            end
             local function goes(x, y, checkpointIndex)
                 local controller = AIController.new(1)
                 controller.fuelPerLap = 16
                 return controller:needsPit({
                     pit = track.pit, checkpoints = track.checkpoints, dt = 1 / 60,
                     ship = { x = x, y = y, fuel = 30, tank = 100, fuelUse = 1.8, rocket = { fuelUse = 1 }, getSpeed = function() return 200 end },
-                    progress = { lap = 5, maxLaps = 10, currentCheckpointIndex = checkpointIndex },
+                    progress = progressAt(checkpointIndex),
                 })
             end
             Helpers.truthy(goes(710, 380, 2), "the pits are just ahead")

@@ -7,6 +7,7 @@ local Race = {
 
     FULL_THROTTLE = 100, -- The throttle goes from 0 to this value: it is the percentage of the thrust that is asked for.
     CHECKPOINT_RADIUS = 30, -- Radius of a checkpoint circle.
+    FUEL_RANGE_LAPS = 3, -- Laps whose average fuel is used to tell the player how many more the tank lasts
     DEFAULT_RIVALS = 3, -- Rivals in a race, unless the player changes it in the race setup.
     OFFICIAL_SECONDS = 150, -- How long the official race lasts, about: its laps depend on the lap time of the track
     LAP_CHOICES = { "official", 3, 5, 8, 10, 15, 20 }, -- Numbers of laps offered in the race setup ("official" is officialLaps of the track)

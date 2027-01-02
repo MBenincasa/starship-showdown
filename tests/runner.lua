@@ -13,6 +13,7 @@ local MODULES = {
     "tests.test_standings",
     "tests.test_rockets",
     "tests.test_pit",
+    "tests.test_fuel_range",
     "tests.test_ship",
     "tests.test_ai",
     "tests.test_settings",

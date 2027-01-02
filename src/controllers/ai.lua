@@ -159,11 +159,6 @@ local function detourPoints(obstacles, target, after)
     end
 end
 
--- Returns the laps left to drive up to the given lap included, from where it is now.
-local function lapsUpTo(endLap, progress, checkpointCount)
-    return math.max(0, endLap - progress.lap + (checkpointCount - (progress.currentCheckpointIndex - 1)) / checkpointCount)
-end
-
 local AIController = {} -- Declaration of an empty table named "AIController"
 AIController.__index = AIController
 
@@ -269,7 +264,7 @@ function AIController:needsPit(situation)
     self.pitCooldown = math.max(0, self.pitCooldown - situation.dt)
 
     local perLap = self:expectedFuelPerLap(ship)
-    local lapsLeft = lapsUpTo(progress.maxLaps, progress, #situation.checkpoints)
+    local lapsLeft = progress:getLapsLeft()
     local needed = lapsLeft * perLap * AI.FINISH_MARGIN
 
     if self.goingToPit then
@@ -356,13 +351,13 @@ end
 -- down: up to the next stop of the strategy, or without one up to when the fuel runs out, and never past the finish.
 -- It counts on laps as long as the last one.
 function AIController:secondsToService(situation)
-    local progress, count = situation.progress, #situation.checkpoints
+    local progress = situation.progress
     local laps
     if self.strategy then
         local stop = self.strategy.stops[self.nextStop]
-        laps = lapsUpTo(stop and stop.lap or progress.maxLaps, progress, count)
+        laps = progress:getLapsLeft(stop and stop.lap)
     else
-        laps = math.min(lapsUpTo(progress.maxLaps, progress, count),
+        laps = math.min(progress:getLapsLeft(),
             situation.ship.fuel / self:expectedFuelPerLap(situation.ship))
     end
 

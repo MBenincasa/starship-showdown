@@ -1,5 +1,7 @@
 -- What a racer did in the race, lap by lap and stop by stop, for the report written at the end (see
 -- src/tools/race_report.lua). It only looks at the racer: it changes nothing.
+local Race = require("src.config.race")
+
 local RaceLog = {} -- Declaration of an empty table named "RaceLog"
 RaceLog.__index = RaceLog
 
@@ -10,6 +12,7 @@ function RaceLog.new()
     self.current = nil -- What is being measured of the lap in progress
     self.openStop = nil -- The stop going on
     self.lastHits = 0 -- Hits of the ship when the last lap was closed
+    self.lastFuel = nil -- Fuel in the tank at the last update
     return self
 end
 
@@ -24,6 +27,7 @@ function RaceLog:closeLap(ship, checkpointTimes)
         seconds = seconds, -- Stops and penalties included
         startRocket = current.startRocket, rocket = ship.rocket.id, -- Different if it was changed in this lap
         fuel = ship:getFuelRatio(), -- At the end of the lap, from 0 to 1
+        burnt = current.burnt, -- Fuel burnt in the lap, as a rocket with fuelUse 1 would have
         heat = ship.heat, maxHeat = current.maxHeat, -- At the end of the lap and the highest, from 0 to 100
         boostSeconds = current.boostSeconds,
         throttleSeconds = current.throttleSeconds, -- Time with the engine pushing
@@ -39,8 +43,15 @@ end
 function RaceLog:update(racer, dt)
     local ship, pitStop, progress = racer.ship, racer.pitStop, racer.progress
     self.current = self.current
-        or { startRocket = ship.rocket.id, maxHeat = 0, boostSeconds = 0, throttleSeconds = 0, respawns = 0 }
+        or { startRocket = ship.rocket.id, maxHeat = 0, boostSeconds = 0, throttleSeconds = 0, respawns = 0, burnt = 0 }
     local current = self.current
+
+    -- What is gone from the tank since the last update; the refuelling only adds to it, so it does not count
+    local gone = (self.lastFuel or ship.fuel) - ship.fuel
+    if gone > 0 then
+        current.burnt = current.burnt + gone / ship.rocket.fuelUse
+    end
+    self.lastFuel = ship.fuel
 
     if pitStop.active then
         if not self.openStop then
@@ -72,6 +83,21 @@ function RaceLog:update(racer, dt)
     if #progress.lapTimes > #self.laps then
         self:closeLap(ship, progress.lapTimes[#progress.lapTimes])
     end
+end
+
+-- Returns the fuel a lap is expected to take with the given rocket: the average of the last laps completed, leaving
+-- out the first, which starts from the grid, once there are others. Returns nil before the first lap is completed.
+function RaceLog:getFuelPerLap(rocket)
+    local count = #self.laps
+    if count == 0 then
+        return nil
+    end
+    local first = math.max(math.min(2, count), count - Race.FUEL_RANGE_LAPS + 1)
+    local burnt = 0
+    for index = first, count do
+        burnt = burnt + self.laps[index].burnt
+    end
+    return burnt / (count - first + 1) * rocket.fuelUse
 end
 
 return RaceLog -- Return the RaceLog table to make the module available for import and use in other files.
