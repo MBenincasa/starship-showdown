@@ -6,8 +6,11 @@ local Tracks = require("src.data.tracks")
 local Parts = require("src.views.hud_parts")
 local Instrument = require("src.views.instrument_view")
 local PitPlan = require("src.views.pit_plan_view")
+local TopBar = require("src.views.top_bar_view")
+local Hud = require("src.views.hud")
 
-local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT, ["pit stop"] = PitPlan.STOP_RECT }
+local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT, ["pit stop"] = PitPlan.STOP_RECT,
+    ["top bar"] = TopBar.RECT, ["pit hint"] = Hud.PIT_HINT_RECT }
 
 -- Returns true if a circle touches a rectangle
 local function touches(rect, x, y, radius)
@@ -107,6 +110,19 @@ return {
             local stop = PitStop.new()
             Helpers.truthy(stop:tryStart(game.pit, ship, player.commands))
             Helpers.near(plan.seconds, stop.duration, 1e-9)
+        end,
+    },
+    {
+        name = "the top bar shows the position, the lap and the time of the lap",
+        run = function()
+            local game = newGame(Tracks[1])
+            local player = game.player
+            player.progress.lap = 6
+            local data = TopBar.get(player, { game.racers[2], player, game.racers[3] })
+            Helpers.equal(data.position, "P2")
+            Helpers.equal(data.lap, 6)
+            Helpers.equal(data.maxLaps, 10)
+            Helpers.equal(data.time, "0:00.000")
         end,
     },
     {

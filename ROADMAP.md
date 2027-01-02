@@ -120,8 +120,10 @@ Goal: a race of about 150 seconds where several strategies can win, and where it
   - [x] Choose a template (chosen by the author): standings top left, lap times top right, position, lap and delta at the top center, a round instrument for the ship bottom left, the pit plan and the minimap bottom right.
   - [x] The round instrument: speed, acceleration, rocket, fuel, heat and boost. A panel with a ship under it turns see-through (the grid of Zigzag is under this one).
   - [x] The pit plan (fill, rocket and seconds of the stop), which shows the stop while it goes on, so nothing covers the track.
-  - [ ] The top bar, the standings and the lap times.
-  - [ ] Gaps, delta and messages from the pits, which need new data.
+  - [x] The top bar: position, lap and time of the lap (the delta has its place, still empty).
+  - [ ] Notifications and alerts (decided by the author): a clear message when `F` or `E` change the plan, when the fuel is low and when the engine is too hot. They replace the three bars under the ship, which are removed.
+  - [ ] The standings and the lap times.
+  - [ ] Gaps and delta, which need new data.
 - [ ] Technical documentation in `docs/`: how the game is built, the rules of fuel, heat and pit stops, how to balance.
 - [ ] Close the version: README and CHANGELOG.
 

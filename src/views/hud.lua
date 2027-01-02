@@ -3,6 +3,8 @@ local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Instrument = require("src.views.instrument_view")
 local PitPlan = require("src.views.pit_plan_view")
+local Parts = require("src.views.hud_parts")
+local TopBar = require("src.views.top_bar_view")
 local PitStop = require("src.sim.pit_stop")
 local Pit = require("src.config.pit")
 
@@ -13,7 +15,6 @@ local MARGIN = 20 -- Distance of the panels from the edges of the screen
 local PANEL_PADDING = 14 -- Space between a panel's edge and its content
 local LINE_SPACING = 6 -- Extra space between lines of text
 local TEXT_FONT_SIZE = 20
-local LAP_FONT_SIZE = 34 -- Size of the lap counter
 local BANNER_FONT_SIZE = 96 -- Size of the countdown numbers and of "GO!"
 local RESULTS_FONT_SIZE = 28 -- Size of the results text
 local RESULTS_PADDING = 30 -- Space between the results text and the edge of its panel
@@ -34,9 +35,7 @@ local CURRENT_COLOR = { 0.5, 0.5, 1 }
 local NEXT_COLOR = { 1, 0.85, 0.3 }
 local OTHER_COLOR = { 0.5, 0.5, 0.55 }
 local PIT_COLOR = { 0.85, 0.65, 0.15 }
-local PIT_FONT_SIZE = 26
-local PIT_PANEL_WIDTH = 460
-local PIT_PANEL_TOP = 110
+local PIT_FONT_SIZE = 20
 
 local formatTime = require("src.util.time") -- Formats a time in seconds, for example 1:05.250
 
@@ -56,13 +55,12 @@ local function drawRow(label, value, x, y, width, valueColor)
     love.graphics.printf(value, x, y, width, "right")
 end
 
--- Top-left panel: current lap time, total time, last lap and best lap of the player.
+-- Top-left panel: total time, last lap and best lap of the player.
 local function drawTiming(progress, font)
     local lineHeight = font:getHeight() + LINE_SPACING
     local lastLap = progress:getLastLapTime()
     local bestLap = progress:getBestLapTime()
     local rows = {
-        { "LAP TIME", formatTime(progress:getCurrentLapTime()), WHITE },
         { "TOTAL", formatTime(progress:getElapsedTime()), WHITE },
         { "LAST", lastLap and formatTime(lastLap) or "-:--.---", WHITE },
         { "BEST", bestLap and formatTime(bestLap) or "-:--.---", bestLap and BEST_COLOR or WHITE },
@@ -144,18 +142,6 @@ local function drawMinimap(player, standings, checkpoints, obstacles, pit)
     love.graphics.pop()
 end
 
--- Top-center: the lap the player is on.
-local function drawLapCounter(progress)
-    if progress.isFinished then
-        return
-    end
-
-    local font = Fonts.get(LAP_FONT_SIZE)
-    love.graphics.setFont(font)
-    love.graphics.setColor(WHITE)
-    love.graphics.printf("LAP " .. progress.lap .. "/" .. progress.maxLaps, 0, MARGIN, Screen.WIDTH, "center")
-end
-
 -- Draws the HUD for the player, given the racers sorted by position and the track's checkpoints and obstacles.
 function Hud.draw(player, standings, checkpoints, obstacles, pit)
     local previousFont = love.graphics.getFont()
@@ -168,7 +154,7 @@ function Hud.draw(player, standings, checkpoints, obstacles, pit)
     PitPlan.draw(player, standings)
     love.graphics.setFont(font)
     drawMinimap(player, standings, checkpoints, obstacles, pit)
-    drawLapCounter(player.progress)
+    TopBar.draw(player, standings)
 
     love.graphics.setColor(WHITE)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
@@ -189,7 +175,9 @@ function Hud.getPitHint(racer, zone)
     return "PIT - nothing to do"
 end
 
--- Draws the hint of the pit zone at the top of the screen.
+Hud.PIT_HINT_RECT = { x = 730, y = 124, width = 460, height = 44 } -- Under the top bar, above the highest checkpoint
+
+-- Draws the hint of the pit zone under the top bar.
 function Hud.drawPitHint(racer, zone)
     local hint = Hud.getPitHint(racer, zone)
     if not hint then
@@ -197,13 +185,12 @@ function Hud.drawPitHint(racer, zone)
     end
 
     local previousFont = love.graphics.getFont()
-    local font = Fonts.get(PIT_FONT_SIZE)
-    love.graphics.setFont(font)
-    local x = (Screen.WIDTH - PIT_PANEL_WIDTH) / 2
-    drawPanel(x, PIT_PANEL_TOP, PIT_PANEL_WIDTH, PANEL_PADDING * 2 + font:getHeight())
-    love.graphics.setColor(NEXT_COLOR)
-    love.graphics.printf(hint, x, PIT_PANEL_TOP + PANEL_PADDING, PIT_PANEL_WIDTH, "center")
-    love.graphics.setColor(WHITE)
+    local rect = Hud.PIT_HINT_RECT
+    Parts.beginPanel(rect, { racer }, Parts.WARNING)
+    Parts.pitIcon(rect.x + 30, rect.y + 22, 13, Parts.WARNING)
+    Parts.text(hint, rect.x + 54, rect.y + (rect.height - Fonts.get(PIT_FONT_SIZE):getHeight()) / 2, PIT_FONT_SIZE,
+        Parts.WARNING, "center", rect.width - 68)
+    Parts.endPanel()
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
