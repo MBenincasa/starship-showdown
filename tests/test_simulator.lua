@@ -1,3 +1,5 @@
+local Game = require("src.sim.game")
+local Commands = require("src.controllers.commands")
 local Helpers = require("tests.helpers")
 local Simulator = require("src.tools.simulator")
 local Drivers = require("src.data.drivers")
@@ -197,6 +199,29 @@ return {
             Helpers.truthy(fast < three and three < slow and slow < dry, "the order")
             Helpers.truthy(section:find("+10.0 s", 1, true), "the gap to the fastest")
             Helpers.truthy(section:find("Best 3 stops against best 2 stops: +1.0%", 1, true))
+        end,
+    },
+    {
+        name = "in the official race, each rival from its place on the grid, they finish in order of skill with fuel to spare",
+        run = function()
+            local idle = { decide = function() return Commands.new() end }
+            for _, track in ipairs(Tracks) do
+                local game = Game.new({ track = track, laps = Race.officialLaps(track), rivalCount = #Drivers, playerController = idle })
+                for _ = 1, Race.COUNTDOWN_SECONDS * 60 + 1 do
+                    game:update(1 / 60)
+                end
+                game:finishRace(400)
+                local previous = 0
+                for index, driver in ipairs(Drivers) do
+                    local racer = game.racers[index + 1]
+                    local label = track.name .. ": " .. driver.name
+                    Helpers.truthy(racer.progress.isFinished, label .. " did not finish")
+                    Helpers.falsy(racer.ship.hasRunDry, label .. " ran dry")
+                    local time = racer.progress:getTotalTime()
+                    Helpers.truthy(time > previous, string.format("%s finishes in %.2f s, ahead of the stronger one", label, time))
+                    previous = time
+                end
+            end
         end,
     },
     {

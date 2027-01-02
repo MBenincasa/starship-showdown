@@ -30,10 +30,10 @@ return {
     rivalPlans = {
         { "sprint", "sprint", "sprint", "sprint", fill = 0.6 }, -- Nova
         { "cruiser", "sprint", "sprint", "sprint", fill = 0.6 }, -- Orion
-        { "cruiser", "cruiser", "sprint", "sprint", fill = 0.6 }, -- Vega
-        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Lyra
+        { "cruiser", "sprint", "sprint", fill = 0.75 }, -- Vega
+        { "sprint", "sprint", "balanced", fill = 0.75 }, -- Lyra
         { "sprint", "sprint", "sprint", "balanced", fill = 0.6 }, -- Atlas
-        { "cruiser", "cruiser", "cruiser", fill = 0.6 }, -- Rigel
-        { "balanced", "sprint", "sprint", "sprint", fill = 0.6 }, -- Cygnus
+        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Rigel
+        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Cygnus
     },
 }
