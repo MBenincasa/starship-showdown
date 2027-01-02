@@ -21,19 +21,19 @@ return {
     },
     -- How the AI takes every checkpoint (see orbit.lua)
     racingLine = {
-        { dx = 4, dy = 12, switch = 99, speed = 60 },
-        { dx = 18, dy = -11, switch = 79, speed = 253 },
-        { dx = 0, dy = 36, switch = 98, speed = 60 },
-        { dx = -17, dy = -8, switch = 85, speed = 60 },
+        { dx = 14, dy = 27, switch = 100, speed = 61 },
+        { dx = 10, dy = -18, switch = 97, speed = 364 },
+        { dx = 9, dy = 36, switch = 116, speed = 60 },
+        { dx = -20, dy = -37, switch = 102, speed = 112 },
     },
     -- What the rivals do in the official race, one plan per driver in the order of src/data/drivers.lua (see src/sim/plan.lua)
     rivalPlans = {
         { "cruiser", "cruiser", "cruiser", fill = 0.6 }, -- Nova
-        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Orion
+        { "sprint", "sprint", "balanced", fill = 0.75 }, -- Orion
         { "cruiser", "sprint", "sprint", fill = 0.75 }, -- Vega
-        { "balanced", "balanced", "sprint", fill = 0.6 }, -- Lyra
-        { "sprint", "sprint", "balanced", "balanced", fill = 0.6 }, -- Atlas
-        { "sprint", "sprint", "sprint", "balanced", fill = 0.6 }, -- Rigel
-        { "sprint", "sprint", "sprint", "sprint", fill = 0.75 }, -- Cygnus
+        { "balanced", "balanced", "balanced", fill = 0.6 }, -- Lyra
+        { "sprint", "sprint", "sprint", "balanced", fill = 0.6 }, -- Atlas
+        { "sprint", "sprint", "sprint" }, -- Rigel
+        { "sprint", "sprint", fill = 0.75 }, -- Cygnus
     },
 }
