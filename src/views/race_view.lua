@@ -5,7 +5,7 @@ local ObstacleView = require("src.views.obstacle_view")
 local PitView = require("src.views.pit_view")
 local RacerView = require("src.views.racer_view")
 local Hud = require("src.views.hud")
-local ShipGauges = require("src.views.ship_gauges_view")
+local Messages = require("src.views.message_view")
 
 local RaceView = {} -- Declaration of an empty table named "RaceView"
 
@@ -21,8 +21,7 @@ function RaceView.draw(game)
     end
 
     Hud.draw(game.player, game.standings, game.checkpoints, game.obstacles, game.pit) -- Draw timers, standings, speed, minimap and lap counter
-    ShipGauges.draw(game.player) -- Fuel, heat and boost, where the eyes are: over the panels, never hidden by them
-    Hud.drawPitHint(game.player, game.pit) -- What to do when inside the pit zone
+    Messages.draw(game.player, game.pit) -- Choices for the pits, what to do there and alerts
 
     if game.phase == "countdown" then
         Hud.drawBanner(tostring(math.ceil(game.countdownRemaining)))

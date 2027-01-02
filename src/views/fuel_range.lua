@@ -4,6 +4,9 @@ local Rockets = require("src.data.rockets")
 
 local FuelRange = {} -- Declaration of an empty table named "FuelRange"
 
+local ALERT_LAPS = 1.5 -- Laps left in the tank under which it is time to pit: one lap, and half of margin
+local ALERT_RATIO = 0.2 -- The same as a share of the tank, used until a lap has been measured
+
 -- Returns what to tell the player about the fuel: tank, how many laps what is in it lasts, against the laps left in
 -- the race; fill, the same for the level planned at the pits, with the planned rocket (nil without a plan). tankIsEnough
 -- and fillIsEnough tell if that gets to the finish. tankLaps, fillLaps and lapsLeft are the numbers behind the texts.
@@ -29,6 +32,15 @@ function FuelRange.get(racer)
         range.fillLaps, range.fillIsEnough = fillLaps, fillLaps >= lapsLeft
     end
     return range
+end
+
+-- Returns true if the fuel does not get to the finish and there is little more than a lap of it left.
+function FuelRange.isLow(racer)
+    local range = FuelRange.get(racer)
+    if range.tankLaps then
+        return not range.tankIsEnough and range.tankLaps < ALERT_LAPS
+    end
+    return racer.ship:getFuelRatio() <= ALERT_RATIO
 end
 
 return FuelRange -- Return the FuelRange table to make the module available for import and use in other files.

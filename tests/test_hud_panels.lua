@@ -7,10 +7,10 @@ local Parts = require("src.views.hud_parts")
 local Instrument = require("src.views.instrument_view")
 local PitPlan = require("src.views.pit_plan_view")
 local TopBar = require("src.views.top_bar_view")
-local Hud = require("src.views.hud")
+local Messages = require("src.views.message_view")
 
 local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT, ["pit stop"] = PitPlan.STOP_RECT,
-    ["top bar"] = TopBar.RECT, ["pit hint"] = Hud.PIT_HINT_RECT }
+    ["top bar"] = TopBar.RECT, ["message"] = Messages.RECT }
 
 -- Returns true if a circle touches a rectangle
 local function touches(rect, x, y, radius)
@@ -70,6 +70,10 @@ return {
             local readout = Instrument.getReadout(player)
             Helpers.equal(readout.fuel, "100%")
             Helpers.equal(readout.fuelCaption, "fuel")
+            local full = player.ship.fuel
+            player.ship.fuel = player.ship.tank * 0.1 -- Low already in the first lap: red as the message
+            Helpers.equal(Instrument.getReadout(player).fuelColor, Parts.ALERT)
+            player.ship.fuel = full
 
             player.log.laps = { { burnt = 10 } }
             player.ship.fuel = 10 * player.ship.rocket.fuelUse * 3

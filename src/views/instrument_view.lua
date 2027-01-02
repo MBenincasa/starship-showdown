@@ -30,6 +30,9 @@ function Instrument.getReadout(racer)
         readout.fuel, readout.fuelCaption, readout.fuelColor = "0", "EMPTY", Parts.ALERT
     elseif not range.tankLaps then -- No lap measured yet
         readout.fuel, readout.fuelCaption = math.floor(ship:getFuelRatio() * 100 + 0.5) .. "%", "fuel"
+        if FuelRange.isLow(racer) then
+            readout.fuelColor = Parts.ALERT
+        end
     else
         readout.fuel = string.format("%.1f", range.tankLaps)
         readout.fuelCaption = string.format("laps  /  %.1f to go", range.lapsLeft)

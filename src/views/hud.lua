@@ -3,7 +3,6 @@ local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Instrument = require("src.views.instrument_view")
 local PitPlan = require("src.views.pit_plan_view")
-local Parts = require("src.views.hud_parts")
 local TopBar = require("src.views.top_bar_view")
 local PitStop = require("src.sim.pit_stop")
 local Pit = require("src.config.pit")
@@ -35,7 +34,6 @@ local CURRENT_COLOR = { 0.5, 0.5, 1 }
 local NEXT_COLOR = { 1, 0.85, 0.3 }
 local OTHER_COLOR = { 0.5, 0.5, 0.55 }
 local PIT_COLOR = { 0.85, 0.65, 0.15 }
-local PIT_FONT_SIZE = 20
 
 local formatTime = require("src.util.time") -- Formats a time in seconds, for example 1:05.250
 
@@ -173,25 +171,6 @@ function Hud.getPitHint(racer, zone)
         return "PIT - press Q to start the stop"
     end
     return "PIT - nothing to do"
-end
-
-Hud.PIT_HINT_RECT = { x = 730, y = 124, width = 460, height = 44 } -- Under the top bar, above the highest checkpoint
-
--- Draws the hint of the pit zone under the top bar.
-function Hud.drawPitHint(racer, zone)
-    local hint = Hud.getPitHint(racer, zone)
-    if not hint then
-        return
-    end
-
-    local previousFont = love.graphics.getFont()
-    local rect = Hud.PIT_HINT_RECT
-    Parts.beginPanel(rect, { racer }, Parts.WARNING)
-    Parts.pitIcon(rect.x + 30, rect.y + 22, 13, Parts.WARNING)
-    Parts.text(hint, rect.x + 54, rect.y + (rect.height - Fonts.get(PIT_FONT_SIZE):getHeight()) / 2, PIT_FONT_SIZE,
-        Parts.WARNING, "center", rect.width - 68)
-    Parts.endPanel()
-    love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
 -- Draws a big text at the center of the screen (countdown numbers and "GO!").
