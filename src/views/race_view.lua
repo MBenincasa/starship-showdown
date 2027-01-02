@@ -20,7 +20,7 @@ function RaceView.draw(game)
         RacerView.draw(game.racers[index])
     end
 
-    Hud.draw(game.player, game.standings, game.checkpoints, game.obstacles, game.pit) -- Draw timers, standings, speed, minimap and lap counter
+    Hud.draw(game.player, game.standings) -- Draw standings, timers, instrument and pit plan
     Messages.draw(game.player, game.pit) -- Choices for the pits, what to do there and alerts
 
     if game.phase == "countdown" then

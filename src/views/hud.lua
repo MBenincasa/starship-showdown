@@ -1,5 +1,5 @@
--- Draws the on-screen information of the race: standings, top bar, lap times, instrument, pit plan, minimap, countdown
--- and results.
+-- Draws the on-screen information of the race: standings, top bar, lap times, instrument, pit plan, countdown and
+-- results.
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Instrument = require("src.views.instrument_view")
@@ -13,89 +13,22 @@ local Pit = require("src.config.pit")
 local Hud = {} -- Declaration of an empty table named "Hud"
 
 -- Layout and colors
-local MARGIN = 20 -- Distance of the panels from the edges of the screen
 local BANNER_FONT_SIZE = 96 -- Size of the countdown numbers and of "GO!"
 local RESULTS_FONT_SIZE = 28 -- Size of the results text
 local RESULTS_PADDING = 30 -- Space between the results text and the edge of its panel
-local MINIMAP_WIDTH = 256 -- The minimap keeps the proportions of the arena
-local RIVAL_DOT_RADIUS = 22 -- In arena units, inside the minimap
-local PLAYER_DOT_RADIUS = 30
 
 local WHITE = { 1, 1, 1 }
-local PANEL_COLOR = { 0.05, 0.06, 0.1, 0.7 }
-local BORDER_COLOR = { 0.35, 0.4, 0.6, 0.8 }
-local OBSTACLE_COLOR = { 0.45, 0.5, 0.7 }
-local CURRENT_COLOR = { 0.5, 0.5, 1 }
-local NEXT_COLOR = { 1, 0.85, 0.3 }
-local OTHER_COLOR = { 0.5, 0.5, 0.55 }
-local PIT_COLOR = { 0.85, 0.65, 0.15 }
 
 local formatTime = require("src.util.time") -- Formats a time in seconds, for example 1:05.250
 
--- Draws the translucent background of a group of information.
-local function drawPanel(x, y, width, height)
-    love.graphics.setColor(PANEL_COLOR)
-    love.graphics.rectangle("fill", x, y, width, height, 8, 8)
-    love.graphics.setColor(BORDER_COLOR)
-    love.graphics.rectangle("line", x, y, width, height, 8, 8)
-end
-
--- Bottom-right panel: the arena in miniature, with obstacles, checkpoints and a dot for every racer.
-local function drawMinimap(player, standings, checkpoints, obstacles, pit)
-    local scale = MINIMAP_WIDTH / Screen.WIDTH
-    local height = Screen.HEIGHT * scale
-    local x = Screen.WIDTH - MARGIN - MINIMAP_WIDTH
-    local y = Screen.HEIGHT - MARGIN - height
-    drawPanel(x, y, MINIMAP_WIDTH, height)
-
-    -- From here on, coordinates are the ones of the arena
-    love.graphics.push()
-    love.graphics.translate(x, y)
-    love.graphics.scale(scale)
-
-    if pit then
-        love.graphics.setColor(PIT_COLOR)
-        love.graphics.rectangle("fill", pit.x, pit.y, pit.width, pit.height)
-    end
-
-    love.graphics.setColor(OBSTACLE_COLOR)
-    for _, obstacle in ipairs(obstacles) do
-        love.graphics.rectangle("fill", obstacle.x, obstacle.y, obstacle.width, obstacle.height)
-    end
-
-    local currentIndex, nextIndex = player.progress:getTargetCheckpoints()
-    for order, checkpoint in ipairs(checkpoints) do
-        if order == currentIndex then
-            love.graphics.setColor(CURRENT_COLOR)
-        elseif order == nextIndex then
-            love.graphics.setColor(NEXT_COLOR)
-        else
-            love.graphics.setColor(OTHER_COLOR)
-        end
-        love.graphics.circle("fill", checkpoint.x, checkpoint.y, checkpoint.radius * 1.2)
-    end
-
-    for _, racer in ipairs(standings) do
-        if racer ~= player then
-            love.graphics.setColor(racer.color)
-            love.graphics.circle("fill", racer.ship.x, racer.ship.y, RIVAL_DOT_RADIUS)
-        end
-    end
-    love.graphics.setColor(WHITE)
-    love.graphics.circle("fill", player.ship.x, player.ship.y, PLAYER_DOT_RADIUS) -- The player on top
-
-    love.graphics.pop()
-end
-
--- Draws the HUD for the player, given the racers sorted by position and the track's checkpoints and obstacles.
-function Hud.draw(player, standings, checkpoints, obstacles, pit)
+-- Draws the HUD for the player, given the racers sorted by position.
+function Hud.draw(player, standings)
     local previousFont = love.graphics.getFont()
 
     StandingsView.draw(player, standings)
     LapTimes.draw(player, standings)
     Instrument.draw(player, standings)
     PitPlan.draw(player, standings)
-    drawMinimap(player, standings, checkpoints, obstacles, pit)
     TopBar.draw(player, standings)
 
     love.graphics.setColor(WHITE)

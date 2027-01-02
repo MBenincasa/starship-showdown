@@ -1,4 +1,4 @@
--- The pits panel, above the minimap. Out of a stop it is the plan for the next one: how much fuel to take and how long
+-- The pits panel, at the bottom right. Out of a stop it is the plan for the next one: how much fuel to take and how long
 -- it would last, the rocket, and the seconds the stop would take if it started now. During a stop the same panel grows
 -- and shows what is being done and how much is left, so that nothing covers the track.
 local Parts = require("src.views.hud_parts")
@@ -8,8 +8,8 @@ local Rockets = require("src.data.rockets")
 
 local PitPlan = {} -- Declaration of an empty table named "PitPlan"
 
-PitPlan.RECT = { x = 1650, y = 722, width = 250, height = 160 }
-PitPlan.STOP_RECT = { x = 1650, y = 682, width = 250, height = 200 } -- Taller, with the same bottom edge
+PitPlan.RECT = { x = 1650, y = 900, width = 250, height = 160 }
+PitPlan.STOP_RECT = { x = 1650, y = 860, width = 250, height = 200 } -- Taller, with the same bottom edge
 
 -- Returns what the panel shows for a racer: fill (the level asked for), laps (how many the tank would last after the
 -- stop, nil until a lap is measured) with lapsAreEnough, the rocket after the stop, isChange and seconds (nil if a

@@ -11,8 +11,11 @@ local function newRacer()
 end
 
 local function textOf(racer, zone)
-    local current = Messages.get(racer, zone)
-    return current and current.text
+    local texts = {}
+    for index, current in ipairs(Messages.list(racer, zone)) do
+        texts[index] = current.text
+    end
+    return #texts > 0 and table.concat(texts, " | ") or nil
 end
 
 return {
@@ -60,7 +63,7 @@ return {
             Helpers.equal(textOf(racer, zone), nil)
             racer.ship.fuel = 1.4 * perLap
             Helpers.equal(textOf(racer, zone), "LOW FUEL  -  box this lap")
-            Helpers.truthy(Messages.get(racer, zone).isAlert)
+            Helpers.truthy(Messages.list(racer, zone)[1].isAlert)
 
             racer.progress.lap = 10 -- Last lap: 1.4 laps are enough
             Helpers.equal(textOf(racer, zone), nil)
@@ -79,7 +82,7 @@ return {
         end,
     },
     {
-        name = "a hot engine is an alert, after the fuel, and the pit zone comes before both",
+        name = "low fuel, the pit zone and a hot engine are all told together, from left to right",
         run = function()
             local racer, zone = newRacer()
             racer.ship.heat = racer.ship:getWarningHeat() - 1
@@ -88,11 +91,25 @@ return {
             Helpers.equal(textOf(racer, zone), "ENGINE HOT  -  losing thrust")
 
             racer.ship.fuel = racer.ship.tank * 0.1
-            Helpers.equal(textOf(racer, zone), "LOW FUEL  -  box this lap")
+            Helpers.equal(textOf(racer, zone), "LOW FUEL  -  box this lap | ENGINE HOT  -  losing thrust")
 
             racer.ship.x, racer.ship.y = zone.x + 10, zone.y + 10
             racer.commands = { pitFuel = 1 }
-            Helpers.equal(textOf(racer, zone), "PIT - press Q to start the stop")
+            Helpers.equal(textOf(racer, zone),
+                "LOW FUEL  -  box this lap | PIT - press Q to start the stop | ENGINE HOT  -  losing thrust")
+        end,
+    },
+    {
+        name = "the longest messages fit side by side in their band without covering each other",
+        run = function()
+            local rects = Messages.layout({ { text = "LOW FUEL  -  box this lap" },
+                { text = "FUEL AT THE STOP: 100%  -  10.2 laps" }, { text = "ENGINE HOT  -  losing thrust" } })
+            local band = Messages.RECT
+            Helpers.truthy(rects[1].x >= band.x)
+            Helpers.truthy(rects[3].x + rects[3].width <= band.x + band.width)
+            for index = 2, #rects do
+                Helpers.truthy(rects[index].x > rects[index - 1].x + rects[index - 1].width)
+            end
         end,
     },
 }

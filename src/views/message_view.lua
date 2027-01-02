@@ -1,4 +1,4 @@
--- The notifications under the top bar, one at a time: what the player has just chosen for the pits, what to do in the
+-- The notifications under the top bar, side by side when there is more than one: what the player has just chosen for the pits, what to do in the
 -- pit zone, and the alerts for low fuel and for an engine too hot.
 local Fonts = require("src.fonts")
 local Parts = require("src.views.hud_parts")
@@ -8,10 +8,13 @@ local Rockets = require("src.data.rockets")
 
 local Messages = {} -- Declaration of an empty table named "Messages"
 
-Messages.RECT = { x = 680, y = 124, width = 560, height = 44 } -- Under the top bar, above the highest checkpoint
+-- The band the messages are in: under the top bar, between the standings and the times, above the highest checkpoint
+Messages.RECT = { x = 288, y = 124, width = 1344, height = 44 }
 Messages.CHOICE_SECONDS = 2 -- How long the notification of a choice stays
 
 local FONT_SIZE = 24
+local PADDING = 24 -- px between the text of a message and its sides
+local GAP = 12 -- px between two messages
 local BLINKS_PER_SECOND = 2
 local DARK_TEXT = { 0.05, 0.06, 0.1 } -- On a panel filled with the color of the message
 
@@ -55,55 +58,80 @@ local function choiceMessage(racer)
     return message(text .. rocket.name, rocket.color)
 end
 
--- Returns what to tell a racer now ({ text, color, isAlert }), or nil. A choice just made comes first, then the pit
--- zone, then the fuel and then the heat. zone is the pit zone of the track.
-function Messages.get(racer, zone)
+-- Returns what to tell a racer now, as a list from left to right of { text, color, isAlert }: the alert of the fuel,
+-- then a choice just made or else what to do in the pit zone, then the alert of the heat (the same sides as on the
+-- instrument). zone is the pit zone of the track.
+function Messages.list(racer, zone)
     local ship = racer.ship
     local choice = choiceMessage(racer)
+    local list = {}
     if racer.progress.isFinished then
-        return nil
-    end
-    if choice then
-        return choice
+        return list
     end
     if racer.pitStop.active then
-        return nil -- The pit panel shows the stop
+        list[1] = choice -- The pit panel shows the stop, and the alerts have nothing to ask
+        return list
     end
 
-    local hint = Hud.getPitHint(racer, zone)
-    if hint then
-        return message(hint, Parts.WARNING)
-    end
     if ship.fuel <= 0 then
-        return message("OUT OF FUEL", Parts.ALERT, true)
+        table.insert(list, message("OUT OF FUEL", Parts.ALERT, true))
+    elseif FuelRange.isLow(racer) then
+        table.insert(list, message("LOW FUEL  -  box this lap", Parts.ALERT, true))
     end
-    if FuelRange.isLow(racer) then
-        return message("LOW FUEL  -  box this lap", Parts.ALERT, true)
+    local hint = not choice and Hud.getPitHint(racer, zone)
+    if hint then
+        choice = message(hint, Parts.WARNING)
+    end
+    if choice then
+        table.insert(list, choice)
     end
     if ship.heat >= ship:getWarningHeat() then
-        return message("ENGINE HOT  -  losing thrust", Parts.HEAT, true)
+        table.insert(list, message("ENGINE HOT  -  losing thrust", Parts.HEAT, true))
     end
-    return nil
+    return list
 end
 
--- Draws the message of the player. An alert blinks between a panel filled with its color and a dark one.
+-- Returns the place of every message of a list: as wide as its text, side by side, centered under the top bar.
+function Messages.layout(list)
+    local font = Fonts.get(FONT_SIZE)
+    local widths, total = {}, GAP * math.max(0, #list - 1)
+    for index, current in ipairs(list) do
+        widths[index] = font:getWidth(current.text) + PADDING * 2
+        total = total + widths[index]
+    end
+
+    local band = Messages.RECT
+    local x = math.floor(band.x + (band.width - total) / 2)
+    local rects = {}
+    for index, width in ipairs(widths) do
+        rects[index] = { x = x, y = band.y, width = width, height = band.height }
+        x = x + width + GAP
+    end
+    return rects
+end
+
+-- Draws the messages of the player. An alert blinks between a panel filled with its color and a dark one.
 function Messages.draw(player, zone)
-    local current = Messages.get(player, zone)
-    if not current then
+    local list = Messages.list(player, zone)
+    if #list == 0 then
         return
     end
 
     local previousFont = love.graphics.getFont()
-    local rect = Messages.RECT
-    local isFilled = current.isAlert and math.floor(player.ship.clock * BLINKS_PER_SECOND * 2) % 2 == 0
-    Parts.beginPanel(rect, { player }, current.color)
-    if isFilled then
-        Parts.color(current.color)
-        love.graphics.rectangle("fill", rect.x, rect.y, rect.width, rect.height, 10, 10)
+    local isBlinkOn = math.floor(player.ship.clock * BLINKS_PER_SECOND * 2) % 2 == 0
+    local textY = (Messages.RECT.height - Fonts.get(FONT_SIZE):getHeight()) / 2
+    for index, rect in ipairs(Messages.layout(list)) do
+        local current = list[index]
+        local isFilled = current.isAlert and isBlinkOn
+        Parts.beginPanel(rect, { player }, current.color)
+        if isFilled then
+            Parts.color(current.color)
+            love.graphics.rectangle("fill", rect.x, rect.y, rect.width, rect.height, 10, 10)
+        end
+        Parts.text(current.text, rect.x, rect.y + textY, FONT_SIZE, isFilled and DARK_TEXT or current.color, "center",
+            rect.width)
+        Parts.endPanel()
     end
-    Parts.text(current.text, rect.x, rect.y + (rect.height - Fonts.get(FONT_SIZE):getHeight()) / 2, FONT_SIZE,
-        isFilled and DARK_TEXT or current.color, "center", rect.width)
-    Parts.endPanel()
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
