@@ -23,7 +23,6 @@ function RaceView.draw(game)
     Hud.draw(game.player, game.standings, game.checkpoints, game.obstacles, game.pit) -- Draw timers, standings, speed, minimap and lap counter
     ShipGauges.draw(game.player) -- Fuel, heat and boost, where the eyes are: over the panels, never hidden by them
     Hud.drawPitHint(game.player, game.pit) -- What to do when inside the pit zone
-    Hud.drawPitStop(game.player) -- The stop of the player, if there is one going on
 
     if game.phase == "countdown" then
         Hud.drawBanner(tostring(math.ceil(game.countdownRemaining)))

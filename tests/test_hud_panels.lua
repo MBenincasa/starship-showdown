@@ -7,7 +7,7 @@ local Parts = require("src.views.hud_parts")
 local Instrument = require("src.views.instrument_view")
 local PitPlan = require("src.views.pit_plan_view")
 
-local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT }
+local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT, ["pit stop"] = PitPlan.STOP_RECT }
 
 -- Returns true if a circle touches a rectangle
 local function touches(rect, x, y, radius)
@@ -107,6 +107,34 @@ return {
             local stop = PitStop.new()
             Helpers.truthy(stop:tryStart(game.pit, ship, player.commands))
             Helpers.near(plan.seconds, stop.duration, 1e-9)
+        end,
+    },
+    {
+        name = "during a stop the panel shows what is being done and how long is left",
+        run = function()
+            local game = newGame(Tracks[1])
+            local player = game.player
+            local ship = player.ship
+            Helpers.equal(PitPlan.getStop(player), nil, "no stop going on")
+
+            ship.x, ship.y = game.pit.x + 10, game.pit.y + 10
+            ship.fuel, ship.heat = ship.tank * 0.4, 70
+            local commands = { pitFuel = 1 }
+            Helpers.truthy(player.pitStop:tryStart(game.pit, ship, commands))
+            local stop = PitPlan.getStop(player)
+            Helpers.equal(stop.fuel, "40% > 100%")
+            Helpers.equal(stop.heat, "70% > 0%")
+            Helpers.truthy(stop.canLeave)
+            Helpers.equal(stop.progress, 0)
+            Helpers.near(stop.seconds, player.pitStop.duration, 1e-9)
+
+            commands.pitRocket = "sprint" -- Chosen during the stop: the old engine is not cooled any more
+            player.pitStop:update(ship, 0.5, commands)
+            stop = PitPlan.getStop(player)
+            Helpers.equal(stop.rocket.name, "Sprint")
+            Helpers.equal(stop.heat, nil)
+            Helpers.falsy(stop.canLeave)
+            Helpers.truthy(stop.progress > 0 and stop.progress < 1)
         end,
     },
 }

@@ -174,56 +174,6 @@ function Hud.draw(player, standings, checkpoints, obstacles, pit)
     love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
 end
 
--- Draws the stop of a racer while it is going on: what is being done and how much is left.
-function Hud.drawPitStop(racer)
-    local stop = racer.pitStop
-    if not stop.active then
-        return
-    end
-
-    local ship = racer.ship
-    local previousFont = love.graphics.getFont()
-    local font = Fonts.get(PIT_FONT_SIZE)
-    love.graphics.setFont(font)
-
-    local lines = { "PIT STOP" }
-    if stop.startHeat > 0.5 and not stop.newRocket then -- A replaced engine is not cooled
-        table.insert(lines, string.format("Heat %d%% > 0%%", math.floor(stop.startHeat + 0.5)))
-    end
-    if stop.fuelToAdd > 0 then
-        table.insert(lines, string.format("Fuel %d%% > %d%%", math.floor(stop.startFuel / ship.tank * 100 + 0.5),
-            math.floor((stop.startFuel + stop.fuelToAdd) / ship.tank * 100 + 0.5)))
-    end
-    if stop.newRocket then
-        table.insert(lines, "Fitting the " .. stop.newRocket.name .. " rocket")
-    end
-    table.insert(lines, string.format("%.1f s", math.max(0, stop.duration - stop.elapsed)))
-    table.insert(lines, stop:canLeave() and "Q - leave now" or "Wait for the new rocket")
-
-    local lineHeight = font:getHeight() + LINE_SPACING
-    local barHeight = 14
-    local height = PANEL_PADDING * 2 + lineHeight * #lines + barHeight
-    local x = (Screen.WIDTH - PIT_PANEL_WIDTH) / 2
-    drawPanel(x, PIT_PANEL_TOP, PIT_PANEL_WIDTH, height)
-
-    for index, line in ipairs(lines) do
-        love.graphics.setColor(index == 1 and NEXT_COLOR or WHITE)
-        love.graphics.printf(line, x, PIT_PANEL_TOP + PANEL_PADDING + (index - 1) * lineHeight, PIT_PANEL_WIDTH, "center")
-    end
-
-    local barY = PIT_PANEL_TOP + PANEL_PADDING + lineHeight * #lines
-    love.graphics.setColor(1, 1, 1, 0.15)
-    love.graphics.rectangle("fill", x + PANEL_PADDING, barY, PIT_PANEL_WIDTH - PANEL_PADDING * 2, barHeight, 4, 4)
-    local filled = (PIT_PANEL_WIDTH - PANEL_PADDING * 2) * math.min(stop.elapsed / stop.duration, 1)
-    if filled >= 1 then -- As in drawGauge: thinner than a pixel it comes out as a stray triangle
-        love.graphics.setColor(NEXT_COLOR)
-        love.graphics.rectangle("fill", x + PANEL_PADDING, barY, filled, barHeight, 4, 4)
-    end
-
-    love.graphics.setColor(WHITE)
-    love.graphics.setFont(previousFont) -- Restore the font used by the rest of the game
-end
-
 -- Returns what to tell a racer that is inside the pit zone and is not being serviced, or nil outside of it.
 function Hud.getPitHint(racer, zone)
     local ship = racer.ship
@@ -239,7 +189,7 @@ function Hud.getPitHint(racer, zone)
     return "PIT - nothing to do"
 end
 
--- Draws the hint of the pit zone where the panel of the stop appears.
+-- Draws the hint of the pit zone at the top of the screen.
 function Hud.drawPitHint(racer, zone)
     local hint = Hud.getPitHint(racer, zone)
     if not hint then
