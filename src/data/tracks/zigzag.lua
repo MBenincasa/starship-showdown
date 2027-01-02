@@ -32,8 +32,8 @@ return {
         { "cruiser", "sprint", "sprint", "sprint", fill = 0.6 }, -- Orion
         { "cruiser", "sprint", "sprint", fill = 0.75 }, -- Vega
         { "sprint", "sprint", "balanced", fill = 0.75 }, -- Lyra
-        { "sprint", "sprint", "sprint", "balanced", fill = 0.6 }, -- Atlas
-        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Rigel
-        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Cygnus
+        { "sprint", "sprint", "sprint" }, -- Atlas
+        { "balanced", "sprint", "sprint", "sprint", fill = 0.6 }, -- Rigel
+        { "sprint", "sprint", "sprint", "balanced", fill = 0.6 }, -- Cygnus
     },
 }

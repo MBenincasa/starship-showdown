@@ -8,6 +8,16 @@ local Game = require("src.sim.game")
 local Commands = require("src.controllers.commands")
 local Race = require("src.config.race")
 
+-- Gives the ship of a situation a rocket with the given grip (a copy: the one of the game is not touched)
+local function setGrip(scene, grip)
+    local rocket = {}
+    for stat, value in pairs(scene.ship.rocket) do
+        rocket[stat] = value
+    end
+    rocket.grip = grip
+    scene.ship.grip, scene.ship.rocket = grip, rocket
+end
+
 -- The situation seen by an AI whose ship is at (x, y) facing up, with the given checkpoints and obstacles
 local function situation(x, y, checkpointPositions, obstacles)
     local checkpoints = {}
@@ -15,7 +25,7 @@ local function situation(x, y, checkpointPositions, obstacles)
         checkpoints[index] = Checkpoint.new(position[1], position[2], index)
     end
     local ship = Ship.new(x, y, 0)
-    return {
+    local scene = {
         ship = ship,
         progress = Progress.new(checkpoints, 3),
         checkpoints = checkpoints,
@@ -23,6 +33,8 @@ local function situation(x, y, checkpointPositions, obstacles)
         racers = {},
         dt = 1 / 60,
     }
+    setGrip(scene, AI.SWITCH_GRIP) -- The distances the tests turn at do not depend on the tuning of the rockets
+    return scene
 end
 
 -- Runs the official race with the rivals alone, until they have finished, and returns the times one of them has got
@@ -93,12 +105,7 @@ return {
             -- 70 px from the checkpoint, with the next one to the right: within the switch distance only for little grip
             local function steerWith(grip)
                 local scene = situation(500, 570, { { 500, 500 }, { 900, 500 } })
-                local rocket = {}
-                for stat, value in pairs(scene.ship.rocket) do
-                    rocket[stat] = value
-                end
-                rocket.grip = grip
-                scene.ship.grip, scene.ship.rocket = grip, rocket
+                setGrip(scene, grip)
                 return AIController.new(1):decide(scene).steer
             end
             Helpers.truthy(steerWith(AI.SWITCH_GRIP) > 0.9, "little grip: it is already turning")
