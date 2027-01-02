@@ -83,7 +83,7 @@ return {
         run = function()
             for _, track in ipairs(Tracks) do
                 local best
-                for _, name in ipairs({ "C-C-C +B 60%", "B-B-B-B +B 60%", "S-S-S +B 60%" }) do
+                for _, name in ipairs({ "C-C-C +B 60%", "B-B-B-B +B 60%", "S-S-S +B" }) do
                     local result = Simulator.run(Combinations.job(track, named(name)))
                     Helpers.truthy(result.finished, track.name .. ", " .. name)
                     best = math.min(best or result.totalTime, result.totalTime)

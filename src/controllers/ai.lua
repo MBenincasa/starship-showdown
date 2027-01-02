@@ -505,7 +505,8 @@ function AIController:lineAt(situation, index)
         return point
     end
     local checkpoint = situation.checkpoints[index]
-    return { x = checkpoint.x, y = checkpoint.y, switch = AI.SWITCH_DISTANCE, speed = AI.CORNER_SPEED }
+    local switch = self.missedAt ~= index and AI.SWITCH_DISTANCE or 0 -- Once missed, it does not turn away early again
+    return { x = checkpoint.x, y = checkpoint.y, switch = switch, speed = AI.CORNER_SPEED }
 end
 
 -- Decides the commands for the ship: steer toward the point to aim at, then accelerate or brake
@@ -531,11 +532,13 @@ function AIController:decide(situation)
     end
     local line = self:lineAt(situation, checkpointIndex)
     local target, targetKey, cornerAt = line, checkpointIndex, line.speed
+    -- Turning away early counts on the slide to carry the ship through the checkpoint: the more grip, the less of it
+    local switch = line.switch * math.min(1, AI.SWITCH_GRIP / ship.rocket.grip)
     if goesToPit then
         -- The aim is the middle of the pit zone, instead of the checkpoint
         target = { x = zone.x + zone.width / 2, y = zone.y + zone.height / 2 }
         targetKey = "pit"
-    elseif distanceBetween(ship.x, ship.y, checkpoint.x, checkpoint.y) < line.switch then
+    elseif distanceBetween(ship.x, ship.y, checkpoint.x, checkpoint.y) < switch then
         -- Almost on the checkpoint: start aiming at the next one
         self.turningAt = checkpointIndex
         targetKey = checkpointIndex % #checkpoints + 1

@@ -1,6 +1,7 @@
 -- Rival AI tuning (base values, for a rival with skill 1). Distances in pixels, speeds in px/s.
 return {
     SWITCH_DISTANCE = 80,   -- px: within this distance it starts aiming at the next checkpoint
+    SWITCH_GRIP = 3.1,      -- 1/s: a ship with more grip than this turns away later (distance * SWITCH_GRIP / grip): it slides less, so it would miss it
     STEER_FULL_ANGLE = 0.5, -- radians: angle error at which it steers at full lock
     CORNER_SPEED = 100,     -- px/s: speed it can safely take through a checkpoint
     BRAKE_DECEL = 225,      -- px/s^2: braking power it counts on when planning to slow down

@@ -4,6 +4,9 @@ local Progress = require("src.sim.progress")
 local Checkpoint = require("src.sim.checkpoint")
 local Ship = require("src.sim.ship")
 local AI = require("src.config.ai")
+local Game = require("src.sim.game")
+local Commands = require("src.controllers.commands")
+local Race = require("src.config.race")
 
 -- The situation seen by an AI whose ship is at (x, y) facing up, with the given checkpoints and obstacles
 local function situation(x, y, checkpointPositions, obstacles)
@@ -22,7 +25,86 @@ local function situation(x, y, checkpointPositions, obstacles)
     }
 end
 
+-- Runs the official race with the rivals alone, until they have finished, and returns the times one of them has got
+-- close to a checkpoint and gone away without going through it, and the times one has not finished
+local function raceMisses(track)
+    local idle = { decide = function() return Commands.new() end }
+    local game = Game.new({ track = track, laps = Race.officialLaps(track), rivalCount = 7, playerController = idle })
+    local nearest, misses = {}, 0
+    for _ = 1, 60 * 320 do
+        game:update(1 / 60)
+        local racing = 0
+        for index = 2, #game.racers do
+            local racer = game.racers[index]
+            local progress, ship = racer.progress, racer.ship
+            if not progress.isFinished then
+                racing = racing + 1
+                local key = progress.lap * 100 + progress.currentCheckpointIndex
+                local seen = nearest[index]
+                if not seen or seen.key ~= key then
+                    seen = { key = key, distance = math.huge }
+                    nearest[index] = seen
+                end
+                local checkpoint = game.checkpoints[progress.currentCheckpointIndex]
+                local distance = math.sqrt((ship.x - checkpoint.x)^2 + (ship.y - checkpoint.y)^2)
+                seen.distance = math.min(seen.distance, distance)
+                if not seen.missed and seen.distance < 220 and distance > seen.distance + 90 then
+                    seen.missed, misses = true, misses + 1
+                end
+            end
+        end
+        if racing == 0 then
+            return misses, 0
+        end
+    end
+    local unfinished = 0
+    for index = 2, #game.racers do
+        unfinished = unfinished + (game.racers[index].progress.isFinished and 0 or 1)
+    end
+    return misses, unfinished
+end
+
 return {
+    {
+        name = "with every rocket the rivals go through every checkpoint of every track",
+        run = function()
+            for _, track in ipairs(require("src.data.tracks")) do
+                local official = track.rivalPlans
+                for _, rocket in ipairs({ "official", "sprint", "balanced", "cruiser" }) do
+                    if rocket ~= "official" then
+                        local plans = {}
+                        for index = 1, 7 do
+                            plans[index] = { rocket, rocket, rocket, rocket, fill = 0.75 }
+                        end
+                        track.rivalPlans = plans
+                    end
+                    local misses, unfinished = raceMisses(track)
+                    track.rivalPlans = official
+                    local race = track.name .. ", " .. rocket
+                    Helpers.equal(misses, 0, race .. ": checkpoints missed")
+                    Helpers.equal(unfinished, 0, race .. ": rivals not finished")
+                end
+            end
+        end,
+    },
+    {
+        name = "a ship with more grip turns away from a checkpoint later",
+        run = function()
+            -- 70 px from the checkpoint, with the next one to the right: within the switch distance only for little grip
+            local function steerWith(grip)
+                local scene = situation(500, 570, { { 500, 500 }, { 900, 500 } })
+                local rocket = {}
+                for stat, value in pairs(scene.ship.rocket) do
+                    rocket[stat] = value
+                end
+                rocket.grip = grip
+                scene.ship.grip, scene.ship.rocket = grip, rocket
+                return AIController.new(1):decide(scene).steer
+            end
+            Helpers.truthy(steerWith(AI.SWITCH_GRIP) > 0.9, "little grip: it is already turning")
+            Helpers.near(steerWith(2 * AI.SWITCH_GRIP), 0, 1e-6) -- Still straight for the checkpoint
+        end,
+    },
     {
         name = "with the checkpoint straight ahead it accelerates without steering",
         run = function()
@@ -164,7 +246,7 @@ return {
             Helpers.truthy(driver:decide(seen).steer > 0, "it turns to the next one")
             seen.ship.y = 450 -- It is getting away
             Helpers.near(driver:decide(seen).steer, 0, 1e-6, "straight at the centre, not at the point of the line")
-            seen.ship.y = 380 -- Close again: it does not cut it a second time
+            seen.ship.y = 340 -- Close again, well within the distance it turns at: it does not cut it a second time
             Helpers.near(driver:decide(seen).steer, 0, 1e-6)
         end,
     },
