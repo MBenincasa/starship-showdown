@@ -37,4 +37,22 @@ function Standings.compute(racers)
     return sorted
 end
 
+-- Returns how far a racer is behind the leader, measured at the last checkpoint it passed: the seconds between the two
+-- passages or, when the leader is more than a lap ahead, nil and the number of laps. Returns nil before the first
+-- checkpoint of the racer. A racer overtaken since that checkpoint is 0 seconds behind.
+function Standings.getGap(leader, racer)
+    local progress, ahead = racer.progress, leader.progress
+    local passed = #progress.passTimes
+    if passed == 0 or #ahead.passTimes < passed then
+        return nil
+    end
+
+    local count = #progress.checkpoints
+    local passesAhead = #ahead.passTimes - passed
+    if passesAhead > count then -- The leader has done a whole lap more, and this racer has not reached its next checkpoint
+        return nil, math.floor((passesAhead - 1) / count)
+    end
+    return math.max(0, progress.passTimes[passed] - ahead.passTimes[passed])
+end
+
 return Standings -- Return the Standings table to make the module available for import and use in other files.

@@ -12,6 +12,7 @@ function Progress.new(checkpoints, maxLaps)
     self.timer = 0 -- Time elapsed since the last checkpoint
     self.checkpointTimes = {} -- Checkpoint times of the lap in progress
     self.lapTimes = {} -- Checkpoint times of each completed lap
+    self.passTimes = {} -- Seconds since the start at every checkpoint passed, in order: the gaps are measured on them
     self.isFinished = false -- True once maxLaps laps are completed
     return self
 end
@@ -33,6 +34,7 @@ function Progress:update(ship)
     if distance <= checkpoint.radius then
         table.insert(self.checkpointTimes, self.timer) -- Store the time taken to reach the checkpoint
         self.timer = 0 -- Reset the checkpoint timer
+        table.insert(self.passTimes, self:getElapsedTime())
         self.currentCheckpointIndex = self.currentCheckpointIndex + 1
 
         if self.currentCheckpointIndex > #self.checkpoints then

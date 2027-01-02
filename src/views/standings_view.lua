@@ -1,7 +1,8 @@
 -- The standings at the top left, as a tower of racing games: position, color, short name and rocket of every racer.
--- The middle column is for the gaps, which need data that the race does not collect yet: for now it only says who
--- leads, who is in the pits and who has finished.
+-- The middle column is the gap from the leader, updated at every checkpoint, or else says who leads, who is in the pits
+-- and who has finished.
 local Parts = require("src.views.hud_parts")
+local Standings = require("src.sim.standings")
 
 local StandingsView = {} -- Declaration of an empty table named "StandingsView"
 
@@ -20,11 +21,20 @@ function StandingsView.getRect(count)
     return { x = X, y = Y, width = WIDTH, height = PADDING * 2 + ROW_HEIGHT * count }
 end
 
+-- Returns the gap of a racer from the leader as the tower writes it, empty if there is none yet.
+local function gapText(leader, racer)
+    local seconds, laps = Standings.getGap(leader, racer)
+    if laps then
+        return "+" .. laps .. (laps == 1 and " LAP" or " LAPS")
+    end
+    return seconds and string.format("+%.1f", seconds) or ""
+end
+
 -- Returns one row for every racer, given the racers sorted by position.
 function StandingsView.getRows(player, standings)
     local rows = {}
     for position, racer in ipairs(standings) do
-        local note = position == 1 and "Leader" or ""
+        local note = position == 1 and "Leader" or gapText(standings[1], racer)
         if racer.progress.isFinished then
             note = "FIN"
         elseif racer.pitStop.active then
@@ -53,7 +63,7 @@ function StandingsView.draw(player, standings)
         Parts.color(row.color)
         love.graphics.rectangle("fill", rect.x + 38, y + 6, 5, ROW_HEIGHT - 12)
         Parts.text(row.name, rect.x + 52, y + 3, FONT_SIZE, row.color)
-        local noteColor = row.note == "PIT" and Parts.WARNING or Parts.DIM
+        local noteColor = row.note == "PIT" and Parts.WARNING or (row.note:sub(1, 1) == "+" and Parts.WHITE or Parts.DIM)
         Parts.text(row.note, rect.x + 110, y + 3, FONT_SIZE, noteColor, "right", 92)
         Parts.badge(rect.x + rect.width - 28, y + ROW_HEIGHT / 2, BADGE_RADIUS, row.rocket)
     end

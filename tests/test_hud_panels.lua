@@ -148,6 +148,9 @@ return {
             Helpers.equal(rows[2].rocket, player.ship.rocket)
             Helpers.equal(rows[3].note, "PIT")
 
+            first.progress.passTimes, player.progress.passTimes = { 3, 6 }, { 3.84 }
+            Helpers.equal(StandingsView.getRows(player, { first, player, third })[2].note, "+0.8")
+
             first.progress.isFinished = true
             Helpers.equal(StandingsView.getRows(player, { first })[1].note, "FIN")
         end,
