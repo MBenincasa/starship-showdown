@@ -14,6 +14,7 @@ Parts.WARNING = { 1, 0.83, 0.25 }
 Parts.BOOST = { 0.35, 0.68, 1 }
 Parts.BOOST_ACTIVE = { 0.9, 0.95, 1 }
 Parts.LOCKED = { 0.5, 0.52, 0.58 }
+Parts.BEST = { 0.76, 0.5, 1 } -- The best lap, purple as in racing games
 
 local PANEL = { 0.055, 0.065, 0.11 }
 local PANEL_OPACITY = 0.94

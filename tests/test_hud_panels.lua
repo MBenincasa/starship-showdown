@@ -1,4 +1,4 @@
--- The round instrument and the pit plan: where they are and what they say
+-- The panels of the HUD: where they are and what they say
 local Helpers = require("tests.helpers")
 local Game = require("src.sim.game")
 local PitStop = require("src.sim.pit_stop")
@@ -8,9 +8,12 @@ local Instrument = require("src.views.instrument_view")
 local PitPlan = require("src.views.pit_plan_view")
 local TopBar = require("src.views.top_bar_view")
 local Messages = require("src.views.message_view")
+local StandingsView = require("src.views.standings_view")
+local LapTimes = require("src.views.lap_times_view")
 
 local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT, ["pit stop"] = PitPlan.STOP_RECT,
-    ["top bar"] = TopBar.RECT, ["message"] = Messages.RECT }
+    ["top bar"] = TopBar.RECT, ["message"] = Messages.RECT,
+    standings = StandingsView.getRect(8), ["lap times"] = LapTimes.RECT }
 
 -- Returns true if a circle touches a rectangle
 local function touches(rect, x, y, radius)
@@ -127,6 +130,42 @@ return {
             Helpers.equal(data.lap, 6)
             Helpers.equal(data.maxLaps, 10)
             Helpers.equal(data.time, "0:00.000")
+        end,
+    },
+    {
+        name = "the standings show short names, rockets and who leads, is in the pits or has finished",
+        run = function()
+            local game = newGame(Tracks[1])
+            local player = game.player
+            local first, third = game.racers[2], game.racers[3]
+            third.pitStop.active = true
+            local rows = StandingsView.getRows(player, { first, player, third })
+            Helpers.equal(rows[1].name, "NOV")
+            Helpers.equal(rows[1].note, "Leader")
+            Helpers.truthy(rows[2].isPlayer)
+            Helpers.equal(rows[2].name, "YOU")
+            Helpers.equal(rows[2].note, "")
+            Helpers.equal(rows[2].rocket, player.ship.rocket)
+            Helpers.equal(rows[3].note, "PIT")
+
+            first.progress.isFinished = true
+            Helpers.equal(StandingsView.getRows(player, { first })[1].note, "FIN")
+        end,
+    },
+    {
+        name = "the lap times show the last lap, the best one in purple and the total",
+        run = function()
+            local player = newGame(Tracks[1]).player
+            local rows = LapTimes.get(player)
+            Helpers.equal(rows[1].value, "-:--.---")
+            Helpers.equal(rows[2].color, Parts.WHITE, "no best lap yet")
+
+            player.progress.lapTimes = { { 9 }, { 8, 0.5 }, { 10 } }
+            rows = LapTimes.get(player)
+            Helpers.equal(rows[1].value, "0:10.000")
+            Helpers.equal(rows[2].value, "0:08.500")
+            Helpers.equal(rows[2].color, Parts.BEST)
+            Helpers.equal(rows[3].value, "0:27.500")
         end,
     },
     {

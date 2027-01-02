@@ -121,7 +121,8 @@ Goal: a race of about 150 seconds where several strategies can win, and where it
   - [x] The pit plan (fill, rocket and seconds of the stop), which shows the stop while it goes on, so nothing covers the track.
   - [x] The top bar: position, lap and time of the lap (the delta has its place, still empty).
   - [x] Notifications and alerts (decided by the author): a message under the top bar when `F` or `E` change the plan, in the pit zone, when the fuel is low and when the engine is too hot. They replace the three bars under the ship, which were removed.
-  - [ ] The standings and the lap times.
+  - [x] The standings as a tower at the top left (position, color, short name, rocket, who is in the pits or has finished) and the lap times at the top right (the best one purple). The column of the gaps is still empty.
+  - [ ] The minimap with the same look as the other panels.
   - [ ] Gaps and delta, which need new data.
 - [ ] Technical documentation in `docs/`: how the game is built, the rules of fuel, heat and pit stops, how to balance.
 - [ ] Close the version: README and CHANGELOG.
