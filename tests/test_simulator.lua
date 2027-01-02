@@ -7,6 +7,8 @@ local Tracks = require("src.data.tracks")
 local Strategies = require("src.data.strategies")
 local Rockets = require("src.data.rockets")
 local Race = require("src.config.race")
+local Game = require("src.sim.game")
+local AIController = require("src.controllers.ai")
 
 -- All the runs of the simulation, done once and shared by the tests of this file
 local results
@@ -19,6 +21,35 @@ local function allResults()
         end
     end
     return results
+end
+
+-- Returns the best flying lap of a rocket as in qualifying: every lap starts with a cold engine, a full tank and a full
+-- boost bar, so the heat and the fuel of the laps before do not count
+local function qualifyingLap(track, rocket, skill)
+    local game = Game.new({
+        track = track, laps = 4, rivalCount = 0, playerShip = "standard", playerRocket = rocket,
+        playerController = AIController.new(skill, { rocket = rocket, stops = {} }),
+    })
+    local progress, ship = game.player.progress, game.player.ship
+    local done, best = 0, math.huge
+    for _ = 1, 60 * 200 do -- At most 200 seconds
+        if progress.isFinished then
+            break
+        end
+        game:update(1 / 60)
+        if #progress.lapTimes > done then
+            done = #progress.lapTimes
+            if done > 1 then -- The first lap starts from the grid
+                local lap = 0
+                for _, time in ipairs(progress.lapTimes[done]) do
+                    lap = lap + time
+                end
+                best = math.min(best, lap)
+            end
+            ship.heat, ship.fuel, ship.boostEnergy, ship.boostLocked = 0, ship.tank, ship.boostCapacity, false
+        end
+    end
+    return best
 end
 
 local function find(driverName, trackName)
@@ -116,8 +147,8 @@ return {
     {
         name = "balance snapshot: Nova on Classic keeps its lap time (update the number if the balance changes on purpose)",
         run = function()
-            Helpers.near(find("Nova", "Classic").bestLap, 8.400, 0.01)
-            Helpers.near(find("Cygnus", "Orbit").bestLap, 13.717, 0.01)
+            Helpers.near(find("Nova", "Classic").bestLap, 8.450, 0.01)
+            Helpers.near(find("Cygnus", "Orbit").bestLap, 13.833, 0.01)
         end,
     },
     {
@@ -220,6 +251,24 @@ return {
                     local time = racer.progress:getTotalTime()
                     Helpers.truthy(time > previous, string.format("%s finishes in %.2f s, ahead of the stronger one", label, time))
                     previous = time
+                end
+            end
+        end,
+    },
+    {
+        -- The design rule of the rockets: on one lap the Sprint is the fastest and the Cruiser the slowest; in a race
+        -- the choice between them is a matter of strategy
+        name = "on a qualifying lap the Sprint is faster than the Balanced, and the Balanced than the Cruiser",
+        run = function()
+            for _, skill in ipairs({ 0.68, 0.92 }) do
+                for _, track in ipairs(Tracks) do
+                    local sprint = qualifyingLap(track, "sprint", skill)
+                    local balanced = qualifyingLap(track, "balanced", skill)
+                    local cruiser = qualifyingLap(track, "cruiser", skill)
+                    local context = string.format("%s, skill %.2f: %.2f %.2f %.2f",
+                        track.name, skill, sprint, balanced, cruiser)
+                    Helpers.truthy(sprint < balanced, context)
+                    Helpers.truthy(balanced < cruiser, context)
                 end
             end
         end,

@@ -28,12 +28,12 @@ return {
     },
     -- What the rivals do in the official race, one plan per driver in the order of src/data/drivers.lua (see src/sim/plan.lua)
     rivalPlans = {
-        { "balanced", "balanced", "balanced", fill = 0.6 }, -- Nova
-        { "cruiser", "balanced", "balanced", fill = 0.6 }, -- Orion
-        { "sprint", "balanced", "balanced", fill = 0.6 }, -- Vega
-        { "balanced", "balanced", "cruiser", fill = 0.6 }, -- Lyra
-        { "balanced", "sprint", "sprint", "sprint", fill = 0.6 }, -- Atlas
-        { "sprint", "sprint", "sprint", "sprint", fill = 0.6 }, -- Rigel
-        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Cygnus
+        { "cruiser", "cruiser", "cruiser", fill = 0.6 }, -- Nova
+        { "sprint", "sprint", "sprint", fill = 0.75 }, -- Orion
+        { "cruiser", "sprint", "sprint", fill = 0.75 }, -- Vega
+        { "balanced", "balanced", "sprint", fill = 0.6 }, -- Lyra
+        { "sprint", "sprint", "balanced", "balanced", fill = 0.6 }, -- Atlas
+        { "sprint", "sprint", "sprint", "balanced", fill = 0.6 }, -- Rigel
+        { "sprint", "sprint", "sprint", "sprint", fill = 0.75 }, -- Cygnus
     },
 }

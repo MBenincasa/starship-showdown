@@ -5,7 +5,7 @@ return {
     STEER_FULL_ANGLE = 0.5, -- radians: angle error at which it steers at full lock
     CORNER_SPEED = 100,     -- px/s: speed it can safely take through a checkpoint
     -- px/s^2: braking power it counts on when planning to slow down, by the rocket fitted (the higher, the later it brakes)
-    BRAKE_DECEL = { sprint = 300, balanced = 550, cruiser = 500 },
+    BRAKE_DECEL = { sprint = 340, balanced = 550, cruiser = 500 },
     DRIFT_CORRECTION = 0.35, -- fraction of the angle of the slide it steers against, to make up for the drift
     DRIFT_MIN_SPEED = 30,    -- px/s: below this speed the direction of the movement does not matter
     OBSTACLE_MARGIN = 44,       -- px: clearance it keeps from obstacles when checking if a path is free

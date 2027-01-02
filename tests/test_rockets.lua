@@ -34,11 +34,12 @@ return {
         end,
     },
     {
-        name = "the balanced rocket is the reference for fuel and heat",
+        name = "the balanced rocket is the reference for the fuel, and the Sprint is the one that heats up the fastest",
         run = function()
             local balanced = Rockets.find("balanced")
-            Helpers.equal(balanced.heatRate, 1)
             Helpers.equal(balanced.fuelUse, 1)
+            Helpers.truthy(Rockets.find("sprint").heatRate > balanced.heatRate)
+            Helpers.truthy(balanced.heatRate > Rockets.find("cruiser").heatRate)
         end,
     },
     {
