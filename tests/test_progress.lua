@@ -103,6 +103,29 @@ return {
         end,
     },
     {
+        name = "the delta compares the lap with the best one at the same checkpoint",
+        run = function()
+            local progress, checkpoints = newProgress(5)
+            driveLap(progress, checkpoints, { 4, 3, 3 }) -- 10
+            Helpers.equal(progress:getDelta(), nil, "nothing to compare the only lap with")
+
+            progress:addTime(3.5)
+            progress:update(at(checkpoints[1]))
+            Helpers.near(progress:getDelta(), -0.5, 1e-9)
+            progress:addTime(3.5)
+            progress:update(at(checkpoints[2]))
+            Helpers.near(progress:getDelta(), 0, 1e-9)
+
+            progress:addTime(2)
+            progress:update(at(checkpoints[3])) -- 9: a new best lap
+            Helpers.near(progress:getDelta(), -1, 1e-9, "at the line, against the best before it")
+
+            progress:addTime(4)
+            progress:update(at(checkpoints[1]))
+            Helpers.near(progress:getDelta(), 0.5, 1e-9, "against the new best lap")
+        end,
+    },
+    {
         name = "with no completed lap there is no last or best lap",
         run = function()
             local progress = newProgress()

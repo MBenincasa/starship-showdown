@@ -67,7 +67,8 @@ return {
             Helpers.equal(wrappedTexts(game), "", "full tank and boost at the start")
 
             -- A long race: a lap of ten minutes, a rival a dozen laps behind and one far behind on the same lap
-            player.progress.lapTimes = { { 599.999 } }
+            player.progress.lapTimes = { { 599.999, 1, 1 } }
+            player.progress.checkpointTimes = { 500.001 } -- A delta of -99.998
             local count = #game.checkpoints
             for index = 1, count * 13 do
                 game.racers[1].progress.passTimes[index] = index
@@ -187,6 +188,17 @@ return {
             Helpers.equal(data.lap, 6)
             Helpers.equal(data.maxLaps, 10)
             Helpers.equal(data.time, "0:00.000")
+            Helpers.equal(data.delta, "-")
+
+            player.progress.lapTimes = { { 3, 3, 3 } }
+            player.progress.checkpointTimes = { 2.786 }
+            data = TopBar.get(player, { player })
+            Helpers.equal(data.delta, "-0.214")
+            Helpers.equal(data.deltaColor, Parts.FUEL)
+            player.progress.checkpointTimes = { 203 }
+            data = TopBar.get(player, { player })
+            Helpers.equal(data.delta, "+200.0")
+            Helpers.equal(data.deltaColor, Parts.ALERT)
         end,
     },
     {

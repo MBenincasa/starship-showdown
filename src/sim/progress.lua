@@ -100,6 +100,33 @@ function Progress:getBestLapTime()
     return best
 end
 
+-- Returns the seconds gained (negative) or lost against the best lap at the last checkpoint passed, or nil without a
+-- lap to compare with. At the line, until the next checkpoint, it is the lap just completed against the best before it.
+function Progress:getDelta()
+    local lap, references = self.checkpointTimes, #self.lapTimes
+    if #lap == 0 then
+        references = references - 1
+        lap = self.lapTimes[#self.lapTimes]
+    end
+
+    local best, bestTime
+    for index = 1, references do
+        local time = sumTimes(self.lapTimes[index])
+        if not bestTime or time < bestTime then
+            best, bestTime = self.lapTimes[index], time
+        end
+    end
+    if not best then
+        return nil
+    end
+
+    local delta = 0
+    for index, time in ipairs(lap) do
+        delta = delta + time - best[index]
+    end
+    return delta
+end
+
 -- Returns the indexes of the checkpoint to reach now and of the one after it (both nil once finished).
 function Progress:getTargetCheckpoints()
     if self.isFinished then
