@@ -581,7 +581,7 @@ function AIController:decide(situation)
     local speed = ship:getSpeed()
     local cornerSpeed = (isDetour and AI.WAYPOINT_SPEED or cornerAt or AI.CORNER_SPEED) * self.skill
     local cruiseSpeed = ship.maxSpeed * self.skill -- The top speed of its engine, at the pace of the driver
-    local allowedSpeed = math.sqrt(cornerSpeed^2 + 2 * AI.BRAKE_DECEL * distance)
+    local allowedSpeed = math.sqrt(cornerSpeed^2 + 2 * AI.BRAKE_DECEL[ship.rocket.id] * distance)
     if mustTurnAround then
         allowedSpeed = math.min(allowedSpeed, AI.TURN_AROUND_SPEED * self.skill)
     end

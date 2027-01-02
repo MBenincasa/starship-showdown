@@ -141,6 +141,27 @@ return {
         end,
     },
     {
+        name = "every rocket has its braking value, and a higher one makes it brake later",
+        run = function()
+            for _, rocket in ipairs(require("src.data.rockets")) do
+                Helpers.truthy(AI.BRAKE_DECEL[rocket.id], rocket.name .. " has no braking value")
+            end
+            local function brakeWith(value)
+                local seen = situation(500, 600, { { 500, 300 } })
+                seen.ship.velocity.y = -420 -- Toward the checkpoint, 300 px away
+                local values = AI.BRAKE_DECEL
+                local saved = values[seen.ship.rocket.id]
+                values[seen.ship.rocket.id] = value
+                local brake = AIController.new(1):decide(seen).brake
+                values[seen.ship.rocket.id] = saved
+                return brake
+            end
+            local early, late = brakeWith(200), brakeWith(600)
+            Helpers.equal(early, 1)
+            Helpers.equal(late, 0)
+        end,
+    },
+    {
         name = "a less skilled driver uses less throttle and cruises slower",
         run = function()
             local slow = AIController.new(0.5):decide(situation(500, 800, { { 500, 100 } }))
