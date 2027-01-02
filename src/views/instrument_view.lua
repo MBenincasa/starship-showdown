@@ -1,19 +1,15 @@
 -- The round instrument of the player's ship, bottom left: speed, acceleration and rocket in the middle, the fuel
--- (left), the heat (right) and the boost (inside) as arcs around them, and under it the laps the fuel lasts, the heat
--- and the boost bar with their numbers.
+-- (left) and the heat (right) as arcs around them, and under it the laps the fuel lasts and the heat with their numbers.
 local Parts = require("src.views.hud_parts")
 local FuelRange = require("src.views.fuel_range")
 
 local Instrument = {} -- Declaration of an empty table named "Instrument"
 
-Instrument.RECT = { x = 20, y = 690, width = 250, height = 370 }
+Instrument.RECT = { x = 20, y = 730, width = 250, height = 330 }
 
-local CENTER_X, CENTER_Y = 145, 825 -- Of the dial
+local CENTER_X, CENTER_Y = 145, 865 -- Of the dial
 local OUTER_RADIUS = 110
 local OUTER_WIDTH = 16
-local INNER_RADIUS = 86
-local INNER_WIDTH = 8
-local BOOST_SEGMENTS = 14
 
 -- The size of a number under the dial: smaller when it has four characters ("100%"), which would not fit otherwise.
 local function numberSize(value)
@@ -77,11 +73,9 @@ end
 local function drawDial(ship, readout)
     local leftFrom, leftTo = math.pi * 0.75, math.pi * 1.25 + 0.5
     local rightFrom, rightTo = math.pi * 2.25, math.pi * 1.75 - 0.5
-    local boostColor = ship.boostLocked and Parts.LOCKED or (ship.boostActive and Parts.BOOST_ACTIVE or Parts.BOOST)
 
     drawArc(OUTER_RADIUS, OUTER_WIDTH, leftFrom, leftTo, ship:getFuelRatio(), readout.fuelColor)
     drawArc(OUTER_RADIUS, OUTER_WIDTH, rightFrom, rightTo, ship:getHeatRatio(), readout.heatColor)
-    drawArc(INNER_RADIUS, INNER_WIDTH, leftFrom, rightFrom, ship:getBoostRatio(), boostColor)
 
     -- A tick on the heat arc where the engine starts to lose thrust
     local angle = rightFrom + (rightTo - rightFrom) * ship:getWarningHeat() / ship.MAX_HEAT
@@ -97,7 +91,6 @@ local function drawDial(ship, readout)
     Parts.text("acc " .. math.floor(ship:getAcceleration() + 0.5), CENTER_X - 80, CENTER_Y + 38, 16, accelerationColor(ship),
         "center", 160)
     Parts.badge(CENTER_X, CENTER_Y + 82, 22, ship.rocket)
-    return boostColor
 end
 
 -- Draws the instrument of the player; racers are all the ships, which must stay visible through it.
@@ -106,32 +99,19 @@ function Instrument.draw(player, racers)
     local readout = Instrument.getReadout(player)
 
     Parts.beginPanel(Instrument.RECT, racers)
-    local boostColor = drawDial(ship, readout)
+    drawDial(ship, readout)
 
     Parts.color(Parts.EDGE)
-    love.graphics.line(36, 945, 254, 945)
-    love.graphics.line(145, 954, 145, 1012)
-    love.graphics.line(36, 1020, 254, 1020)
+    love.graphics.line(36, 985, 254, 985)
+    love.graphics.line(145, 994, 145, 1052)
 
-    Parts.fuelIcon(50, 978, 14, readout.fuelColor)
-    Parts.text(readout.fuel, 68, 954 + (36 - numberSize(readout.fuel)) / 2, numberSize(readout.fuel), readout.fuelColor)
-    Parts.text(readout.fuelCaption, 28, 997, 14, Parts.DIM, "center", 116)
-    Parts.heatIcon(167, 978, 14, readout.heatColor)
-    Parts.text(readout.heat, 184, 954 + (36 - numberSize(readout.heat)) / 2, numberSize(readout.heat), readout.heatColor)
-    Parts.text(readout.heatCaption, 148, 997, 14, readout.heatCaptionColor, "center", 120)
+    Parts.fuelIcon(50, 1018, 14, readout.fuelColor)
+    Parts.text(readout.fuel, 68, 994 + (36 - numberSize(readout.fuel)) / 2, numberSize(readout.fuel), readout.fuelColor)
+    Parts.text(readout.fuelCaption, 21, 1037, 14, Parts.DIM, "center", 123)
+    Parts.heatIcon(167, 1018, 14, readout.heatColor)
+    Parts.text(readout.heat, 184, 994 + (36 - numberSize(readout.heat)) / 2, numberSize(readout.heat), readout.heatColor)
+    Parts.text(readout.heatCaption, 148, 1037, 14, readout.heatCaptionColor, "center", 120)
 
-    Parts.boostIcon(52, 1039, 12, boostColor)
-    local segmentWidth = (136 - (BOOST_SEGMENTS - 1) * 3) / BOOST_SEGMENTS
-    local lit = math.floor(ship:getBoostRatio() * BOOST_SEGMENTS + 0.5)
-    for i = 1, BOOST_SEGMENTS do
-        if i <= lit then
-            Parts.color(boostColor)
-        else
-            Parts.color(Parts.WHITE, 0.12)
-        end
-        love.graphics.rectangle("fill", 72 + (i - 1) * (segmentWidth + 3), 1033, segmentWidth, 13, 2, 2)
-    end
-    Parts.text(math.floor(ship:getBoostRatio() * 100 + 0.5) .. "%", 214, 1029, 18, boostColor)
     Parts.endPanel()
 end
 

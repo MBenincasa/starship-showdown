@@ -10,10 +10,13 @@ local TopBar = require("src.views.top_bar_view")
 local Messages = require("src.views.message_view")
 local StandingsView = require("src.views.standings_view")
 local LapTimes = require("src.views.lap_times_view")
+local BoostView = require("src.views.boost_view")
+local Hud = require("src.views.hud")
 
 local PANELS = { instrument = Instrument.RECT, ["pit plan"] = PitPlan.RECT, ["pit stop"] = PitPlan.STOP_RECT,
     ["top bar"] = TopBar.RECT, ["message"] = Messages.RECT,
-    standings = StandingsView.getRect(8), ["lap times"] = LapTimes.RECT }
+    standings = StandingsView.getRect(8), ["lap times"] = LapTimes.RECT,
+    ["boost bar"] = BoostView.RECT }
 
 -- Returns true if a circle touches a rectangle
 local function touches(rect, x, y, radius)
@@ -30,7 +33,61 @@ local function newGame(track)
     return Game.new({ track = track, laps = 10, rivalCount = 7 })
 end
 
+-- Draws the HUD and returns the texts that are wider than the room given to them, which would go to a second line.
+local function wrappedTexts(game)
+    local wrapped = {}
+    local printf = love.graphics.printf
+    love.graphics.printf = function(text, x, y, limit, ...)
+        if love.graphics.getFont():getWidth(text) > limit then
+            wrapped[#wrapped + 1] = text
+        end
+        return printf(text, x, y, limit, ...)
+    end
+    local ok, err = pcall(function()
+        Hud.draw(game.player, game.racers)
+        Messages.draw(game.player, game.pit)
+    end)
+    love.graphics.printf = printf
+    if not ok then
+        error(err, 0)
+    end
+    return table.concat(wrapped, ", ")
+end
+
 return {
+    {
+        name = "no text of the HUD goes to a second line, with the widest numbers it can show",
+        skip = function() return love._isStub end, -- Widths need the real fonts
+        run = function()
+            local game = Game.new({ track = Tracks[1], laps = 20, rivalCount = 7 })
+            local player = game.player
+            local ship = player.ship
+            ship.vx, ship.vy, ship.heat = 999, 0, 100
+            player.commands = { pitFuel = 1, pitRocket = "balanced" }
+            Helpers.equal(wrappedTexts(game), "", "full tank and boost at the start")
+
+            -- A long race: a lap of ten minutes, a rival a dozen laps behind and one far behind on the same lap
+            player.progress.lapTimes = { { 599.999 } }
+            local count = #game.checkpoints
+            for index = 1, count * 13 do
+                game.racers[1].progress.passTimes[index] = index
+            end
+            game.racers[2].progress.passTimes = { 1 }
+            game.racers[3].progress.passTimes = { 100.9 }
+            game.racers[4].pitStop.active = true
+            player.log.laps = { { burnt = 10 } }
+            ship.fuel = ship.tank
+            Helpers.equal(wrappedTexts(game), "", "late in a long race")
+
+            ship.x, ship.y, ship.vx = game.pit.x + 10, game.pit.y + 10, 0
+            ship.fuel = 0
+            player.commands.pitRocket = "sprint"
+            Helpers.equal(wrappedTexts(game), "", "empty, in the pit zone")
+            ship.fuel = ship.tank * 0.5
+            Helpers.truthy(player.pitStop:tryStart(game.pit, ship, player.commands))
+            Helpers.equal(wrappedTexts(game), "", "during a stop")
+        end,
+    },
     {
         name = "no panel covers a pit zone, a checkpoint or an obstacle of any track",
         run = function()
@@ -169,6 +226,25 @@ return {
             Helpers.equal(rows[2].value, "0:08.500")
             Helpers.equal(rows[2].color, Parts.BEST)
             Helpers.equal(rows[3].value, "0:27.500")
+        end,
+    },
+    {
+        name = "the boost bar shows how much is left, almost white while on and gray while locked",
+        run = function()
+            local ship = newGame(Tracks[1]).player.ship
+            local data = BoostView.get(ship)
+            Helpers.equal(data.percent, "100%")
+            Helpers.equal(data.lit, 20)
+            Helpers.equal(data.color, Parts.BOOST)
+
+            ship.boostEnergy, ship.boostActive = ship.boostCapacity / 2, true
+            data = BoostView.get(ship)
+            Helpers.equal(data.percent, "50%")
+            Helpers.equal(data.lit, 10)
+            Helpers.equal(data.color, Parts.BOOST_ACTIVE)
+
+            ship.boostActive, ship.boostLocked = false, true
+            Helpers.equal(BoostView.get(ship).color, Parts.LOCKED)
         end,
     },
     {

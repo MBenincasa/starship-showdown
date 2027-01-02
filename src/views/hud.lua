@@ -1,5 +1,5 @@
--- Draws the on-screen information of the race: standings, top bar, lap times, instrument, pit plan, countdown and
--- results.
+-- Draws the on-screen information of the race: standings, top bar, lap times, instrument, boost bar, pit plan,
+-- countdown and results.
 local Fonts = require("src.fonts")
 local Screen = require("src.screen")
 local Instrument = require("src.views.instrument_view")
@@ -7,6 +7,7 @@ local PitPlan = require("src.views.pit_plan_view")
 local TopBar = require("src.views.top_bar_view")
 local StandingsView = require("src.views.standings_view")
 local LapTimes = require("src.views.lap_times_view")
+local BoostView = require("src.views.boost_view")
 local PitStop = require("src.sim.pit_stop")
 local Pit = require("src.config.pit")
 
@@ -28,6 +29,7 @@ function Hud.draw(player, standings)
     StandingsView.draw(player, standings)
     LapTimes.draw(player, standings)
     Instrument.draw(player, standings)
+    BoostView.draw(player, standings)
     PitPlan.draw(player, standings)
     TopBar.draw(player, standings)
 

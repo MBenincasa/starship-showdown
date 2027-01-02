@@ -64,7 +64,7 @@ function StandingsView.draw(player, standings)
         love.graphics.rectangle("fill", rect.x + 38, y + 6, 5, ROW_HEIGHT - 12)
         Parts.text(row.name, rect.x + 52, y + 3, FONT_SIZE, row.color)
         local noteColor = row.note == "PIT" and Parts.WARNING or (row.note:sub(1, 1) == "+" and Parts.WHITE or Parts.DIM)
-        Parts.text(row.note, rect.x + 110, y + 3, FONT_SIZE, noteColor, "right", 92)
+        Parts.text(row.note, rect.x + 100, y + 3, FONT_SIZE, noteColor, "right", 106)
         Parts.badge(rect.x + rect.width - 28, y + ROW_HEIGHT / 2, BADGE_RADIUS, row.rocket)
     end
     Parts.endPanel()
